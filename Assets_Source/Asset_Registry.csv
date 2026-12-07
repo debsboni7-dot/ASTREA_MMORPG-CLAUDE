@@ -1,1 +1,1 @@
-asset_id,name,type,source,license,status,version,notes
+asset_id,name,category,subcategory,source_tool,source_reference,source_file,output_file,format,license,polycount,texture_resolution,rigged,animations,platform,status,version,created_at,notes
