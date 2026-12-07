@@ -21,9 +21,19 @@ Ce dépôt est conçu pour être piloté depuis un smartphone avec des outils ac
 - Ne pas imposer d'installation d'applications desktop ou de logiciel PC au créateur.
 
 ## Dossiers
-- `Game/` : organisation logique du contenu du jeu, indépendante d'un moteur.
-- `Assets_Source/` : assets générés/collectés et registre de provenance.
+- `Assets_Source/Characters/` : les sept races jouables et éléments communs.
+- `Assets_Source/Weapons/` : familles d'armes autorisées, sans armes d'hast.
+- `Assets_Source/Armor/` : pièces d'équipement modulaires.
+- `Assets_Source/Creatures/` : monstres, boss et faune.
+- `Assets_Source/Environment/` : les cinq continents et leurs environnements.
+- `Assets_Source/Buildings/` : villages, châteaux, boutiques et intérieurs.
+- `Assets_Source/Props/` : ressources, mobilier et objets interactifs.
+- `Assets_Source/Visuals/` : concepts, UI, icônes et effets visuels.
+- `Assets_Source/Animations/` : animations gameplay temps réel.
+- `Assets_Source/Textures/` et `Assets_Source/Audio/` : textures et sons.
+- `Assets_Source/Asset_Registry.csv` : registre unique de tous les assets.
 - `Documentation/` : conception, technique et production.
+- `Builds/` : versions compilées.
 - `Tools/` : scripts et outils web/cloud.
 - `Tests/` : plans et résultats de tests.
 - `ThirdParty/` : dépendances tierces autorisées.
