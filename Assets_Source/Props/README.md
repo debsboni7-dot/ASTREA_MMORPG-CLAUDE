@@ -1,2 +1,3 @@
 # Props
-Objets du monde, ressources récoltables, mobilier, conteneurs et objets interactifs.
+
+Store resources, furniture, harvestable objects, crafting stations, containers, decorations, and interactive world objects. Record interaction type and collision requirements in metadata.
