@@ -1,41 +1,30 @@
 # Instructions de travail pour Claude
 
 ## Mission
-Construire ASTREA progressivement comme un MMORPG jouable sous Unreal Engine 5, en préservant les décisions du créateur.
+Développer ASTREA progressivement comme un MMORPG réellement jouable, en privilégiant un workflow entièrement accessible depuis smartphone et navigateur.
 
-## Avant toute modification
-1. Lire README.md et les documents de Documentation/.
-2. Inspecter l'état réel du dépôt et les fichiers existants.
-3. Vérifier les versions et outils réellement disponibles.
-4. Présenter les changements importants avant toute décision qui modifie le game design.
+## Contrainte matérielle absolue
+Le créateur travaille depuis un téléphone et ne peut pas utiliser les logiciels desktop Blender ou Unreal Engine. Ne pas lui demander de les installer, ouvrir, configurer ou exécuter. Ne pas créer une architecture qui dépend de leur présence locale.
 
-## Architecture et qualité
+## Outils et responsabilités
+- GitHub : code, documentation, versions et suivi.
+- Claude : orchestration, conception, programmation et vérification.
+- Higgsfield : références visuelles et concepts.
+- Meshy : génération d'assets 3D via service web, si disponible.
+- Privilégier les environnements de développement web/cloud et les outils contrôlables depuis mobile.
+- Le moteur de jeu n'est pas encore décidé. Comparer les solutions compatibles avec ce contexte avant d'en sélectionner une.
+
+## Règles de production
 - Garder les systèmes modulaires, documentés et testables.
-- Préférer les systèmes natifs Unreal (Gameplay Framework, Enhanced Input, Gameplay Ability System si pertinent).
-- Séparer données, logique, présentation et contenu.
-- Prévoir dès le départ la réplication réseau et l'autorité serveur pour les systèmes multijoueurs.
-- Ne pas prétendre qu'un MMORPG à très grande échelle est opérationnel avant des tests de charge et une architecture serveur démontrée.
-- Ne pas inventer de résultats de compilation, de tests ou de génération d'assets.
-
-## Pipeline d'assets
-1. Définir le besoin et les contraintes techniques.
-2. Produire une référence conceptuelle avec Higgsfield.
-3. Générer ou préparer l'asset 3D avec Meshy.
-4. Contrôler topologie, échelle, UV, matériaux, rig et animations dans Blender.
-5. Importer dans Unreal et vérifier collisions, matériaux, LOD et performances.
-6. Enregistrer la provenance, la licence et le statut de validation.
-
-## Contenu interdit
-- Pas de voix off, narration vocale, dialogue parlé.
-- Pas de cinématiques ni vidéos pré-rendues.
-- Pas de personnages ou environnements placeholders présentés comme assets finaux.
+- Prévoir le multijoueur, la persistance et l'autorité serveur dès la conception.
+- Aucun dialogue parlé, voix off, narration vocale, cinématique ou vidéo pré-rendue.
+- Animations uniquement pour le gameplay temps réel.
 - Pas d'armes d'hast.
-
-## Sécurité Git
+- Ne jamais inventer des résultats de compilation, de tests ou de génération.
 - Ne jamais committer de secrets, tokens ou clés API.
-- Utiliser Git LFS pour les fichiers binaires volumineux après vérification de sa configuration.
-- Ne pas ajouter les builds, caches Unreal, fichiers temporaires ou données locales.
-- Faire des commits petits, descriptifs et vérifiables.
+- Demander validation avant toute modification majeure du game design.
 
-## Validation
-Toute tâche doit se terminer par : fichiers modifiés, vérifications réellement exécutées, résultats, limites connues et prochaine étape recommandée.
+## Pipeline visuel
+Besoin gameplay -> concept Higgsfield -> asset Meshy -> vérification via outils web/cloud -> intégration dans le projet -> test réel -> registre de provenance et licence.
+
+Toute tâche doit rapporter les fichiers touchés, vérifications réellement exécutées, résultats et limites.
