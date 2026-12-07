@@ -1,28 +1,28 @@
-# Feuille de route de production
+# Feuille de route
 
-## Phase 0 : fondations
-- Architecture dépôt et conventions.
-- Vérification de l'environnement Unreal/Blender.
-- Projet Unreal minimal compilable.
-- Pipeline d'assets vérifié.
+## Phase 0 : fondations mobile-first
+- Dépôt et documentation adaptés au smartphone.
+- Comparaison des moteurs et environnements cloud/web.
+- Prototype 3D web jouable dans le navigateur mobile.
+- Pipeline Higgsfield/Meshy vérifié.
 
 ## Phase 1 : prototype jouable
 - Contrôleur troisième personne.
-- Caméra et commandes clavier/manette/tactile à définir.
-- Terrain de test et déplacement.
-- Première race et premier personnage validé.
+- Caméra et commandes tactiles.
+- Petite zone de test.
+- Premier personnage et première race.
 - Combat de base et une compétence magique.
-- Première boucle multijoueur testée sur serveur dédié.
+- Première boucle multijoueur testée.
 
 ## Phase 2 : vertical slice
 - Zone représentative du continent Astrea.
 - Personnalisation et équipement.
 - Progression, inventaire et sauvegarde.
-- Tests de performance et réseau.
+- Tests de performance sur téléphone et réseau.
 
 ## Phase 3 : extension
 - Autres races, écoles de magie, créatures et continents.
 - Économie, guildes, territoires et systèmes sociaux.
-- Tests de charge et opérations serveur.
+- Tests de charge et exploitation serveur.
 
-Les phases sont des étapes proposées, pas des tâches déjà réalisées.
+Ces phases sont des objectifs, pas des fonctions déjà réalisées.
