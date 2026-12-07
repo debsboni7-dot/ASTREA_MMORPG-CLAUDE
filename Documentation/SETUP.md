@@ -1,20 +1,17 @@
-# Préparation de l'environnement
+# Démarrage depuis un téléphone
 
-## Prérequis à vérifier
-- Unreal Engine 5 : version exacte à choisir après vérification de la compatibilité des plugins et de la machine/cloud.
-- Blender : version stable compatible avec le pipeline d'export retenu.
-- Git et Git LFS.
-- Accès GitHub.
-- Accès aux services Higgsfield et Meshy, si utilisés.
+## Objectif
+Tout le pilotage du projet doit être possible depuis un smartphone et un navigateur. Aucun logiciel desktop n'est requis pour le créateur.
 
-## Première installation
-1. Cloner le dépôt.
-2. Installer et initialiser Git LFS : `git lfs install`.
-3. Vérifier les versions d'Unreal Engine et Blender.
-4. Créer le projet Unreal depuis le navigateur/projet Unreal uniquement lorsque l'environnement de développement est prêt.
-5. Ajouter le fichier .uproject et les dossiers Config, Content, Source et Plugins.
-6. Ouvrir le projet dans Unreal, générer les fichiers de projet si nécessaire, puis compiler.
-7. Enregistrer les versions exactes dans Documentation/TECHNICAL_DECISIONS.md.
+## Outils de travail
+- GitHub : dépôt et historique du code.
+- Claude : développement, analyse et coordination.
+- Higgsfield : concepts et références visuelles via le Web.
+- Meshy : génération 3D via le Web, selon les fonctions disponibles.
+- Environnement cloud/web : exécution, prévisualisation et tests du jeu.
 
-## Important
-Le fichier .uproject n'est volontairement pas généré ici : il dépend de la version et de l'installation réelle d'Unreal Engine. Ne pas fabriquer un projet qui prétendrait être compilable sans vérification.
+## Choix du moteur
+Le moteur/runtime n'est pas encore sélectionné. Il devra permettre un développement web ou cloud pilotable depuis téléphone, une vraie expérience 3D jouable et une cible mobile. Ne pas choisir un moteur avant d'avoir comparé les contraintes d'édition, de compilation, d'hébergement, de performances et de multijoueur.
+
+## Première étape
+Construire un prototype web jouable minimal, testable dans le navigateur mobile. Documenter le moteur et l'hébergement retenus avant d'étendre le projet.
