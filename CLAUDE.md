@@ -24,7 +24,22 @@ Le créateur travaille depuis un téléphone et ne peut pas utiliser les logicie
 - Ne jamais committer de secrets, tokens ou clés API.
 - Demander validation avant toute modification majeure du game design.
 
+## Structure officielle des assets
+Tout asset source doit être classé dans `Assets_Source/` :
+- `Characters/` : Humans, Elves, Dwarves, Demons, Angels, Orcs, Dragonoids, Shared.
+- `Weapons/` : Swords, Axes, Hammers, Daggers, Bows, Crossbows, Staves, Wands. Aucune arme d'hast.
+- `Armor/` : Head, Chest, Hands, Legs, Feet, Shields, Accessories.
+- `Creatures/` : Monsters, Bosses, Wildlife.
+- `Environment/` : Astrea, Van, Burg, Night, Noir, Biomes, Terrain, Vegetation, Water, Sky.
+- `Buildings/` : Villages, Castles, Interiors, Shops, Dungeons.
+- `Props/` : Resources, Furniture, Containers, Interactive.
+- `Visuals/` : Concept_Art, UI, Icons, VFX, Materials, Decals.
+- `Animations/` : Characters, Combat, Creatures, Emotes.
+- `Textures/` : PBR, Atlases, Masks.
+- `Audio/` : Music, SFX, Ambience.
+Le registre obligatoire est `Assets_Source/Asset_Registry.csv`. Chaque asset reçoit un identifiant unique, une source, une licence, un format, un statut et une version. Ne pas créer de catégories parallèles ni mélanger concepts 2D et exports 3D.
+
 ## Pipeline visuel
-Besoin gameplay -> concept Higgsfield -> asset Meshy -> vérification via outils web/cloud -> intégration dans le projet -> test réel -> registre de provenance et licence.
+Besoin gameplay -> concept Higgsfield -> validation du concept -> génération Meshy -> contrôle technique -> dépôt GitHub -> intégration moteur Web/Cloud -> test réel -> mise à jour du registre.
 
 Toute tâche doit rapporter les fichiers touchés, vérifications réellement exécutées, résultats et limites.
