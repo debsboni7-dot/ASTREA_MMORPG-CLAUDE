@@ -1,0 +1,47 @@
+# Unreal Engine
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+.vscode/
+*.sln
+*.suo
+*.user
+*.opensdf
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.VC.opendb
+
+# Blender
+*.blend1
+*.blend@
+__pycache__/
+*.pyc
+
+# Builds and packages
+Builds/*
+!Builds/.gitkeep
+Packaged/
+Releases/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+.local/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
