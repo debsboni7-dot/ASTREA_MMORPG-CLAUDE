@@ -1,15 +1,16 @@
 # Registre des décisions techniques
 
-| Sujet | Décision actuelle | Statut |
+| Sujet | Décision | Statut |
 |---|---|---|
-| Moteur | Unreal Engine 5 | Cible, version à confirmer |
-| Modélisation | Blender | Prévu |
+| Poste de travail | Smartphone + navigateur | Contrainte confirmée |
+| Blender desktop | Retiré du workflow | Non utilisé |
+| Unreal Engine desktop | Retiré du workflow | Non utilisé |
+| Moteur/runtime | Solution web/cloud compatible mobile | À sélectionner |
+| Code et versioning | GitHub | Actif |
+| Orchestration | Claude | Prévu |
 | Références visuelles | Higgsfield | Prévu |
 | Génération 3D | Meshy | Prévu |
-| Contrôle de version | GitHub | Dépôt créé |
-| Gros fichiers | Git LFS | Règles préparées, activation à vérifier |
-| Multijoueur | Architecture serveur autoritaire et réplication | À concevoir |
-| Audio vocal | Aucun dialogue parlé / aucune voix off | Exclu |
-| Cinématiques | Aucune vidéo pré-rendue | Exclues |
+| Multijoueur | Serveur autoritaire + persistance | À concevoir |
+| Voix et cinématiques | Exclues | Contrainte validée |
 
-Toute modification doit être datée, motivée et validée par le créateur.
+Toute évolution doit être datée, motivée et validée par le créateur.
