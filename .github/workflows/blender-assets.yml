@@ -8,6 +8,9 @@ on:
       - "Tools/blender/**"
       - ".github/workflows/blender-assets.yml"
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
