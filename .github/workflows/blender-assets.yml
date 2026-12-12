@@ -29,12 +29,13 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --python-expr "import numpy; print('NumPy available:', numpy.__version__)"
 
       - name: Generate real 3D assets and PBR textures
         run: |
-          blender --background --factory-startup --python Tools/blender/generate_astrea_village.py
+          PYTHONPATH=/usr/lib/python3/dist-packages blender --background --factory-startup --python Tools/blender/generate_astrea_village.py
           test -s Builds/Blender_First_Batch/ASTREA_Village_Batch.blend
           test -s Builds/Blender_First_Batch/Preview.png
           test -s Builds/Blender_First_Batch/Village_House_A.glb
