@@ -73,9 +73,9 @@ def pbr(name, base, kind):
     bs=nodes.get("Principled BSDF")
     tex=nodes.new("ShaderNodeTexImage"); tex.image=base_img; tex.label="PBR Base Color"
     links.new(tex.outputs["Color"],bs.inputs["Base Color"])
-    rt=nodes.new("ShaderNodeTexImage"); rt.image=rough_img; rt.label="PBR Roughness"; rt.color_space="Non-Color"
+    rt=nodes.new("ShaderNodeTexImage"); rt.image=rough_img; rt.label="PBR Roughness"; rt.image.colorspace_settings.name="Non-Color"
     links.new(rt.outputs["Color"],bs.inputs["Roughness"])
-    nt=nodes.new("ShaderNodeTexImage"); nt.image=normal_img; nt.label="PBR Normal"; nt.color_space="Non-Color"
+    nt=nodes.new("ShaderNodeTexImage"); nt.image=normal_img; nt.label="PBR Normal"; nt.image.colorspace_settings.name="Non-Color"
     nm=nodes.new("ShaderNodeNormalMap"); links.new(nt.outputs["Color"],nm.inputs["Color"]); links.new(nm.outputs["Normal"],bs.inputs["Normal"])
     return mat
 
@@ -168,8 +168,8 @@ def make_chest(wood, iron):
     parts=[body]
     for x in (-0.48,0,0.48):
         parts.append(cube("Iron_Band",(x,-0.435,0.48),(0.08,0.035,0.86),iron,0.012))
-    lid=cube("Chest_Lid",(0,0,0.99),(1.4,0.9,0.22),wood,0.07)
-    # Hinge pivot on rear edge.
+    lid=mesh_obj("Chest_Lid", [(-0.7,-0.84,-0.11),(0.7,-0.84,-0.11),(0.7,0.06,-0.11),(-0.7,0.06,-0.11),(-0.7,-0.84,0.11),(0.7,-0.84,0.11),(0.7,0.06,0.11),(-0.7,0.06,0.11)], [(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)], wood)
+    # Origin sits at the rear hinge edge, so the lid swings around a real pivot.
     lid.location=(0,0.39,1.0); lid.rotation_mode="XYZ"
     lid.keyframe_insert(data_path="rotation_euler",frame=1)
     lid.rotation_euler[0]=math.radians(-105); lid.keyframe_insert(data_path="rotation_euler",frame=32)
@@ -231,6 +231,9 @@ def main():
         records.append((name,path,len(objects)))
     # Preview render from a clean camera setup.
     bpy.ops.object.select_all(action="DESELECT")
+    for batch_name, batch_objects in batches:
+        if batch_name != "Village_House_A":
+            for obj in batch_objects: obj.hide_render=True
     bpy.ops.object.camera_add(location=(9,-12,9))
     cam=bpy.context.object; cam.name="Preview_Camera"
     direction=Vector((0,0,2))-cam.location
@@ -238,7 +241,7 @@ def main():
     bpy.context.scene.camera=cam
     bpy.ops.object.light_add(type="AREA",location=(1,-6,10))
     light=bpy.context.object; light.data.energy=1800; light.data.shape="DISK"; light.data.size=8
-    scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE_NEXT"
+    scene=bpy.context.scene; scene.render.engine="BLENDER_EEVEE"
     scene.render.resolution_x=1200; scene.render.resolution_y=900; scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"
     scene.render.filepath=os.path.join(OUT,"Preview.png")
