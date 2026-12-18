@@ -47,3 +47,27 @@ test("runtime rejects invalid startup configuration and duplicate starts", async
     await runtime.stop();
   }
 });
+
+test("runtime resolves the selected owned character profile without accepting a client profile", async () => {
+  const runtime = createAstreaMultiplayerRuntime();
+  runtime.characterProfiles.registerCharacter("boni", {
+    characterId: "char-owned", name: "Lyssia", race: "elf", sex: "female", level: 92,
+    appearanceKey: "elf-female-01", equipment: { weapon: "elven-staff" }
+  });
+  runtime.characterProfiles.selectCharacter("boni", "char-owned");
+  const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
+  const address = await runtime.start({ port: 0, host: "127.0.0.1" });
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/world/join`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${session.sessionId}`, "content-type": "application/json" },
+      body: JSON.stringify({ character: { characterId: "forged", race: "demon" } })
+    });
+    const snapshot = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(snapshot.state.players[0].character.characterId, "char-owned");
+    assert.equal(snapshot.state.players[0].character.race, "elf");
+  } finally {
+    await runtime.stop();
+  }
+});
