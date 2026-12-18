@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/prototype-v3.7
+      - feature/two-client-world-integration
     paths:
       - 'Prototype/v3.7/**'
       - '.github/workflows/prototype-tests.yml'
