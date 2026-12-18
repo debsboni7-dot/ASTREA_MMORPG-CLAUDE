@@ -13,8 +13,8 @@ ASTREA.Select = (function () {
     if (!canvas || !preview) return;
     const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
     const profile = profileOf(ROSTER[chosen]);
-    if (profile && manifest) preview.setCharacter(profile, manifest);
-    else preview.setModel('assets/models/femme_meshy.glb', 'assets/models/femme_idle.glb');
+    const loaded = profile && manifest && preview.setCharacter(profile, manifest);
+    if (!loaded) preview.setModel('assets/models/femme_meshy.glb', 'assets/models/femme_idle.glb');
     canvas.style.display = 'block';
     const message = document.getElementById('select-msg');
     if (message) message.textContent = ROSTER.length ? '' : 'Personnage féminin · aperçu 3D';
