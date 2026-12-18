@@ -14,6 +14,9 @@ async function boot(page) {
   await page.goto('/');
   await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
   await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
+  // Le vrai parcours démarre au menu principal, puis ouvre la sélection comme le joueur.
+  await page.locator('#main-play').click();
+  await page.waitForFunction(() => document.getElementById('screen-select').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
 }
 const isActive = (page, id) => page.evaluate(id => document.getElementById(id).classList.contains('active'), id);
 const busy = page => page.evaluate(() => ASTREA.Screens.isBusy());
