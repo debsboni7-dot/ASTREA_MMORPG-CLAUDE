@@ -179,6 +179,39 @@ Dossiers cibles :
 - Runtime/src/assets/
 - Runtime/tests/
 
+### 5.1 Contraintes canoniques du monde et du gameplay
+
+**Continents de départ :**
+- **Astrea :** continent de départ, plaines, agriculture et pays organisés ; zone d'apprentissage.
+- **Van :** forêt et ressources liées au bois.
+- **Burg :** désert, ressources et monstres de difficulté intermédiaire.
+- **Night :** pas de monstres ordinaires ; priorité aux activités criminelles et sociales.
+- **Noir :** monstres particulièrement agressifs.
+
+Le monde est persistant, sans réinitialisation périodique des progrès des joueurs. Une journée complète dans le monde dure 12 heures réelles. L'objectif d'échelle annoncé à long terme pour Astrea est d'environ 6,9 millions de km² ; il s'agit d'une cible de conception, pas d'une surface déjà simulée ou mesurée.
+
+**Races et affinités :**
+- Humain : profil de référence, sans bonus racial spécialisé.
+- Elfe : +10 % nature ; accès interdit aux écoles ténèbres/démoniaque.
+- Nain : +15 % défense, bonus limité à la défense de base.
+- Démon : +20 % ténèbres/démoniaque ; accès interdit à lumière et nature.
+- Ange : +20 % lumière ; accès interdit aux techniques démoniaques.
+- Orc : +14 % physique et feu ; accès interdit à lumière et nature.
+- Dragonoïde : +15 % destruction.
+
+Les restrictions et bonus sont des règles de gameplay à valider côté serveur, jamais de simples filtres d'interface.
+
+**Combat, magie et progression :**
+- Troisième personne ; aucune arme d'hast.
+- Maîtrise des armes et force contribuent au combat.
+- Cinq emplacements de techniques.
+- Neuf écoles : feu, eau, vent, terre, glace, foudre, nature, lumière, ténèbres/démoniaque.
+- Progression des compétences par usage ; la mort ne retire pas l'expérience.
+- Niveau maximal visé : 9999 ; statistiques pouvant atteindre 10 milliards dans les objectifs de progression de très long terme. Ces plafonds exigent une économie numérique et un équilibrage dédiés, ils ne sont pas encore implémentés.
+
+**Capacité et population :**
+L'objectif de très grande population (jusqu'à environ un million de joueurs enregistrés par serveur dans la vision long terme) est une ambition d'architecture, pas une promesse de capacité. Il faudra partitionner le monde, agréger la simulation distante et démontrer les performances par des tests de charge avant toute affirmation de capacité.
+
 ## 6. Structure cible du code
 
 ~~~text
