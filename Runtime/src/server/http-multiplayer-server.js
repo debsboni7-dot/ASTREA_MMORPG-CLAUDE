@@ -134,21 +134,45 @@ export function createAstreaHttpServer({
         if (!current || current.currentServerId !== serverId) {
           return send(409, { error: "transfer_must_start_from_current_server" });
         }
+        let reservation = null;
+        if (serverDirectory) {
+          reservation = await serverDirectory.reserveCapacity({
+            reservationId: randomUUID(), playerId: authenticated.context.playerId, serverId: body.targetServerId
+          });
+          if (!reservation) return send(409, { error: "target_server_unavailable_or_full" });
+        }
         const route = await playerServerRoutes.beginTemporaryTransfer({
           playerId: authenticated.context.playerId,
           targetServerId: body.targetServerId
         });
-        return route ? send(200, route) : send(409, { error: "transfer_not_available" });
+        if (!route) {
+          if (reservation) await serverDirectory.releaseReservation({ reservationId: reservation.reservationId, playerId: authenticated.context.playerId });
+          return send(409, { error: "transfer_not_available" });
+        }
+        return send(200, { ...route, reservationExpiresAt: reservation?.expiresAt ?? null });
       }
       if (playerServerRoutes && request.method === "POST" && url.pathname === "/player/transfer/accept") {
         const route = await playerServerRoutes.completeTemporaryTransfer({
           playerId: authenticated.context.playerId,
           targetServerId: serverId
         });
-        return route ? send(200, route) : send(409, { error: "transfer_not_pending_for_this_server" });
+        if (!route) return send(409, { error: "transfer_not_pending_for_this_server" });
+        if (serverDirectory) {
+          const consumed = await serverDirectory.consumePlayerReservation({
+            playerId: authenticated.context.playerId, serverId
+          });
+          if (!consumed) {
+            await playerServerRoutes.returnToOrigin({ playerId: authenticated.context.playerId });
+            return send(409, { error: "capacity_reservation_expired_or_invalid" });
+          }
+        }
+        return send(200, route);
       }
       if (playerServerRoutes && request.method === "POST" && url.pathname === "/player/transfer/return") {
         const route = await playerServerRoutes.returnToOrigin({ playerId: authenticated.context.playerId });
+        if (route && serverDirectory) await serverDirectory.releasePlayerReservation({
+          playerId: authenticated.context.playerId, serverId
+        });
         return route ? send(200, route) : send(409, { error: "no_temporary_transfer" });
       }
       if (playerServerRoutes && url.pathname.startsWith("/world/")) {
