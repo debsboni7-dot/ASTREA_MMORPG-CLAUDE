@@ -64,3 +64,8 @@ Le workflow GitHub Pages publie aussi le fichier partagé `Runtime/src/multiplay
 ### Authentification réelle
 
 Le backend hôte doit vérifier le jeton du fournisseur d'identité, puis appeler `runtime.createIdentitySessionIssuer({ verifyIdentityToken }).issue(identityToken)` côté serveur. Il transmet ensuite au client uniquement la session ASTREA courte et le `playerId` canonique. Ne jamais décoder un JWT sans vérifier sa signature, ne jamais accepter un `playerId` choisi par le navigateur et ne jamais exposer l'émetteur comme endpoint public non protégé. Aucun fournisseur précis n'est encore branché.
+
+
+## Protections du transport WebSocket
+
+L'adaptateur temps réel applique aussi des limites locales : 256 connexions simultanées par défaut, délai d'authentification de 10 secondes, taille maximale de message de 8 Kio et fermeture des clients dont la file de sortie dépasse 256 Kio. Ces limites réduisent les risques de saturation d'un processus, mais ne remplacent pas les limites réseau, le rate limiting distribué ni la supervision d'une infrastructure de production. L'hôte doit conserver `maxPayload: 8 * 1024` sur son WebSocketServer et fermer l'adaptateur avant l'arrêt du runtime.
