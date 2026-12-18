@@ -27,6 +27,20 @@ for (const s of srcs) {
   else add('chemin ' + s, fs.existsSync(path.join(proto, s)));
 }
 
+
+const repositoryRoot = path.resolve(here, '../../../..');
+const pagesWorkflowPath = path.join(repositoryRoot, '.github/workflows/astrea-pages-preview.yml');
+const pagesWorkflow = fs.readFileSync(pagesWorkflowPath, 'utf8');
+const multiplayerSession = fs.readFileSync(path.join(proto, 'src/gameplay/multiplayer-session.js'), 'utf8');
+for (const clientFile of ['http-world-client.js', 'websocket-world-client.js']) {
+  const sourceImport = '../../../../../Runtime/src/multiplayer/' + clientFile;
+  const artifactImport = '../../Runtime/src/multiplayer/' + clientFile;
+  add('GitHub Pages embarque ' + clientFile,
+    pagesWorkflow.includes('Runtime/src/multiplayer/' + clientFile) &&
+    pagesWorkflow.includes(artifactImport) &&
+    multiplayerSession.includes(sourceImport));
+}
+
 const allSrc = jsFiles.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 add('aucun CapsuleGeometry (absent de r128)', !/THREE\.CapsuleGeometry/.test(allSrc));
 add('aucun BufferGeometryUtils ou API post-r128 connue', !/THREE\.BufferGeometryUtils/.test(allSrc));
