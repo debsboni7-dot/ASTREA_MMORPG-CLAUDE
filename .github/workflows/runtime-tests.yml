@@ -49,6 +49,10 @@ jobs:
         working-directory: Runtime
         run: npm ci
 
+      - name: Check prototype multiplayer session syntax
+        working-directory: Runtime
+        run: node --check ../Prototype/v3.7/prototype/src/gameplay/multiplayer-session.js
+
       - name: Run runtime engine and multiplayer protocol tests
         working-directory: Runtime
         run: npm test
