@@ -107,6 +107,7 @@ test("runtime restores durable character selection before accepting world joins"
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
+  const { PersistentCharacterProfileStore } = await import("../src/server/persistent-character-profile-store.js");
   const directory = await mkdtemp(join(tmpdir(), "astrea-runtime-persistence-"));
   const filePath = join(directory, "characters.json");
   try {
