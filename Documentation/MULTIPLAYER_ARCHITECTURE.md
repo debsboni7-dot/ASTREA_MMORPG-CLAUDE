@@ -35,9 +35,15 @@ Le runtime contient un premier contrat versionné dans `Runtime/src/multiplayer/
 
 Ce contrat valide la forme des intentions, pas leur légitimité dans le monde. Le serveur doit encore vérifier portée, état du joueur, permissions, cooldowns, ressources, propriété, dégâts et transactions. Le transport réseau et le framework serveur restent à sélectionner ; le protocole est indépendant du transport.
 
-## Tests du contrat
+## Registre de sessions et passerelle authentifiée
 
-Les tests couvrent validation des mouvements/interactions/attaques/inventaire, version, taille, données exécutables et rejeu de séquence. Le protocole n'est pas encore branché à un socket ou à un serveur de production.
+`Runtime/src/server/session-registry.js` conserve des sessions en mémoire, avec expiration, révocation et nettoyage. Il ne crée une session qu'à partir d'une identité déjà vérifiée par un fournisseur d'authentification externe. `Runtime/src/server/authenticated-command-gateway.js` récupère le contexte de session et le transmet au dispatcher ; il refuse les sessions inconnues ou expirées et nettoie le compteur anti-rejeu lors de la révocation.
+
+Cette couche ne remplace pas un fournisseur d'authentification, un stockage persistant des sessions ou un transport réseau. Aucun socket, serveur de production, base de données ni limitation de débit n'est encore intégré.
+
+## Tests du contrat et des sessions
+
+Les tests couvrent validation des mouvements/interactions/attaques/inventaire, version, taille, données exécutables et rejeu de séquence, ainsi que création après identité vérifiée, expiration, révocation, nettoyage et dérivation de l'identité par la passerelle. Le protocole n'est pas encore branché à un socket ou à un serveur de production.
 
 ## Dispatcher autoritaire initial
 
