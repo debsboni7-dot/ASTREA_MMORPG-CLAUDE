@@ -14,10 +14,12 @@ export class ASTREAUniversalCore {
   }
 
   createObject({ id, type, components = {} }) {
-    const object = new GameObject({ id, type });
-    for (const [name, data] of Object.entries(components)) {
-      object.addComponent(this.components.create(name, data));
-    }
+    const object = new GameObject({
+      id,
+      type,
+      createComponent: (name, data) => this.components.create(name, data)
+    });
+    for (const [name, data] of Object.entries(components)) object.addComponent(name, data);
     return this.objects.add(object);
   }
 
