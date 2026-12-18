@@ -35,13 +35,17 @@ function createHarness(options = {}) {
   const webSocketServer = new EventEmitter();
   let pump;
   const cancelled = [];
+  const { asyncSessions = false, ...transportOptions } = options;
+  const sessions = asyncSessions
+    ? { async getAuthenticatedContext(sessionId) { return runtime.sessions.getAuthenticatedContext(sessionId); } }
+    : runtime.sessions;
   const transport = attachAstreaWebSocketTransport({
     webSocketServer,
-    sessions: runtime.sessions,
+    sessions,
     room: runtime.room,
     characterProfiles: runtime.characterProfiles,
     allowedOrigins: ["https://game.astrea.example"],
-    ...options,
+    ...transportOptions,
     schedule(callback, interval) {
       assert.equal(interval, 50);
       pump = callback;
@@ -193,5 +197,21 @@ test("WebSocket disconnect during asynchronous join cannot leave a ghost player 
   await flushMessages();
   assert.equal(h.runtime.room.playerCount, 0);
   assert.equal(h.transport.clientCount, 0);
+  h.transport.close();
+});
+
+
+test("WebSocket transport awaits asynchronous session lookups for authentication and replication", async () => {
+  const h = createHarness({ asyncSessions: true });
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  assert.equal(h.socket.sent.at(-1).type, "authenticated");
+  h.socket.message({ type: "join" });
+  await flushMessages();
+  assert.equal(h.transport.joinedPlayerCount, 1);
+  h.runtime.sessions.revoke(h.session.sessionId);
+  await h.pump();
+  assert.equal(h.socket.closeCode.code, 1008);
+  assert.equal(h.runtime.room.playerCount, 0);
   h.transport.close();
 });
