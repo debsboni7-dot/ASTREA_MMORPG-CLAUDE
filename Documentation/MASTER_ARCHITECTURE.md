@@ -21,7 +21,7 @@ Principes non négociables :
 
 ## 2. État réel et distinction entre cible et existant
 
-Le dépôt contient la documentation, le prototype web Three.js r128 v3.7 importé sous `Prototype/v3.7/`, ses scripts de contrôle, 46 ressources visuelles référencées par Git LFS et un premier noyau AUC isolé sous `Runtime/`. Le prototype prouve une base de déplacement, de caméra, de décor et d'interactions locales ; le noyau AUC prouve les premiers contrats de composants et d'objets, avec tests Node. Ni l'un ni l'autre ne prouve l'existence du combat complet, du serveur autoritaire, des comptes ou de la persistance de production. L'architecture ci-dessous décrit la cible complète, pas des fonctions encore à développer.
+Le dépôt contient la documentation, le prototype web Three.js r128 v3.7 importé sous `Prototype/v3.7/`, ses scripts de contrôle, 46 ressources visuelles référencées par Git LFS et les premiers noyaux AUC et AUP isolés sous `Runtime/`. Le prototype prouve une base de déplacement, de caméra, de décor et d'interactions locales ; AUC prouve les premiers contrats de composants/objets et AUP fournit un adaptateur Rapier 3D à pas fixe, tous deux couverts par des tests Node. Ces bases ne prouvent pas l'existence du combat complet, du serveur autoritaire, des comptes ou de la persistance de production. L'architecture ci-dessous décrit la cible complète, pas des fonctions encore à développer.
 
 Les anciennes propositions de systèmes universels sont conservées comme exigences fonctionnelles. Elles seront construites progressivement, uniquement après validation du socle technique et de prototypes mesurables. Ne pas créer immédiatement des dizaines de microservices ou des simulations coûteuses.
 
