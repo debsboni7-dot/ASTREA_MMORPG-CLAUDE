@@ -275,7 +275,7 @@ Un module est validé seulement si :
 ## 10. État réel à cette date
 
 - Présent : prototype Three.js r128 v3.7, code client local, interactions de portes/coffres, caméra, entrées clavier/tactiles, décor, modèles GLB en Git LFS, scripts et tests Playwright.
-- Présent : premier noyau AUC isolé sous Runtime/, avec registre de composants validés, objets composables, IDs stables, sérialisation et 5 tests Node réussis.
+- Présent : premier noyau AUC isolé sous Runtime/, avec registre de composants validés, objets composables, IDs stables, sérialisation et 5 tests AUC réussis.
 - Présent : premier adaptateur AUP utilisant Rapier 3D 0.21.0, simulation à pas fixe, corps rigides fixes/dynamiques, lecture d'état et libération sûre ; 4 tests AUP réussis. AUC et AUP restent des socles initiaux, pas encore les systèmes complets du monde ASTREA.
 - Présent comme documentation : architecture maître, plan d'implémentation, architecture multijoueur, décisions techniques et cette carte des systèmes.
 - À développer : compléter AUC et AUP (contrôleur de personnage, propriétés des matériaux, fluides, chaleur et phénomènes ASTREA), puis AUBE, AUCO, AUE, combat complet, magie, serveur autoritaire, persistance, écologie, PNJ, économie et systèmes sociaux.
