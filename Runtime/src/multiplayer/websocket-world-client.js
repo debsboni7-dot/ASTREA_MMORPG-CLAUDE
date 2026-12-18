@@ -41,7 +41,7 @@ export function createWebSocketWorldClient({
   });
 
   function notify() {
-    onStateChange(snapshotState());
+    try { onStateChange(snapshotState()); } catch { /* UI observers must not break transport state */ }
   }
 
   function settleCommand(command, error, value) {
@@ -193,6 +193,10 @@ export function createWebSocketWorldClient({
         socket.addEventListener("close", () => {
           connected = false;
           authenticated = false;
+          worldId = null;
+          revision = 0;
+          serverTick = 0;
+          players.clear();
           notify();
           const error = new Error("ASTREA realtime connection closed");
           connectReject?.(error);

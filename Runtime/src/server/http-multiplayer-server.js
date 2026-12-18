@@ -37,12 +37,12 @@ async function readJson(request) {
   }
 }
 
-function getSession(request, sessions) {
+async function getSession(request, sessions) {
   const authorization = request.headers.authorization;
   if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return null;
   const sessionId = authorization.slice(7).trim();
   if (!sessionId || sessionId.length > 96) return null;
-  const context = sessions.getAuthenticatedContext(sessionId);
+  const context = await sessions.getAuthenticatedContext(sessionId);
   return context ? { sessionId, context } : null;
 }
 
@@ -50,10 +50,11 @@ function getSession(request, sessions) {
  * Dependency-free HTTP transport for local multiplayer integration.
  * Sessions must be created by a trusted external authentication flow.
  */
-export function createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins = [] } = {}) {
+export function createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins = [], assertWorldWriteAuthority = () => {} } = {}) {
   if (!sessions || typeof sessions.getAuthenticatedContext !== "function") {
     throw new TypeError("A session registry is required");
   }
+  if (typeof assertWorldWriteAuthority !== "function") throw new TypeError("assertWorldWriteAuthority must be a function");
   if (!room || !["join", "move", "leave", "snapshot", "resume"].every(key => typeof room[key] === "function")) {
     throw new TypeError("An authoritative world room is required");
   }
@@ -98,8 +99,9 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
         return send(200, { status: "ok", worldId: room.snapshot().worldId, revision: room.revision });
       }
 
-      const authenticated = getSession(request, sessions);
+      const authenticated = await getSession(request, sessions);
       if (!authenticated) return send(401, { error: "unauthorized" });
+      if (url.pathname.startsWith("/world/")) assertWorldWriteAuthority();
 
       if (request.method === "POST" && url.pathname === "/world/join") {
         const selectedCharacter = typeof characterProfiles?.getSelectedCharacter === "function"
