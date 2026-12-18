@@ -5,6 +5,7 @@ on:
     branches:
       - integration/prototype-v3.7
       - feature/two-client-world-integration
+      - feature/prototype-websocket-session
     paths:
       - 'Prototype/v3.7/**'
       - '.github/workflows/prototype-tests.yml'
