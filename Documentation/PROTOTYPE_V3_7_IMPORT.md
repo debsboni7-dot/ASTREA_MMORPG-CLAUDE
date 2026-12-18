@@ -82,6 +82,8 @@ L'importation principale a été effectuée dans integration/prototype-v3.7 sous
 
 Contrôle LFS : le fichier femme_walk.glb possède un pointeur Git LFS dont l'objet réel a été téléchargé avec succès depuis media.githubusercontent.com. Taille reçue : 4 973 948 octets ; signature glTF valide ; SHA-256 de l'objet : 0eb22993128969b1f03f8af36325d75f26a8394767349ca26b135b772347db08.
 
+Le registre `Assets_Source/Asset_Registry.csv` contient maintenant 46 entrées pour les modèles GLB, références visuelles, maquettes UI et textures de l'archive. Les licences, attributions et outils sources sont explicitement marqués « à vérifier » : leur présence dans l'archive ne vaut pas validation de droits. Trois objets LFS ont été téléchargés et contrôlés par signature : GLB `femme_walk.glb` (4 973 948 octets), image `ref01.jpg` (178 555 octets) et texture `stone_wall_albedo.jpg` (30 858 octets).
+
 Les 43 contrôles statiques locaux de l'archive ont réussi. Les rapports historiques Chromium ne remplacent pas une nouvelle exécution. Le workflow GitHub Actions doit synchroniser les 19 fichiers manquants puis exécuter les contrôles Chromium ; aucun succès navigateur ne doit être annoncé avant son résultat final.
 
 La branche main reste inchangée. La fusion ne doit intervenir qu'après import exhaustif, tests et revue des différences.
