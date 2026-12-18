@@ -1,0 +1,56 @@
+# Intégration multijoueur du prototype ASTREA
+
+## État de cette tranche
+
+Le prototype Three.js possède maintenant un pont client vers le transport HTTP du runtime :
+
+- le joueur local transmet des intentions de déplacement relatives à la caméra ;
+- en mode réseau, `Player.update` ne calcule plus sa position horizontale ;
+- les coordonnées locales sont appliquées depuis les états autoritaires du serveur ;
+- les autres joueurs sont rendus par `ASTREA.MultiplayerView`, uniquement si leur profil serveur correspond à une entrée d'assets GLB connue du manifeste ;
+- les commandes et la réplication sont sérialisées par le pont afin d'éviter les réponses HTTP concurrentes qui désordonnent les révisions ;
+- les animations locales restent pilotées par les entrées, tandis que les animations distantes suivent l'état répliqué.
+
+Le mode local du prototype reste disponible lorsqu'aucune configuration réseau n'est injectée. Il s'agit d'un mode de développement, pas d'une connexion MMORPG ni d'une identité de joueur.
+
+## Contrat d'intégration avec l'hôte authentifié
+
+Le prototype ne crée aucune identité, aucun compte et aucun jeton. Un hôte applicatif de confiance doit :
+
+1. authentifier le joueur avec un fournisseur réel ;
+2. créer côté serveur une session courte via `SessionRegistry.createFromVerifiedIdentity` après vérification ;
+3. enregistrer les personnages appartenant à ce joueur dans `CharacterProfileStore` et sélectionner le personnage autorisé ;
+4. injecter avant le chargement du prototype la configuration suivante, avec des valeurs issues de la session authentifiée :
+
+```html
+<script>
+  window.ASTREA_MULTIPLAYER_CONFIG = {
+    enabled: true,
+    baseUrl: "https://serveur-authentifie.example",
+    sessionToken: "JETON_COURT_DUREE_INJECTE_PAR_L_HOTE",
+    localPlayerId: "IDENTIFIANT_AUTHENTIFIE"
+  };
+</script>
+```
+
+Ce bloc est un contrat d'intégration, pas une configuration à publier avec de vraies valeurs. Ne jamais committer de jeton, clé API, mot de passe ou identité personnelle. Le jeton est transmis uniquement dans l'en-tête Authorization et ne doit pas être conservé dans le stockage navigateur.
+
+Le navigateur vérifie que l'identité annoncée correspond au joueur retourné par le serveur. Il envoie ensuite uniquement `characterId` ; le profil complet, l'apparence et l'équipement sont résolus par le serveur. Le serveur doit vérifier la propriété du personnage avant de le sélectionner.
+
+En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `localhost` ou `127.0.0.1` en développement.
+
+## Limites connues, non déclarées comme terminées
+
+- Aucun fournisseur d'authentification de production n'est encore raccordé.
+- Le runtime HTTP de développement utilise du polling ; ce n'est pas encore un transport temps réel de production.
+- Le serveur doit être déployé, sécurisé, supervisé et configuré avec les profils de personnages réels.
+- Le test de deux clients dans `Runtime/tests/two-client-world-integration.test.js` valide le runtime HTTP, mais ne remplace pas un test Chromium avec deux sessions authentifiées sur deux clients distincts.
+- Les collisions et la validation des déplacements par la géométrie réelle du monde restent à intégrer au moteur autoritaire.
+
+## Prochaine validation
+
+1. Fournir un hôte d'authentification réel qui injecte la configuration de session.
+2. Démarrer le runtime avec le magasin des personnages réellement autorisés.
+3. Ouvrir deux clients Chromium avec deux sessions distinctes.
+4. Vérifier sélection du personnage, déplacement serveur, réplication des avatars GLB, arrêt, départ et reconnexion.
+5. Vérifier le comportement mobile et les pertes réseau avant toute fusion dans `main`.
