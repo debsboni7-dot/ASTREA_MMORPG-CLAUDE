@@ -75,5 +75,12 @@ test("AUCO rejects forged ingredient deltas before materialization", () => {
     ...plan,
     consumed: [{ itemId: "wood-plank", amount: 1 }]
   };
-  assert.throws(() => creation.materialize(forged, "forged-output"), /Craft plan ingredients/);
+  assert.throws(() => creation.materialize(forged, "forged-output"), /not issued by this engine/);
+});
+
+test("AUCO craft plans can only be materialized once", () => {
+  const { creation } = createEngines();
+  const plan = creation.plan("iron-sword", { items: { "iron-ingot": 3, "wood-plank": 1 } });
+  creation.materialize(plan, "crafted-sword-001");
+  assert.throws(() => creation.materialize(plan, "crafted-sword-002"), /already been materialized/);
 });
