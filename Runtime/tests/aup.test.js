@@ -64,3 +64,7 @@ test("AUP removes bodies and frees safely", async () => {
   physics.free();
   assert.throws(() => physics.stepFixed(), /disposed/);
 });
+
+test("AUP rejects a fractional solver iteration count", async () => {
+  await assert.rejects(() => createAUPWorld({ solverIterations: 1.5 }), /positive integer/);
+});
