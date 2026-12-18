@@ -165,3 +165,8 @@ En mode réseau, le joueur local n'applique plus de déplacement horizontal pré
 L'intégration est volontairement inactive sans `window.ASTREA_MULTIPLAYER_CONFIG` injecté par un hôte de confiance. Aucun jeton, fournisseur d'identité ou compte de démonstration n'est créé par le prototype. Voir `Prototype/v3.7/prototype/MULTIPLAYER_INTEGRATION.md` pour le contrat exact.
 
 Cette tranche raccorde les interfaces du prototype au runtime, mais ne valide pas encore une session de production : il faut encore un fournisseur d'authentification réel, un serveur déployé, des personnages réellement enregistrés et un test Chromium à deux clients. Le transport HTTP par polling reste un transport de développement.
+
+
+### Frontière d'authentification réelle
+
+Le runtime expose désormais `createIdentitySessionIssuer({ verifyIdentityToken, ttlMs })`. L'hôte serveur branche son fournisseur d'identité sur le callback `verifyIdentityToken`, qui doit valider cryptographiquement la signature ainsi que l'émetteur, l'audience, l'expiration et les contraintes propres au fournisseur, puis retourner le `playerId` canonique du compte ASTREA. L'émetteur crée ensuite une session ASTREA courte. Aucun endpoint public de connexion ou de création de session n'est ajouté. L'intégration d'un fournisseur concret, le stockage partagé des sessions et la stratégie de révocation multi-instance restent à réaliser.
