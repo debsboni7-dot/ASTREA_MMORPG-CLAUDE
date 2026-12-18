@@ -15,6 +15,8 @@ ASTREA.MultiplayerSession = (function () {
   let syncAccumulator = 0;
   let heartbeatAccumulator = 0;
   let requestInFlight = false;
+  let requestPromise = null;
+  let disconnecting = false;
   let lastCommand = null;
   let lastState = null;
   let disposed = false;
@@ -67,6 +69,7 @@ ASTREA.MultiplayerSession = (function () {
     player = options.player;
     view = options.multiplayerView;
     localPlayerId = config.localPlayerId;
+    disconnecting = false;
     try {
       const createHttpWorldClient = await runtimeClientFactory;
       client = createHttpWorldClient({
@@ -122,7 +125,7 @@ ASTREA.MultiplayerSession = (function () {
   }
 
   function update(dt, input, yaw) {
-    if (!client || !view || disposed) return;
+    if (!client || !view || disposed || disconnecting) return;
     const elapsed = Math.max(0, Math.min(Number(dt) || 0, 0.1));
     sendAccumulator += elapsed;
     syncAccumulator += elapsed;
@@ -148,7 +151,7 @@ ASTREA.MultiplayerSession = (function () {
     const operation = shouldSend
       ? client.move(command.direction, { sprint: command.sprint })
       : Promise.resolve();
-    operation.then(function () {
+    requestPromise = operation.then(function () {
       return view.sync();
     }).then(function () {
       const own = client.getState().players.find(item => item.id === localPlayerId);
@@ -156,10 +159,16 @@ ASTREA.MultiplayerSession = (function () {
     }).catch(function (error) {
       if (shouldSend) lastCommand = null;
       console.warn("[ASTREA multiplayer] Synchronisation autoritaire échouée", error);
-    }).finally(function () { requestInFlight = false; });
+    }).finally(function () {
+      requestInFlight = false;
+      requestPromise = null;
+    });
   }
 
   async function disconnect() {
+    if (disconnecting) return;
+    disconnecting = true;
+    if (requestPromise) await requestPromise;
     const activeView = view;
     const activePlayer = player;
     client = null;
@@ -170,10 +179,12 @@ ASTREA.MultiplayerSession = (function () {
     lastCommand = null;
     heartbeatAccumulator = 0;
     requestInFlight = false;
+    requestPromise = null;
     if (activePlayer && typeof activePlayer.setNetworkAuthority === "function") {
       activePlayer.setNetworkAuthority(false);
     }
     if (activeView) await activeView.disconnect({ leave: true });
+    disconnecting = false;
   }
 
   window.addEventListener("pagehide", function () {
