@@ -56,3 +56,6 @@ En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `loca
 3. Ouvrir deux clients Chromium avec deux sessions distinctes.
 4. Vérifier sélection du personnage, déplacement serveur, réplication des avatars GLB, arrêt, départ et reconnexion.
 5. Vérifier le comportement mobile et les pertes réseau avant toute fusion dans `main`.
+
+
+Le workflow GitHub Pages publie aussi le fichier partagé `Runtime/src/multiplayer/http-world-client.js` sous `/Runtime/src/multiplayer/`. Le prototype hébergé peut ainsi importer le même client que les tests et le runtime, sans copie divergente du protocole.
