@@ -50,6 +50,16 @@ function validatePayload(type, payload) {
 
 export function validateClientCommand(input, { maxBytes = MAX_COMMAND_BYTES } = {}) {
   if (!isPlainObject(input)) throw new TypeError("Command envelope must be an object");
+  if (!Number.isInteger(maxBytes) || maxBytes < 1) throw new RangeError("maxBytes must be a positive integer");
+  let raw;
+  try {
+    raw = JSON.stringify(input);
+  } catch {
+    throw new TypeError("Command must be JSON serializable");
+  }
+  if (typeof raw !== "string") throw new TypeError("Command must be JSON serializable");
+  const encodedBytes = new TextEncoder().encode(raw).byteLength;
+  if (encodedBytes > maxBytes) throw new RangeError(`Command exceeds maximum size of ${maxBytes} bytes`);
   const command = cloneJson(input, "command");
   const allowed = new Set(["protocolVersion", "requestId", "sequence", "type", "payload"]);
   if (Object.keys(command).some(key => !allowed.has(key))) throw new TypeError("Unknown command envelope field");
@@ -59,8 +69,6 @@ export function validateClientCommand(input, { maxBytes = MAX_COMMAND_BYTES } = 
   if (typeof command.type !== "string") throw new TypeError("Command type is required");
 
   validatePayload(command.type, command.payload);
-  const encodedBytes = new TextEncoder().encode(JSON.stringify(command)).byteLength;
-  if (encodedBytes > maxBytes) throw new RangeError(`Command exceeds maximum size of ${maxBytes} bytes`);
   return deepFreeze(command);
 }
 
