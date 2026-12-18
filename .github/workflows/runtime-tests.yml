@@ -34,6 +34,6 @@ jobs:
         working-directory: Runtime
         run: npm ci
 
-      - name: Run AUC and AUP unit tests
+      - name: Run AUC, AUP and AUBE unit tests
         working-directory: Runtime
         run: npm test
