@@ -11,7 +11,7 @@ Principes non négociables :
 - Claude orchestre la conception, le code, la documentation et les vérifications. GitHub conserve le code, les décisions et l'historique.
 - Higgsfield sert aux références et concepts visuels. Meshy sert à générer des modèles 3D lorsque le service est disponible. Blender peut être utilisé dans un environnement cloud contrôlé par Claude si cet environnement existe et est vérifié ; aucune installation locale chez le créateur n'est requise.
 - Le runtime client de référence est Three.js r128, déjà utilisé par le prototype v3.7. Il reste le socle de développement actuel ; une migration ne peut être décidée qu'après comparaison et tests reproductibles.
-- La physique doit rester indépendante du rendu. Rapier.js est le moteur physique retenu pour l'adaptateur AUP ; son intégration reste à réaliser et à mesurer.
+- La physique doit rester indépendante du rendu. Rapier.js 0.21.0 est retenu et son adaptateur AUP initial est présent sous `Runtime/` ; les contrôleurs, matériaux et phénomènes spécifiques ASTREA restent à développer et mesurer.
 - Le serveur de jeu commence comme un monolithe modulaire autoritaire distinct du client. Son langage, son framework et la base de données restent à sélectionner après un prototype multijoueur mesuré.
 - Prévoir le multijoueur, l'autorité serveur, la persistance et la sécurité dès les fondations.
 - Aucune voix off, narration vocale, dialogue parlé, cinématique ou vidéo pré-rendue. Les animations sont réservées au gameplay temps réel.
@@ -21,7 +21,7 @@ Principes non négociables :
 
 ## 2. État réel et distinction entre cible et existant
 
-Le dépôt contient la documentation, le prototype web Three.js r128 v3.7 importé sous `Prototype/v3.7/`, ses scripts de contrôle, 46 ressources visuelles référencées par Git LFS et les premiers noyaux AUC, AUP et AUBE isolés sous `Runtime/`. AUC fournit les contrats de composants/objets, AUP un adaptateur Rapier 3D à pas fixe, et AUBE un interpréteur de graphes de règles borné sans exécution de code arbitraire. Les trois sont couverts par 15 tests Node. Ces bases ne prouvent pas l'existence du combat complet, du serveur autoritaire, des comptes ou de la persistance de production. L'architecture ci-dessous décrit la cible complète, pas des fonctions encore à développer.
+Le dépôt contient la documentation, le prototype web Three.js r128 v3.7 importé sous `Prototype/v3.7/`, ses scripts de contrôle, 46 ressources visuelles référencées par Git LFS et les premiers noyaux AUC, AUP et AUBE isolés sous `Runtime/`. AUC fournit les contrats de composants/objets, AUP un adaptateur Rapier 3D à pas fixe, et AUBE un interpréteur de graphes de règles borné sans exécution de code arbitraire. Les trois sont couverts par 16 tests Node. Ces bases ne prouvent pas l'existence du combat complet, du serveur autoritaire, des comptes ou de la persistance de production. L'architecture ci-dessous décrit la cible complète, pas des fonctions encore à développer.
 
 Les anciennes propositions de systèmes universels sont conservées comme exigences fonctionnelles. Elles seront construites progressivement, uniquement après validation du socle technique et de prototypes mesurables. Ne pas créer immédiatement des dizaines de microservices ou des simulations coûteuses.
 
@@ -124,7 +124,7 @@ Règles de réalisation :
 - utiliser des niveaux de fidélité : simulation détaillée près des joueurs, simplifiée à distance, agrégée pour les régions inactives ;
 - privilégier les interactions utiles au gameplay plutôt qu'une simulation scientifique exhaustive ;
 - imposer budgets CPU, fréquence et nombre d'objets simulés ;
-- isoler la physique derrière un adaptateur ; Rapier.js est retenu pour les corps rigides et collisions ; l'intégration dans AUP reste à faire et à valider.
+- isoler la physique derrière un adaptateur ; Rapier.js 0.21.0 est retenu et l'adaptateur AUP initial est implémenté ; les extensions restent à valider.
 - ne pas confondre le moteur de rendu Three.js avec le moteur physique : ils ont des responsabilités et des cycles de mise à jour distincts.
 
 ### 5.3 Système universel de matériaux
@@ -267,7 +267,7 @@ Les décisions suivantes sont prises pour la base technique actuelle :
 - **Développement et orchestration :** Claude.
 - **Création et préparation des assets :** Blender dans l'environnement déjà disponible ou dans un environnement cloud contrôlé ; aucune dépendance à Blender Pro.
 - **Runtime de jeu et rendu :** Three.js r128, déjà utilisé par le prototype v3.7. Ne pas le remplacer sans preuve issue de tests comparatifs et validation explicite.
-- **Physique :** Rapier.js est retenu pour les corps rigides et collisions ; l'adaptateur AUP et les phénomènes spécifiques ASTREA restent à intégrer et à tester.
+- **Physique :** Rapier.js 0.21.0 est retenu et un adaptateur AUP initial est intégré ; les phénomènes spécifiques ASTREA et le contrôleur de personnage restent à développer et tester.
 - **Assets :** GLB/glTF, avec Git LFS pour les binaires lourds.
 - **Serveur :** serveur autoritaire en monolithe modulaire, séparé du client. Langage, framework, protocole réseau, base de données et hébergement restent à choisir après un prototype mesuré.
 - **Moteur Unreal :** aucune dépendance Unreal dans cette architecture.
