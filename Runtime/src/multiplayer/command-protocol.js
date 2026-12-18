@@ -2,6 +2,9 @@ import { cloneJson, deepFreeze, isPlainObject } from "../core/behavior/behavior-
 
 export const PROTOCOL_VERSION = 1;
 export const MAX_COMMAND_BYTES = 4096;
+export const CLIENT_COMMAND_TYPES = Object.freeze([
+  "player.move", "player.interact", "combat.attack", "inventory.use", "character.equip", "character.unequip"
+]);
 
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$/;
 const validId = value => typeof value === "string" && idPattern.test(value);
