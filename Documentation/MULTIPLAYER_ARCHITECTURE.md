@@ -38,3 +38,16 @@ Ce contrat valide la forme des intentions, pas leur légitimité dans le monde. 
 ## Tests du contrat
 
 Les tests couvrent validation des mouvements/interactions/attaques/inventaire, version, taille, données exécutables et rejeu de séquence. Le protocole n'est pas encore branché à un socket ou à un serveur de production.
+
+## Dispatcher autoritaire initial
+
+Un premier dispatcher sans dépendance réseau existe dans `Runtime/src/server/command-dispatcher.js` :
+
+- route uniquement les types de commandes déclarés ;
+- exige un contexte de session authentifié fourni côté serveur ;
+- dérive `playerId` depuis ce contexte, jamais depuis le payload client ;
+- applique la séquence anti-rejeu avant le traitement ;
+- appelle uniquement des handlers de confiance enregistrés dans le serveur ;
+- n'accepte en sortie que des événements JSON compatibles.
+
+Ce dispatcher est une couche applicative testable, pas encore un serveur réseau. Il n'ouvre aucun socket, ne gère pas encore l'authentification, le stockage des sessions, la limitation de débit ou la persistance. Ces responsabilités restent dans la prochaine phase d'intégration.
