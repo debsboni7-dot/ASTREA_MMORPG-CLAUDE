@@ -277,7 +277,7 @@ Une tâche est terminée uniquement si :
 
 ## 12. Prochaine phase — première tranche multijoueur autoritaire
 
-**Statut des prérequis :** archive v3.7 importée à 115/115 fichiers ; 43/43 contrôles statiques ; 44/44 tests Chromium réussis sans test ignoré ; cinq fondations AUC/AUP/AUBE/AUCO/AUE, un protocole versionné et un dispatcher applicatif présents sous `Runtime/`, avec 38 tests Node réussis.
+**Statut des prérequis :** archive v3.7 importée à 115/115 fichiers ; 43/43 contrôles statiques ; 44/44 tests Chromium réussis sans test ignoré ; cinq fondations AUC/AUP/AUBE/AUCO/AUE, un protocole versionné et un dispatcher applicatif présents sous `Runtime/`, avec 45 tests Node réussis.
 
 **Travail suivant :**
 1. compléter le protocole versionné déjà présent (commandes, événements, snapshots, reconnexion) sans le lier au transport ;
