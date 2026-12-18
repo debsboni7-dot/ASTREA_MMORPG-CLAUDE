@@ -41,7 +41,7 @@ export class BehaviorEngine {
     let steps = 0;
 
     while (steps < this.#maxSteps) {
-      const node = validated.nodes.get(current);
+      const node = validated.nodes[current];
       steps++;
 
       if (node.type === "trigger") {
