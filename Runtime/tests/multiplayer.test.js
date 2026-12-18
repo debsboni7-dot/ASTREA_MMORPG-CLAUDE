@@ -41,11 +41,8 @@ test("network protocol validates interaction, combat and inventory commands", ()
 });
 
 test("network protocol enforces command size limits", () => {
-  const large = {
-    protocolVersion: 1, requestId: "large", sequence: 1, type: "player.interact",
-    payload: { targetId: "door-01", action: "open", extra: "x".repeat(1000) }
-  };
-  assert.throws(() => validateClientCommand(large, { maxBytes: 128 }), /maximum size/);
+  assert.throws(() => validateClientCommand(move(), { maxBytes: 64 }), /maximum size/);
+  assert.throws(() => validateClientCommand(move(), { maxBytes: 0 }), /maxBytes must be a positive integer/);
 });
 
 test("server sequence gate rejects replay and out-of-order commands per session", () => {
