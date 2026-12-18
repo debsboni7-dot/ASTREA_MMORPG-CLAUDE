@@ -141,3 +141,18 @@ test("runtime restores durable character selection before accepting world joins"
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("runtime exposes a trusted provider verifier without adding a public login route", async () => {
+  const runtime = createAstreaMultiplayerRuntime();
+  const issuer = runtime.createIdentitySessionIssuer({
+    verifyIdentityToken: async token => {
+      assert.equal(token, "verified-by-provider");
+      return { playerId: "account-from-provider" };
+    }
+  });
+  const issued = await issuer.issue("verified-by-provider");
+  assert.equal(issued.playerId, "account-from-provider");
+  assert.equal(runtime.sessions.requireAuthenticatedContext(issued.sessionToken).playerId, "account-from-provider");
+  assert.equal((await fetch("http://127.0.0.1:1/login").catch(() => null)), null);
+});
