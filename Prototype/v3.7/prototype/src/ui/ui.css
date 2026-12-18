@@ -86,4 +86,9 @@
   position: absolute; z-index: 2; left: 3.9%; top: 27.7%; width: 17.2%; height: 53.8%;
   pointer-events: none; background: transparent; transition: left .22s ease;
 }
-#cards { z-index: 3; }
+#cards { z-index: auto; pointer-events: none; }
+#cards .card { pointer-events: auto; }
+#character-preview-canvas { left: 32%; top: 12%; width: 36%; height: 74%; z-index: 2; }
+@media (orientation: portrait) {
+  body.playing::after { content: 'ASTREA se joue en mode paysage.\\A Tournez votre téléphone pour continuer.'; white-space: pre-line; position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 12%; text-align: center; color: #fff; font: 600 20px/1.5 system-ui, sans-serif; background: rgba(7, 6, 18, .97); }
+}

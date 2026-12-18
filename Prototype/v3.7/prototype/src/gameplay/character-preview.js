@@ -58,6 +58,32 @@ ASTREA.CharacterPreview = function (canvas, options) {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
+  function setModel(modelUrl, idleUrl) {
+    const token = ++activeToken;
+    clear();
+    const loader = new THREE.GLTFLoader();
+    loader.load(modelUrl, function (gltf) {
+      if (disposed || token !== activeToken) { disposeObject(gltf.scene); return; }
+      const model = gltf.scene;
+      root.add(model);
+      model.traverse(function (node) { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+      const bounds = new THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      if (size.y > 0) {
+        model.position.sub(center);
+        model.position.y += size.y * 0.5;
+        model.scale.setScalar(2.45 / size.y);
+      }
+      if (idleUrl) loader.load(idleUrl, function (asset) {
+        if (disposed || token !== activeToken || !asset.animations[0]) return;
+        mixer = new THREE.AnimationMixer(model);
+        mixer.clipAction(asset.animations[0]).play();
+      }, undefined, function (error) { console.warn('[ASTREA preview] Animation idle indisponible', error); });
+    }, undefined, function (error) { console.error('[ASTREA preview] Modèle féminin indisponible', error); });
+    return true;
+  }
+
   function setCharacter(profile, manifest) {
     const token = ++activeToken;
     clear();
@@ -119,6 +145,7 @@ ASTREA.CharacterPreview = function (canvas, options) {
   requestAnimationFrame(render);
   return Object.freeze({
     setCharacter: setCharacter,
+    setModel: setModel,
     clear: clear,
     dispose: function () { disposed = true; activeToken++; clear(); renderer.dispose(); }
   });

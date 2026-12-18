@@ -24,11 +24,22 @@ ASTREA.UI = (function () {
     else if (!ASTREA.Screens.modalOpen()) openModal(el, function () { if (el === mapEl) ASTREA.WorldMap.refresh(); });
   }
   // Bascule vue 3e / 1re personne (inactif pendant un menu, un panneau ou une transition).
+  function requestLandscape() {
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        const result = screen.orientation.lock('landscape');
+        if (result && result.catch) result.catch(function () {});
+      }
+    } catch (error) { /* Verrouillage réservé à certains navigateurs plein écran/PWA. */ }
+  }
   function toggleView() {
     if (ASTREA.Game.blocking()) return;
     const cam = playerRef && playerRef._cam;
     if (!cam || !cam.toggleView) return;
-    ASTREA.Hud.flash(cam.toggleView() ? 'hud.view.fp' : 'hud.view.tp');
+    const firstPerson = cam.toggleView();
+    const button = document.getElementById('hud-view');
+    if (button) button.textContent = firstPerson ? 'Vue 1re personne' : 'Vue 3e personne';
+    ASTREA.Hud.flash(firstPerson ? 'hud.view.fp' : 'hud.view.tp');
   }
   function onKey(e) {
     if (!ASTREA.Game.started()) return;
@@ -60,6 +71,7 @@ ASTREA.UI = (function () {
       const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
       const enterWorld = function () {
         ASTREA.Loading.run(function () {
+          requestLandscape();
           ASTREA.Game.start();
           document.body.classList.add('playing');
           ASTREA.Screens.go(document.getElementById('screen-hud'));
