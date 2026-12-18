@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ASTREA – Prototype</title>
+<script>
+/* Diagnostic : évite l'écran noir silencieux. Affiche la cause à l'écran si le jeu ne démarre pas. */
+(function () {
+  var missing = [], errors = [], box = null;
+  function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+  function render() {
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'diag';
+      box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;max-height:100%;overflow:auto;padding:14px 16px;background:#2a0b12;color:#ffd9d9;font:14px/1.45 system-ui,sans-serif;border-bottom:2px solid #ff6b6b;user-select:text;touch-action:auto';
+      (document.body || document.documentElement).appendChild(box);
+    }
+    var h = '<b style="font-size:16px">ASTREA : le jeu ne peut pas démarrer</b><br>';
+    if (missing.length) {
+      h += '<br>Fichiers introuvables :<br>' + missing.slice(0, 6).map(esc).join('<br>') + (missing.length > 6 ? '<br>… (' + missing.length + ' au total)' : '') + '<br>';
+      h += '<br><b>Cause probable :</b> la page a été ouverte seule (adresse ' + esc(location.protocol) + '//…) sans les dossiers <code>src/</code> et <code>assets/</code>. ' +
+           'Ouvrez plutôt <b>ASTREA_standalone.html</b> (fichier unique) ou le site publié sur GitHub Pages.<br>';
+    }
+    if (errors.length) h += '<br>Erreur :<br>' + errors.slice(0, 3).map(esc).join('<br>') + '<br>';
+    box.innerHTML = h;
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t !== window && (t.src || t.href)) missing.push(t.src || t.href);
+    else errors.push((e.message || 'Erreur inconnue') + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : ''));
+    render();
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { errors.push('Promesse rejetée : ' + (e.reason && e.reason.message || e.reason)); render(); });
+  window.ASTREA_DIAG = { report: function (m) { errors.push(m); render(); } };
+  setTimeout(function () {
+    var ok = window.ASTREA && ASTREA.UI && ASTREA.UI.ready && ASTREA.UI.ready();
+    if (!ok && !box) { errors.push('Le menu ne s\'est pas initialisé après 6 s (réseau lent ou script bloqué).'); render(); }
+  }, 6000);
+})();
+</script>
+<link rel="stylesheet" href="src/ui/ui.css">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#0b0b1a; font-family:system-ui,sans-serif; touch-action:none; user-select:none; }
+  canvas { display:block; width:100%; height:100%; }
+  #joy { position:fixed; left:24px; bottom:24px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.25); z-index:5; }
+  #prompt { position:fixed; left:50%; bottom:18%; transform:translateX(-50%); display:none; color:#fff; background:rgba(0,0,0,.55); padding:8px 14px; border-radius:10px; font-size:15px; pointer-events:none; text-align:center; max-width:80%; z-index:6; }
+  #btn-act { position:fixed; right:24px; bottom:24px; width:92px; height:92px; border-radius:50%; background:rgba(200,160,255,.55); border:2px solid rgba(255,255,255,.5); color:#fff; font-size:14px; display:none; align-items:center; justify-content:center; text-align:center; z-index:6; }
+  #knob { position:absolute; left:40px; top:40px; width:40px; height:40px; border-radius:50%; background:rgba(200,160,255,.6); }
+  body:not(.playing) #joy, body:not(.playing) #btn-act, body:not(.playing) #prompt { display:none !important; }
+  #hud-label { display:none; }
+  #hud-buttons { flex-direction:row !important; }
+  .art-screen { background:#07060d; align-items:center; justify-content:center; }
+  .art { position:relative; width:min(100vw, calc(100vh * var(--ratio, 1.5))); aspect-ratio: var(--ratio, 1.5); overflow:hidden; box-shadow:0 0 40px rgba(0,0,0,.6); }
+  .art .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; user-select:none; pointer-events:none; }
+  .art .bg.dim { filter:brightness(.4); }
+  .hot { position:absolute; background:linear-gradient(#1d2d63,#0c1438); border:1px solid rgba(160,200,255,.55); border-radius:6px; color:#fff; cursor:pointer; padding:0; font-size:clamp(11px,3.2vw,16px); font-weight:600; letter-spacing:.5px; box-shadow:0 0 10px rgba(120,170,255,.35); }
+  #screen-select .hot { background:linear-gradient(#e7c15a,#a77a22); color:#2a1d05; border-color:#ffe9a6; }
+  #screen-select #btn-create, #screen-select #btn-delete, #main-shop { background:#17151f; color:rgba(255,255,255,.45); border-color:rgba(255,255,255,.2); box-shadow:none; }
+  .hot:disabled { cursor:not-allowed; }
+  .hot.cover { background:linear-gradient(#1d2d63,#0c1438); }
+  .hot:focus-visible { outline:2px solid #ffd978; }
+  .art-note { position:absolute; left:50%; bottom:1%; transform:translateX(-50%); font-size:clamp(10px,2.4vw,13px); color:#fff; background:rgba(0,0,0,.6); padding:3px 8px; border-radius:6px; white-space:nowrap; }
+  .art-note:empty { display:none; }
+  #cards { position:absolute; inset:0; }
+  #cards .card { position:absolute; top:27.7%; height:53.8%; width:17.2%; padding:0; border-radius:8px; border:2px solid transparent; background:transparent; color:transparent; display:block; }
+  #cards .card:nth-child(1) { left:3.9%; } #cards .card:nth-child(2) { left:22.9%; }
+  #cards .card:nth-child(3) { left:42.9%; } #cards .card:nth-child(4) { left:61.3%; } #cards .card:nth-child(5) { left:80%; }
+  #cards .card:hover { transform:none; }
+  #cards .card.selected { border-color:#ffd978; box-shadow:0 0 16px rgba(255,217,120,.7); background:transparent; }
+  #cards .card span { display:none; }
+  .load { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; color:#fff; padding:0 12% 9%; text-align:center; }
+  .load-title { font-family:Georgia,serif; letter-spacing:.4em; font-size:clamp(22px,6vw,40px); color:#ffd978; text-shadow:0 0 18px #c48bff; }
+  .load-bar { width:min(80%,420px); height:12px; border-radius:8px; background:rgba(255,255,255,.15); overflow:hidden; border:1px solid rgba(255,255,255,.3); }
+  .load-bar i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#c99a2e,#ffd978); transition:width .2s linear; }
+  .load-pct { font-size:14px; opacity:.9; }
+  .load-step { font-size:13px; opacity:.85; min-height:18px; }
+  .load-tip { font-size:13px; font-style:italic; opacity:.75; max-width:440px; min-height:36px; }
+  .art-screen.active.leaving .load-bar i { transition:none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="fx"></div>
+
+<!-- Menu principal (maquette 10) -->
+<section id="screen-main" class="screen art-screen">
+  <div class="art" style="--ratio:450/267">
+    <img src="assets/ui/10_menu_principal.jpg" alt="" class="bg">
+    <button id="main-play" class="hot" style="left:58.4%;top:44%;width:33.3%;height:7%">Jouer</button>
+    <button id="main-options" class="hot" style="left:58.4%;top:56%;width:33.3%;height:7%">Options</button>
+    <button id="main-shop" class="hot" style="left:58.4%;top:68%;width:33.3%;height:7%" disabled title="Non disponible dans le prototype">Boutique</button>
+    <button id="main-quit" class="hot" style="left:58.4%;top:80%;width:33.3%;height:7%">Quitter</button>
+    <div class="art-note" id="main-note"></div>
+  </div>
+</section>
+
+<!-- Sélection des personnages (maquette 01) -->
+<section id="screen-select" class="screen art-screen">
+  <div class="art" style="--ratio:560/368">
+    <img src="assets/ui/01_selection_personnages.jpg" alt="" class="bg">
+    <div id="cards"></div>
+    <button id="btn-create" class="hot" style="left:9.8%;top:86%;width:23%;height:9%" disabled title="Non disponible dans le prototype">Créer</button>
+    <button id="btn-play" class="hot" style="left:35.7%;top:85.5%;width:31.3%;height:10.5%">Jouer</button>
+    <button id="btn-delete" class="hot" style="left:70.5%;top:86%;width:20.5%;height:9%" disabled title="Non disponible dans le prototype">Supprimer</button>
+    <button id="btn-back" class="hot" style="left:83%;top:88%;width:15%;height:8%">Retour</button>
+    <div id="select-msg" class="art-note"></div>
+  </div>
+</section>
+
+<!-- Chargement (style menu principal, progression réelle) -->
+<section id="screen-loading" class="screen art-screen">
+  <div class="art" style="--ratio:450/267">
+    <img src="assets/ui/10_menu_principal.jpg" alt="" class="bg dim">
+    <div class="load">
+      <div class="load-bar"><i id="load-fill"></i></div>
+      <div class="load-pct" id="load-pct">0 %</div>
+      <div class="load-step" id="load-step">Préparation…</div>
+      <div class="load-tip" id="load-tip"></div>
+    </div>
+  </div>
+</section>
+
+<!-- HUD de jeu -->
+<section id="screen-hud" class="screen">
+  <div id="hud-top">
+    <div class="hname" data-i18n="hud.label"></div>
+    <div><span data-i18n="hud.hp"></span><div class="bar"><i id="bar-hp"></i><span class="val"></span></div></div>
+    <div><span data-i18n="hud.mana"></span><div class="bar"><i id="bar-mana"></i><span class="val"></span></div></div>
+    <div><span data-i18n="hud.end"></span><div class="bar"><i id="bar-end"></i><span class="val"></span></div></div>
+  </div>
+  <div id="minimap-wrap">
+    <canvas id="minimap" width="240" height="240"></canvas>
+    <button id="hud-map" class="btn" data-i18n="hud.map"></button>
+  </div>
+  <div id="quest-box">
+    <div class="qh" data-i18n="hud.quests"></div>
+    <div id="quest"></div>
+  </div>
+  <div id="hud-buttons"><button id="hud-inv" class="btn" data-i18n="hud.inv"></button><button id="hud-view" class="btn" data-i18n="hud.view"></button></div>
+  <div id="hotbar"></div>
+  <div id="hud-msg"></div>
+</section>
+
+<!-- Inventaire -->
+<section id="modal-inventory" class="modal">
+  <div class="panel">
+    <h2><span data-i18n="inv.title"></span><button class="close" data-close data-i18n-title="close">×</button></h2>
+    <div id="inv-tabs" class="tabs"></div>
+    <div class="inv-body">
+      <div id="inv-equip"></div>
+      <div id="inv-grid"></div>
+    </div>
+    <div class="inv-foot">
+      <span><span data-i18n="inv.gold"></span> : <b id="inv-gold">0</b></span>
+      <span><span data-i18n="inv.cap"></span> : <b id="inv-cap">0 / 200</b></span>
+      <span>
+        <button id="inv-sort" class="btn" data-i18n="inv.sort"></button>
+        <button id="inv-equipbtn" class="btn" data-i18n="inv.equipbtn"></button>
+      </span>
+    </div>
+  </div>
+</section>
+
+<!-- Carte du monde -->
+<section id="modal-map" class="modal">
+  <div class="panel">
+    <h2><span data-i18n="map.title"></span><button class="close" data-close data-i18n-title="close">×</button></h2>
+    <div class="map-body">
+      <canvas id="worldmap" width="380" height="380"></canvas>
+      <div id="zone-list"></div>
+    </div>
+    <div id="zone-info"></div>
+  </div>
+</section>
+
+<!-- Éléments de jeu existants (inchangés) -->
+<div id="joy"><div id="knob"></div></div>
+<div id="prompt"></div>
+<div id="btn-act" data-i18n="hud.act"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="src/core/world.js"></script>
+<script src="src/core/layout.js"></script>
+<script src="src/core/input.js"></script>
+<script src="src/core/camera.js"></script>
+<script src="src/gameplay/props.js"></script>
+<script src="src/gameplay/scenery.js"></script>
+<script src="src/gameplay/interaction.js"></script>
+<script src="src/gameplay/player.js"></script>
+<script src="src/ui/i18n.js"></script>
+<script src="src/ui/screens.js"></script>
+<script src="src/ui/hud.js"></script>
+<script src="src/ui/select.js"></script>
+<script src="src/ui/loading.js"></script>
+<script src="src/ui/inventory.js"></script>
+<script src="src/ui/map.js"></script>
+<script src="src/ui/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
