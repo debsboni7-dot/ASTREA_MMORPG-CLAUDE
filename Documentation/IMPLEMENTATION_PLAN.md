@@ -279,4 +279,4 @@ Une tâche est terminée uniquement si :
 
 **Tâche suivante : terminer la validation Chromium et consolider AUC/AUP.**
 
-L'archive v3.7 est importée à 115/115 fichiers. Les cinq fondations AUC/AUP/AUBE/AUCO/AUE sont présentes sous `Runtime/`, avec 27 tests Node réussis. Terminer la campagne Chromium, diagnostiquer les échecs éventuels, puis préparer leur intégration au serveur autoritaire : contrôleur de personnage, transactions de fabrication, actions AUBE autorisées et progression persistante. Préserver le prototype historique et ne pas ajouter de persistance ni d'autorité réseau au runtime client.
+L'archive v3.7 est importée à 115/115 fichiers. Les cinq fondations AUC/AUP/AUBE/AUCO/AUE sont présentes sous `Runtime/`, avec 28 tests Node réussis. Terminer la campagne Chromium, diagnostiquer les échecs éventuels, puis préparer leur intégration au serveur autoritaire : contrôleur de personnage, transactions de fabrication, actions AUBE autorisées et progression persistante. Préserver le prototype historique et ne pas ajouter de persistance ni d'autorité réseau au runtime client.
