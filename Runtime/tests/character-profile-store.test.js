@@ -32,3 +32,9 @@ test("removing the selected character clears selection", () => {
   assert.equal(store.getSelectedCharacter("player-1"), null);
   assert.equal(store.removeCharacter("player-1", "missing"), false);
 });
+
+test("character identifiers cannot be registered to multiple owners", () => {
+  const store = new CharacterProfileStore();
+  store.registerCharacter("player-1", profile("globally-unique", "Kael"));
+  assert.throws(() => store.registerCharacter("player-2", profile("globally-unique", "Forged")), /another player/);
+});
