@@ -22,7 +22,7 @@ ASTREA.CharacterPreview = function (canvas, options) {
   scene.add(fill);
   const root = new THREE.Group();
   scene.add(root);
-  let mixer = null, activeToken = 0, disposed = false, lastTime = 0, lastWidth = 0, lastHeight = 0;
+  let mixer = null, activeToken = 0, disposed = false, lastTime = 0, lastWidth = 0, lastHeight = 0, modelReady = false, idleReady = false;
 
   function disposeObject(object) {
     if (!object) return;
@@ -42,6 +42,8 @@ ASTREA.CharacterPreview = function (canvas, options) {
   function clear() {
     if (mixer) mixer.stopAllAction();
     mixer = null;
+    modelReady = false;
+    idleReady = false;
     while (root.children.length) {
       const child = root.children[0];
       root.remove(child);
@@ -66,6 +68,7 @@ ASTREA.CharacterPreview = function (canvas, options) {
       if (disposed || token !== activeToken) { disposeObject(gltf.scene); return; }
       const model = gltf.scene;
       root.add(model);
+      modelReady = true;
       model.traverse(function (node) { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
       const bounds = new THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new THREE.Vector3());
@@ -76,10 +79,14 @@ ASTREA.CharacterPreview = function (canvas, options) {
         model.scale.setScalar(2.45 / size.y);
       }
       if (idleUrl) loader.load(idleUrl, function (asset) {
-        if (disposed || token !== activeToken || !asset.animations[0]) return;
-        mixer = new THREE.AnimationMixer(model);
-        mixer.clipAction(asset.animations[0]).play();
+        if (disposed || token !== activeToken) return;
+        if (asset.animations && asset.animations[0]) {
+          mixer = new THREE.AnimationMixer(model);
+          mixer.clipAction(asset.animations[0]).play();
+          idleReady = true;
+        }
       }, undefined, function (error) { console.warn('[ASTREA preview] Animation idle indisponible', error); });
+      else idleReady = true;
     }, undefined, function (error) { console.error('[ASTREA preview] Modèle féminin indisponible', error); });
     return true;
   }
@@ -102,6 +109,7 @@ ASTREA.CharacterPreview = function (canvas, options) {
       if (disposed || token !== activeToken) { disposeObject(gltf.scene); return; }
       const model = gltf.scene;
       root.add(model);
+      modelReady = true;
       model.traverse(function (node) {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
       });
@@ -123,10 +131,14 @@ ASTREA.CharacterPreview = function (canvas, options) {
       });
       const idle = appearance.animations && appearance.animations.Idle;
       if (idle) loader.load(idle, function (animationAsset) {
-        if (disposed || token !== activeToken || !animationAsset.animations[0]) return;
-        mixer = new THREE.AnimationMixer(model);
-        mixer.clipAction(animationAsset.animations[0]).play();
-      });
+        if (disposed || token !== activeToken) return;
+        if (animationAsset.animations && animationAsset.animations[0]) {
+          mixer = new THREE.AnimationMixer(model);
+          mixer.clipAction(animationAsset.animations[0]).play();
+          idleReady = true;
+        }
+      }, undefined, function (error) { console.warn('[ASTREA preview] Animation Idle indisponible', error); });
+      else idleReady = true;
     }, undefined, function (error) {
       console.warn('[ASTREA preview] Modèle 3D indisponible', error);
     });
@@ -147,6 +159,8 @@ ASTREA.CharacterPreview = function (canvas, options) {
     setCharacter: setCharacter,
     setModel: setModel,
     clear: clear,
+    get modelReady() { return modelReady; },
+    get idleReady() { return idleReady; },
     dispose: function () { disposed = true; activeToken++; clear(); renderer.dispose(); }
   });
 };

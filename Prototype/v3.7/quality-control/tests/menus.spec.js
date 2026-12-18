@@ -28,6 +28,7 @@ test('sélection : aucun faux personnage, modèle féminin 3D affiché, Créer e
   const names = await page.locator('#cards .cname').allTextContents();
   expect(names).toEqual([]);
   await expect(page.locator('#character-preview-canvas')).toBeVisible();
+  await page.waitForFunction(() => ASTREA.Select.previewReady(), null, { timeout: 45000 });
   await expect(page.locator('#select-msg')).toContainText('Personnage féminin');
   await expect(page.locator('#btn-create')).toBeDisabled();
   await expect(page.locator('#btn-delete')).toBeDisabled();

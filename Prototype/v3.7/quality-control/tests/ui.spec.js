@@ -28,6 +28,7 @@ test('démarrage : l\'écran de sélection est affiché, pas le HUD', async ({ p
   expect(await isActive(page, 'screen-hud')).toBe(false);
   expect(await page.locator('#cards .card').count()).toBe(0);
   await expect(page.locator('#character-preview-canvas')).toBeVisible();
+  await page.waitForFunction(() => ASTREA.Select.previewReady(), null, { timeout: 45000 });
   const playHitTarget = await page.locator('#btn-play').evaluate(button => {
     const rect = button.getBoundingClientRect();
     return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.id;

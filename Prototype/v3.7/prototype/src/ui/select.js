@@ -77,6 +77,7 @@ ASTREA.Select = (function () {
     init: init,
     chosenIndex: function () { return chosen; },
     roster: function () { return ROSTER.slice(); },
+    previewReady: function () { return !!(preview && preview.modelReady && preview.idleReady); },
     setRoster: function (items) {
       if (!Array.isArray(items)) throw new TypeError('Character roster must be an array');
       ROSTER = items.filter(Boolean).slice(0, 5);
