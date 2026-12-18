@@ -5,7 +5,10 @@
 | Poste de travail | Smartphone + navigateur | Contrainte confirmée |
 | Blender desktop | Retiré du workflow | Non utilisé |
 | Unreal Engine desktop | Retiré du workflow | Non utilisé |
-| Moteur/runtime | Solution web/cloud compatible mobile | À sélectionner |
+| Runtime client | Three.js r128 | Base de référence du prototype v3.7 ; validation Android réelle à faire |
+| Physique | Interface indépendante + Rapier.js candidat | À intégrer et mesurer ; pas encore présent dans v3.7 |
+| Serveur de jeu | Serveur autoritaire, monolithe modulaire initial | Architecture décidée ; technologie/framework à sélectionner |
+| Persistance | Données versionnées et transactions critiques | Architecture décidée ; base de données à sélectionner |
 | Code et versioning | GitHub | Actif |
 | Orchestration | Claude | Prévu |
 | Références visuelles | Higgsfield | Prévu |
@@ -13,4 +16,4 @@
 | Multijoueur | Serveur autoritaire + persistance | À concevoir |
 | Voix et cinématiques | Exclues | Contrainte validée |
 
-Toute évolution doit être datée, motivée et validée par le créateur.
+Le prototype v3.7 est une base de départ, pas la preuve que le multijoueur, la persistance ou la physique serveur sont déjà implémentés. Toute migration majeure du runtime ou décision majeure de game design doit être motivée et validée. Les choix d'implémentation réversibles peuvent avancer sans bloquer le travail.
