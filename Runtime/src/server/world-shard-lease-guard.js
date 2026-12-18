@@ -123,9 +123,7 @@ export class WorldShardLeaseGuard {
   startRenewal() {
     if (!this.#lease || this.#lost) throw new Error("Acquire the world shard lease before renewal");
     if (this.#timer !== null) return false;
-    this.#timer = this.#schedule(() => {
-      void this.renew().catch(() => {});
-    }, this.#renewEveryMs);
+    this.#timer = this.#schedule(() => this.renew().catch(() => {}), this.#renewEveryMs);
     this.#timer?.unref?.();
     return true;
   }
