@@ -179,7 +179,10 @@ export function attachAstreaWebSocketTransport({
       if (message.type === "resume" &&
           exactKeys(message, ["type", "revision"]) &&
           client.joined && Number.isSafeInteger(message.revision) && message.revision >= 0) {
-        const plan = room.resume(message.revision);
+        // The server tracks the last revision sent over this reliable socket. Use
+        // that watermark to avoid replaying overlapping deltas if the periodic
+        // replication pump ran just before this explicit resume request.
+        const plan = room.resume(client.revision);
         if (plan.type === "snapshot-required") {
           const snapshot = room.snapshot();
           client.revision = snapshot.revision;
