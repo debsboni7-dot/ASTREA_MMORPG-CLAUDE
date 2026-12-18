@@ -7,6 +7,7 @@ import { attachAstreaWebSocketTransport } from "./websocket-world-transport.js";
 import { SessionRegistry } from "./session-registry.js";
 import { PostgresSessionRegistry } from "./postgres-session-registry.js";
 import { PostgresWorldShardRegistry } from "./postgres-world-shard-registry.js";
+import { PostgresPlayerServerRouteStore } from "./postgres-player-server-route-store.js";
 import { WorldShardLeaseGuard } from "./world-shard-lease-guard.js";
 import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
 import { createWorldSimulationLoop } from "./world-simulation-loop.js";
@@ -48,6 +49,8 @@ export function createAstreaMultiplayerRuntime({
     throw new TypeError("A compatible ASTREA session registry is required");
   }
   const worldShards = postgresPool ? new PostgresWorldShardRegistry({ pool: postgresPool }) : null;
+  const playerServerRoutes = postgresPool ? new PostgresPlayerServerRouteStore({ pool: postgresPool }) : null;
+  const serverId = worldShard?.shardId ?? null;
   if (worldShard !== undefined && (!worldShards || !worldShard || typeof worldShard !== "object" || Array.isArray(worldShard))) {
     throw new TypeError("worldShard requires postgresPool and a shard configuration object");
   }
@@ -86,7 +89,7 @@ export function createAstreaMultiplayerRuntime({
   });
   const server = createAstreaHttpServer({
     sessions: sessionStore, room: worldRoom, characterProfiles: profileStore,
-    allowedOrigins, assertWorldWriteAuthority
+    allowedOrigins, assertWorldWriteAuthority, playerServerRoutes, serverId
   });
   let listening = false;
 
@@ -95,6 +98,8 @@ export function createAstreaMultiplayerRuntime({
     sessions: sessionStore,
     characterProfiles: profileStore,
     worldShards,
+    playerServerRoutes,
+    serverId,
     worldShardGuard,
     attachWebSocketTransport(options = {}) {
       return attachAstreaWebSocketTransport({
@@ -107,7 +112,10 @@ export function createAstreaMultiplayerRuntime({
       });
     },
     createIdentitySessionIssuer({ verifyIdentityToken, ttlMs } = {}) {
-      return createVerifiedIdentitySessionIssuer({ sessions: sessionStore, verifyIdentityToken, ttlMs });
+      return createVerifiedIdentitySessionIssuer({
+        sessions: sessionStore, verifyIdentityToken, ttlMs,
+        playerServerRoutes, candidateServerId: serverId
+      });
     },
     room: worldRoom,
     simulation,
@@ -119,6 +127,7 @@ export function createAstreaMultiplayerRuntime({
       if (typeof profileStore.initialize === "function") await profileStore.initialize();
       if (typeof sessionStore.initialize === "function") await sessionStore.initialize();
       if (typeof worldShards?.initialize === "function") await worldShards.initialize();
+      if (typeof playerServerRoutes?.initialize === "function") await playerServerRoutes.initialize();
       let leaseAcquired = false;
       try {
         if (worldShardGuard) {
