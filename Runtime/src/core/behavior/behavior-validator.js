@@ -94,7 +94,8 @@ export class BehaviorValidator {
     visit(safeGraph.entry);
     if (visited.size !== nodes.size) throw new Error("Behavior graph contains unreachable nodes");
 
-    return deepFreeze({ graph: safeGraph, nodes });
+    const nodeLookup = Object.fromEntries(nodes.entries());
+    return deepFreeze({ graph: safeGraph, nodes: nodeLookup });
   }
 }
 
