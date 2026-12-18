@@ -2,7 +2,7 @@
 
 ## État de cette tranche
 
-Le prototype Three.js possède maintenant un pont client vers le transport HTTP du runtime :
+Le prototype Three.js possède maintenant un pont client vers les transports HTTP et WebSocket du runtime :
 
 - le joueur local transmet des intentions de déplacement relatives à la caméra ;
 - en mode réseau, `Player.update` ne calcule plus sa position horizontale ;
@@ -44,7 +44,7 @@ En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `loca
 ## Limites connues, non déclarées comme terminées
 
 - Aucun fournisseur d'authentification de production n'est encore raccordé.
-- Le runtime HTTP de développement utilise du polling ; ce n'est pas encore un transport temps réel de production.
+- Le transport HTTP utilise du polling et le transport WebSocket fournit une réplication temps réel, mais aucun service de jeu de production n'est encore déployé.
 - Le serveur doit être déployé, sécurisé, supervisé, configuré avec les profils de personnages réels et une liste CORS d'origines exactes.
 - `Runtime/tests/two-client-world-integration.test.js` valide le runtime HTTP ; le contrôle qualité possède aussi un scénario Chromium à deux clients avec des sessions de test locales. Ces tests ne remplacent pas encore deux comptes authentifiés par un fournisseur réel.
 - Les collisions et la validation des déplacements par la géométrie réelle du monde restent à intégrer au moteur autoritaire.
@@ -58,7 +58,7 @@ En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `loca
 5. Vérifier le comportement mobile et les pertes réseau avant toute fusion dans `main`.
 
 
-Le workflow GitHub Pages publie aussi le fichier partagé `Runtime/src/multiplayer/http-world-client.js` sous `/Runtime/src/multiplayer/`. Le prototype hébergé peut ainsi importer le même client que les tests et le runtime, sans copie divergente du protocole.
+Le workflow GitHub Pages publie les clients partagés `http-world-client.js` et `websocket-world-client.js` sous `/Runtime/src/multiplayer/`. Le prototype hébergé importe ainsi les mêmes clients que les tests et le runtime, sans copie divergente du protocole.
 
 
 ### Authentification réelle
@@ -92,3 +92,23 @@ await runtime.start({ host: "0.0.0.0", port: 8124 });
 ```
 
 Le bail doit être migré avec `Runtime/migrations/003_world_shard_leases.sql`. Si le serveur ne peut plus renouveler son bail, il cesse la simulation, refuse les accès HTTP au monde et ferme les connexions WebSocket. Le garde-fou utilise une échéance locale monotone pour ne pas prolonger un bail à cause d'un changement de l'horloge système. Cette protection garantit un seul propriétaire actif dans le runtime, mais la distribution des joueurs entre shards et la diffusion inter-serveurs restent à construire.
+
+
+## Transport WebSocket temps réel
+
+Le prototype conserve HTTP comme transport par défaut pour les tests locaux et la compatibilité. Un hôte authentifié peut activer le transport temps réel en injectant avant le chargement du jeu une configuration avec `transport: "websocket"`, `baseUrl` en HTTPS et `realtimeUrl` en WSS. En développement local uniquement, HTTP et WS sur localhost restent autorisés. Le client WebSocket réutilise le même jeton ASTREA de courte durée et ne transmet que des intentions de déplacement ; les positions restent exclusivement calculées par le serveur.
+
+Exemple de configuration côté hôte :
+
+```js
+window.ASTREA_MULTIPLAYER_CONFIG = {
+  enabled: true,
+  transport: "websocket",
+  baseUrl: "https://game.astrea.example",
+  realtimeUrl: "wss://game.astrea.example/world/realtime",
+  sessionToken: shortLivedAstreaSession,
+  localPlayerId: authenticatedAstreaPlayerId
+};
+```
+
+Le serveur doit attacher `runtime.attachWebSocketTransport(...)` au chemin `/world/realtime` et autoriser exactement l'origine du jeu. Le mode HTTP reste utilisé si `transport` est absent.
