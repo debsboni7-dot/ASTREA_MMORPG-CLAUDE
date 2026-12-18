@@ -275,8 +275,9 @@ Un module est validé seulement si :
 ## 10. État réel à cette date
 
 - Présent : prototype Three.js r128 v3.7, code client local, interactions de portes/coffres, caméra, entrées clavier/tactiles, décor, modèles GLB en Git LFS, scripts et tests Playwright.
+- Présent : premier noyau AUC isolé sous Runtime/, avec registre de composants validés, objets composables, IDs stables, sérialisation et 5 tests Node réussis. Ce noyau est un socle initial, pas encore une implémentation complète de tous les composants AUC.
 - Présent comme documentation : architecture maître, plan d'implémentation, architecture multijoueur, décisions techniques et cette carte des systèmes.
-- À intégrer : AUC, AUP/Rapier, AUBE, AUCO, AUE, combat complet, magie, serveur autoritaire, persistance, écologie, PNJ, économie et systèmes sociaux.
+- À développer : compléter AUC et ses composants de domaine ; intégrer AUP/Rapier, AUBE, AUCO, AUE, combat complet, magie, serveur autoritaire, persistance, écologie, PNJ, économie et systèmes sociaux.
 - Non validé : performances sur téléphone Android réel, serveur multijoueur opérationnel, persistance de production, capacité de charge et MMORPG complet.
 
 Cette architecture consolide le travail antérieur. Elle ne remplace ni la vision du jeu ni le prototype existant ; elle organise leur évolution progressive.
