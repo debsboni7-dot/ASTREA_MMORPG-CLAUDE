@@ -1,8 +1,17 @@
 // Pont entre les commandes du prototype Three.js et le runtime multijoueur autoritaire.
 // Aucun endpoint de démonstration ni aucune identité ne sont créés dans le navigateur.
 // Un hôte authentifié doit injecter ASTREA_MULTIPLAYER_CONFIG avant le chargement du jeu.
-const runtimeClientFactory = import("../../../../../Runtime/src/multiplayer/http-world-client.js")
-  .then(function (module) { return module.createHttpWorldClient; });
+const runtimeClientFactory = Promise.all([
+  import("../../../../../Runtime/src/multiplayer/http-world-client.js"),
+  import("../../../../../Runtime/src/multiplayer/websocket-world-client.js")
+]).then(function (modules) {
+  return function createWorldClient(config) {
+    if (config.transport === "websocket") {
+      return modules[1].createWebSocketWorldClient({ url: config.realtimeUrl, sessionToken: config.sessionToken });
+    }
+    return modules[0].createHttpWorldClient({ baseUrl: config.baseUrl, sessionToken: config.sessionToken });
+  };
+});
 
 window.ASTREA = window.ASTREA || {};
 
@@ -33,6 +42,17 @@ ASTREA.MultiplayerSession = (function () {
     const localDevelopmentHost = url.hostname === "localhost" || url.hostname === "127.0.0.1";
     if (url.protocol !== "https:" && !(localDevelopmentHost && url.protocol === "http:")) {
       throw new TypeError("Multiplayer server must use HTTPS outside local development");
+    }
+    if (value.transport !== undefined && !["http", "websocket"].includes(value.transport)) {
+      throw new TypeError("Multiplayer transport must be http or websocket");
+    }
+    if (value.transport === "websocket") {
+      if (typeof value.realtimeUrl !== "string") throw new TypeError("A realtimeUrl is required for WebSocket transport");
+      const realtime = new URL(value.realtimeUrl);
+      const localRealtimeHost = realtime.hostname === "localhost" || realtime.hostname === "127.0.0.1";
+      if (realtime.protocol !== "wss:" && !(localRealtimeHost && realtime.protocol === "ws:")) {
+        throw new TypeError("Realtime server must use WSS outside local development");
+      }
     }
     if (!value.sessionToken || !value.localPlayerId) {
       throw new TypeError("A short-lived authenticated session and player identity are required");
@@ -73,11 +93,8 @@ ASTREA.MultiplayerSession = (function () {
     disconnecting = false;
     connecting = true;
     try {
-      const createHttpWorldClient = await runtimeClientFactory;
-      client = createHttpWorldClient({
-        baseUrl: config.baseUrl,
-        sessionToken: config.sessionToken
-      });
+      const createWorldClient = await runtimeClientFactory;
+      client = createWorldClient(config);
       player.setNetworkAuthority(true);
       const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
       const resolveAppearance = manifest && ASTREA.CharacterAppearanceCatalog
@@ -107,6 +124,7 @@ ASTREA.MultiplayerSession = (function () {
       return true;
     } catch (error) {
       try { await view.disconnect({ leave: true }); } catch (_) {}
+      if (client && typeof client.close === "function") client.close();
       client = null;
       view = null;
       player.setNetworkAuthority(false);
@@ -175,6 +193,7 @@ ASTREA.MultiplayerSession = (function () {
     if (requestPromise) await requestPromise;
     const activeView = view;
     const activePlayer = player;
+    const activeClient = client;
     client = null;
     view = null;
     player = null;
@@ -189,6 +208,7 @@ ASTREA.MultiplayerSession = (function () {
       activePlayer.setNetworkAuthority(false);
     }
     if (activeView) await activeView.disconnect({ leave: true });
+    if (activeClient && typeof activeClient.close === "function") activeClient.close();
     disconnecting = false;
   }
 
