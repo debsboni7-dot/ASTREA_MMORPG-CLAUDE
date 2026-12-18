@@ -57,8 +57,8 @@ SHA-256 de `femme_walk.glb` : `0eb22993128969b1f03f8af36325d75f26a8394767349ca26
 - Contrôles statiques Node : **43/43 réussis**.
 - Syntaxe JS/MJS et Python : vérifiée dans le contrôle initial.
 - Première exécution Chromium/Playwright : 34/44 tests réussis. Les 10 échecs venaient de deux tests obsolètes : l'assertion des colliders du décor (10 attendus contre 119 générés) et des tests UI qui contournaient le menu principal. Les tests ont été corrigés.
-- Nouvelle exécution GitHub Actions [50297389021](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50297389021) : **44/44 tests Chromium réussis, aucun test sauté**, en 7,1 minutes. Les contrôles statiques sont également à **43/43**.
-- [Rapports et captures de cette exécution](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50297389021/artifacts/17227112760).
+- Nouvelle exécution GitHub Actions [50297460477](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50297460477) : **44/44 tests Chromium réussis, aucun test sauté**, en 7,1 minutes. Les contrôles statiques sont également à **43/43**.
+- [Rapports et captures de cette exécution](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50297460477/artifacts/17227716573).
 - Les rapports de test contenus dans l'archive sont des résultats historiques et ne remplacent pas une nouvelle exécution.
 - Aucune validation sur appareil Android physique n'a été effectuée.
 
