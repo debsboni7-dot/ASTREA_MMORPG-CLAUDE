@@ -24,6 +24,8 @@ ASTREA ne proposera pas de mode solo autonome. Un lancement local sans serveur e
 
 Le client envoie des intentions. Le serveur valide les résultats qui ont une valeur de jeu : déplacements autorisés, dégâts, inventaire, butin, progression, fabrication, économie, propriété et permissions. Le client ne peut jamais s'attribuer ces résultats.
 
+Une journée complète dans le monde ASTREA dure 12 heures réelles. Le cycle jour/nuit doit être synchronisé pour tous les joueurs d'un même monde.
+
 ## 3. Couches et flux
 
 1. Client Three.js : rendu, caméra, commandes tactiles, interface, animation, audio non vocal, streaming visuel et interpolation.
