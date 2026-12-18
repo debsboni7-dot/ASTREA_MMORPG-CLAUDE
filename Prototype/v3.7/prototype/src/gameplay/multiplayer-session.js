@@ -13,6 +13,7 @@ ASTREA.MultiplayerSession = (function () {
   let localPlayerId = null;
   let sendAccumulator = 0;
   let syncAccumulator = 0;
+  let heartbeatAccumulator = 0;
   let requestInFlight = false;
   let lastCommand = null;
   let lastState = null;
@@ -95,6 +96,7 @@ ASTREA.MultiplayerSession = (function () {
       applyLocalState(selected);
       sendAccumulator = 0;
       syncAccumulator = 0;
+      heartbeatAccumulator = 0;
       lastCommand = null;
       return true;
     } catch (error) {
@@ -124,17 +126,21 @@ ASTREA.MultiplayerSession = (function () {
     const elapsed = Math.max(0, Math.min(Number(dt) || 0, 0.1));
     sendAccumulator += elapsed;
     syncAccumulator += elapsed;
+    heartbeatAccumulator += elapsed;
     if (requestInFlight) return;
 
     const command = movementCommand(input, yaw);
     const signature = JSON.stringify(command);
-    const shouldSend = sendAccumulator >= 0.1 && signature !== lastCommand;
+    const moving = command.direction.x !== 0 || command.direction.z !== 0;
+    const shouldSend = sendAccumulator >= 0.1 &&
+      (signature !== lastCommand || (moving && heartbeatAccumulator >= 0.25));
     const shouldSync = syncAccumulator >= 0.1;
     if (!shouldSend && !shouldSync) return;
 
     requestInFlight = true;
     if (shouldSend) {
       sendAccumulator = 0;
+      heartbeatAccumulator = 0;
       lastCommand = signature;
     }
     if (shouldSync) syncAccumulator = 0;
@@ -148,6 +154,7 @@ ASTREA.MultiplayerSession = (function () {
       const own = client.getState().players.find(item => item.id === localPlayerId);
       if (own) applyLocalState(own);
     }).catch(function (error) {
+      if (shouldSend) lastCommand = null;
       console.warn("[ASTREA multiplayer] Synchronisation autoritaire échouée", error);
     }).finally(function () { requestInFlight = false; });
   }
@@ -161,6 +168,7 @@ ASTREA.MultiplayerSession = (function () {
     localPlayerId = null;
     lastState = null;
     lastCommand = null;
+    heartbeatAccumulator = 0;
     requestInFlight = false;
     if (activePlayer && typeof activePlayer.setNetworkAuthority === "function") {
       activePlayer.setNetworkAuthority(false);
