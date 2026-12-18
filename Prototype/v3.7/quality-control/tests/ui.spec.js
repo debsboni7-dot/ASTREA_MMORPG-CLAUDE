@@ -1,4 +1,5 @@
-// Tests du parcours d'interface : menu principal, sélection, HUD, inventaire, carte et transitions.
+// Tests de l'interface : sélection, HUD, inventaire, carte, transitions stylées, blocage des commandes.
+// Chaque test est à exécuter sur Chromium ; les résultats sont enregistrés par Playwright, pas supposés.
 const { test, expect } = require('@playwright/test');
 const { routeCdn, browserAvailable, collectErrors } = require('./helpers');
 
@@ -9,104 +10,57 @@ test.beforeEach(async ({ page }, testInfo) => {
   await routeCdn(page);
 });
 
-async function waitForScreen(page, id) {
-  await page.waitForFunction(screenId => {
-    const current = ASTREA.Screens.current();
-    return current && current.id === screenId && !ASTREA.Screens.isBusy();
-  }, id, { timeout: 120000 });
-}
-
 async function boot(page) {
   await page.goto('/');
-  await page.waitForFunction(() =>
-    window.ASTREA &&
-    ASTREA.UI && ASTREA.UI.ready() &&
-    ASTREA.debug && ASTREA.debug.frames >= 3 &&
-    ASTREA.Screens.current() === document.getElementById('screen-main') &&
-    !ASTREA.Screens.isBusy(),
-    null,
-    { timeout: 60000 }
-  );
+  await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
+  await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
 }
+const isActive = (page, id) => page.evaluate(id => document.getElementById(id).classList.contains('active'), id);
+const busy = page => page.evaluate(() => ASTREA.Screens.isBusy());
 
-async function openSelection(page) {
-  await page.locator('#main-play').click();
-  await waitForScreen(page, 'screen-select');
-}
-
-async function startGame(page) {
-  await openSelection(page);
-  await page.locator('#cards .card').nth(2).click();
-  await page.locator('#screen-select #btn-play').click();
-  await waitForScreen(page, 'screen-hud');
-  await page.waitForFunction(() => ASTREA.Game.started(), null, { timeout: 10000 });
-}
-
-const isActive = (page, id) =>
-  page.evaluate(id => document.getElementById(id).classList.contains('active'), id);
-
-test('démarrage : le menu principal est affiché, pas le HUD', async ({ page }) => {
+test('démarrage : l\'écran de sélection est affiché, pas le HUD', async ({ page }) => {
   const errors = collectErrors(page);
   await boot(page);
-  expect(await isActive(page, 'screen-main')).toBe(true);
-  expect(await isActive(page, 'screen-select')).toBe(false);
+  expect(await isActive(page, 'screen-select')).toBe(true);
   expect(await isActive(page, 'screen-hud')).toBe(false);
-  await expect(page.locator('#main-play')).toBeVisible();
-  await expect(page.locator('#main-shop')).toBeDisabled();
+  expect(await page.locator('#cards .card').count()).toBe(5);
   expect(await page.evaluate(() => ASTREA.Game.started())).toBe(false);
   expect(errors.filter(e => e.startsWith('pageerror')), 'erreurs bloquantes').toEqual([]);
 });
 
-test('sélection : clic sur une carte, puis « Jouer » lance une transition vers le HUD', async ({ page }) => {
+test('sélection : clic sur une carte, puis « Jouer » lance une transition stylée vers le HUD', async ({ page }) => {
   await boot(page);
-  await openSelection(page);
   await page.locator('#cards .card').nth(2).click();
   expect(await page.locator('#cards .card.selected').getAttribute('data-index')).toBe('2');
-
-  const transitionStarted = page.waitForFunction(
-    () => document.getElementById('fx').classList.contains('on'),
-    null,
-    { timeout: 5000 }
-  );
-  await page.locator('#screen-select #btn-play').click();
-  await transitionStarted;
-  expect(await page.evaluate(() =>
-    document.getElementById('screen-select').classList.contains('leaving') ||
-    document.getElementById('fx').classList.contains('on')
-  )).toBe(true);
-
-  await waitForScreen(page, 'screen-hud');
+  await page.click('#btn-play');
+  // La transition est visible : balayage lumineux actif et écran de sélection en cours de sortie
+  await page.waitForFunction(() => document.getElementById('fx').classList.contains('on'), null, { timeout: 5000 });
+  expect(await page.evaluate(() => document.getElementById('screen-select').classList.contains('leaving') || document.getElementById('fx').classList.contains('on'))).toBe(true);
+  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
+  expect(await isActive(page, 'screen-hud')).toBe(true);
   expect(await isActive(page, 'screen-select')).toBe(false);
   expect(await page.evaluate(() => document.body.classList.contains('playing'))).toBe(true);
 });
 
-test('transitions : style défini et réduction de mouvement respectée', async ({ page }) => {
+test('transitions : style défini (opacité, échelle, flou) et désactivé avec la réduction de mouvement', async ({ page }) => {
   await boot(page);
-  expect(await page.evaluate(() => {
-    const el = document.createElement('div');
-    el.className = 'screen leaving';
-    document.body.appendChild(el);
-    const duration = getComputedStyle(el).transitionDuration;
-    el.remove();
-    return duration;
-  })).not.toBe('0s');
-
+  // Par défaut la transition de sortie est déclarée dans la feuille de style
+  expect(await page.evaluate(() => { const el = document.createElement('div'); el.className = 'screen leaving'; document.body.appendChild(el);
+    const s = getComputedStyle(el).transitionDuration; el.remove(); return s; })).not.toBe('0s');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
-  await boot(page);
-  await openSelection(page);
-  await page.locator('#cards .card').nth(2).click();
-
+  await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
+  await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
   const t0 = Date.now();
-  await page.locator('#screen-select #btn-play').click();
-  await waitForScreen(page, 'screen-loading');
-  expect(Date.now() - t0, 'transition vers le chargement avec réduction de mouvement').toBeLessThan(3000);
-  await waitForScreen(page, 'screen-hud');
+  await page.click('#btn-play');
+  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
+  expect(Date.now() - t0, 'transition instantanée avec réduction de mouvement').toBeLessThan(3000);
 });
 
 test('HUD : barres, quête vide, 10 raccourcis, message pour un raccourci vide', async ({ page }) => {
   await boot(page);
-  await startGame(page);
+  await page.click('#btn-play');
+  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   expect(await page.locator('#hotbar .slot').count()).toBe(10);
   expect(await page.locator('#quest').textContent()).toBe('Aucune quête active');
   expect(await page.locator('#bar-hp').evaluate(el => el.style.width || getComputedStyle(el).width)).not.toBe('');
@@ -116,18 +70,14 @@ test('HUD : barres, quête vide, 10 raccourcis, message pour un raccourci vide',
 
 test('inventaire : I ouvre, onglets changent, Trier désactivé, Échap ferme', async ({ page }) => {
   await boot(page);
-  await startGame(page);
+  await page.click('#btn-play');
+  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   await page.keyboard.press('KeyI');
-  await page.waitForFunction(() =>
-    document.getElementById('modal-inventory').classList.contains('active') &&
-    !ASTREA.Screens.isBusy(),
-    null,
-    { timeout: 10000 }
-  );
+  await page.waitForFunction(() => document.getElementById('modal-inventory').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
   expect(await page.locator('#inv-tabs .tab').count()).toBe(4);
   await page.locator('#inv-tabs .tab').nth(1).click();
   expect(await page.locator('#inv-tabs .tab.active').textContent()).toContain('Consommables');
-  await expect(page.locator('#inv-sort')).toBeDisabled();
+  expect(await page.locator('#inv-sort').isDisabled()).toBe(true);
   expect(await page.locator('#inv-gold').textContent()).toBe('0');
   expect(await page.locator('#inv-grid .cell').count()).toBe(40);
   await page.keyboard.press('Escape');
@@ -137,14 +87,10 @@ test('inventaire : I ouvre, onglets changent, Trier désactivé, Échap ferme', 
 
 test('carte : M ouvre, choisir une zone la met en évidence, Échap ferme', async ({ page }) => {
   await boot(page);
-  await startGame(page);
+  await page.click('#btn-play');
+  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   await page.keyboard.press('KeyM');
-  await page.waitForFunction(() =>
-    document.getElementById('modal-map').classList.contains('active') &&
-    !ASTREA.Screens.isBusy(),
-    null,
-    { timeout: 10000 }
-  );
+  await page.waitForFunction(() => document.getElementById('modal-map').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
   expect(await page.locator('#zone-list .zone').count()).toBe(4);
   await page.locator('#zone-list .zone', { hasText: 'Pont' }).click();
   expect(await page.locator('#zone-info').textContent()).toBe('Pont');
@@ -154,7 +100,8 @@ test('carte : M ouvre, choisir une zone la met en évidence, Échap ferme', asyn
 
 test('blocage : un panneau ouvert suspend les déplacements', async ({ page }) => {
   await boot(page);
-  await startGame(page);
+  await page.click('#btn-play');
+  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   await page.keyboard.press('KeyI');
   await page.waitForFunction(() => ASTREA.Screens.modalOpen() && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
   const before = await page.evaluate(() => ({ x: ASTREA.debug.player.position.x, z: ASTREA.debug.player.position.z }));
@@ -166,12 +113,11 @@ test('blocage : un panneau ouvert suspend les déplacements', async ({ page }) =
   await page.keyboard.press('Escape');
 });
 
-test('création et suppression : fonctions indisponibles clairement signalées', async ({ page }) => {
+test('création et suppression : non implémentées, explication affichée', async ({ page }) => {
   await boot(page);
-  await openSelection(page);
-  await expect(page.locator('#btn-create')).toBeDisabled();
-  await expect(page.locator('#btn-delete')).toBeDisabled();
-  await expect(page.locator('#btn-create')).toHaveAttribute('title', 'Non disponible dans le prototype');
-  await expect(page.locator('#btn-delete')).toHaveAttribute('title', 'Non disponible dans le prototype');
+  await page.click('#btn-create');
+  await expect(page.locator('#select-msg')).toContainText('Indisponible');
+  await page.click('#btn-delete');
+  await expect(page.locator('#select-msg')).toContainText('Indisponible');
   expect(await isActive(page, 'screen-select')).toBe(true);
 });

@@ -50,8 +50,7 @@ test('décor : modèles chargés, placés et enregistrés', async ({ page }) => 
   await waitForGame(page);
   const s = await page.evaluate(() => ({ ok: ASTREA.debug.propsOk, stats: ASTREA.Props.stats(), kinds: ASTREA.Interaction.items.map(i => i.kind).sort() }));
   expect(s.ok).toBe(true);
-  expect(s.stats.circles).toBeGreaterThanOrEqual(100);
-  expect(s.stats.circles).toBeLessThanOrEqual(150);
+  expect(s.stats.circles).toBe(10);
   expect(s.stats.bridges).toBe(1);
   expect(s.stats.surfaces).toBe(10);
   expect(s.kinds).toEqual(['chest', 'chest', 'door', 'door']);
