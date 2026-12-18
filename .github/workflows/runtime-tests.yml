@@ -34,6 +34,6 @@ jobs:
         working-directory: Runtime
         run: npm ci
 
-      - name: Run all five runtime engine test suites
+      - name: Run runtime engine and multiplayer protocol tests
         working-directory: Runtime
         run: npm test
