@@ -20,8 +20,9 @@ Le prototype ne crée aucune identité, aucun compte et aucun jeton. Un hôte ap
 
 1. authentifier le joueur avec un fournisseur réel ;
 2. créer côté serveur une session courte via `SessionRegistry.createFromVerifiedIdentity` après vérification ;
-3. enregistrer les personnages appartenant à ce joueur dans `CharacterProfileStore` et sélectionner le personnage autorisé ;
-4. injecter avant le chargement du prototype la configuration suivante, avec des valeurs issues de la session authentifiée :
+3. configurer le runtime avec `allowedOrigins: ["https://origine-du-prototype.example"]` ; le serveur autorise uniquement ces origines exactes et refuse les jokers CORS ;
+4. enregistrer les personnages appartenant à ce joueur dans `CharacterProfileStore` et sélectionner le personnage autorisé ;
+5. injecter avant le chargement du prototype la configuration suivante, avec des valeurs issues de la session authentifiée :
 
 ```html
 <script>
@@ -38,13 +39,13 @@ Ce bloc est un contrat d'intégration, pas une configuration à publier avec de 
 
 Le navigateur vérifie que l'identité annoncée correspond au joueur retourné par le serveur. Il envoie ensuite uniquement `characterId` ; le profil complet, l'apparence et l'équipement sont résolus par le serveur. Le serveur doit vérifier la propriété du personnage avant de le sélectionner.
 
-En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `localhost` ou `127.0.0.1` en développement.
+En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `localhost` ou `127.0.0.1` en développement. Le serveur doit aussi être créé avec une liste `allowedOrigins` qui contient exactement l'origine du site du prototype. Les requêtes de pré-vérification CORS n'acceptent que GET/POST et les en-têtes Authorization/Content-Type ; aucun joker n'est autorisé.
 
 ## Limites connues, non déclarées comme terminées
 
 - Aucun fournisseur d'authentification de production n'est encore raccordé.
 - Le runtime HTTP de développement utilise du polling ; ce n'est pas encore un transport temps réel de production.
-- Le serveur doit être déployé, sécurisé, supervisé et configuré avec les profils de personnages réels.
+- Le serveur doit être déployé, sécurisé, supervisé, configuré avec les profils de personnages réels et une liste CORS d'origines exactes.
 - Le test de deux clients dans `Runtime/tests/two-client-world-integration.test.js` valide le runtime HTTP, mais ne remplace pas un test Chromium avec deux sessions authentifiées sur deux clients distincts.
 - Les collisions et la validation des déplacements par la géométrie réelle du monde restent à intégrer au moteur autoritaire.
 
