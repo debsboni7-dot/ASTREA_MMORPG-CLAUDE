@@ -84,3 +84,15 @@ Ce contrat ne constitue pas encore une réplication réseau active : aucun socke
 - exige un snapshot si le client est en avance ou si les deltas nécessaires ont expiré.
 
 La capacité est configurable et limitée à 4096 entrées au maximum (64 par défaut). Le composant prépare la décision de reprise, mais l'envoi du snapshot, la rétention durable, les ACK et le transport restent à connecter. Six tests couvrent l'ordre des révisions, les mondes distincts, la capacité, l'historique expiré et les cas de reprise.
+
+## Vue 3D des joueurs distants
+
+Le prototype v3.7 charge maintenant `src/gameplay/multiplayer-view.js` et l'exécute dans la boucle de rendu Three.js. `ASTREA.debug.multiplayerView` expose l'adaptateur pour un bootstrap réseau authentifié :
+
+- `connect({ client, localPlayerId, resolveAppearance })` attache un client compatible avec `http-world-client.js`, rejoint le monde et applique le premier état.
+- `resolveAppearance(player)` doit retourner un profil d'apparence de confiance contenant `modelUrl` et, facultativement, les URLs `Idle` / `Walk`. Le résolveur doit associer l'identité serveur à un personnage réellement autorisé ; le client ne choisit pas librement un fichier distant.
+- Les positions des autres joueurs sont interpolées côté rendu. Les modèles GLB sont chargés séparément et les animations sont pilotées par un `AnimationMixer`.
+- Un joueur sans modèle valide n'est pas remplacé par une capsule ou un avatar inventé. Les ressources 3D sont libérées lorsqu'un joueur quitte le monde.
+- `disconnect()` quitte le monde et retire les avatars distants ; `dispose()` détruit définitivement la vue.
+
+Cette intégration est un adaptateur de rendu, pas encore une connexion active au lancement : aucun fournisseur d'authentification n'est configuré, aucune session n'est créée côté navigateur et aucun endpoint public de serveur n'est défini. Le mouvement local n'est pas encore réconcilié sur la position serveur. Le transport HTTP actuel reste un transport de développement par polling, pas un transport temps réel de production. Les fichiers GLB doivent être disponibles en tant que véritables assets servis par l'hébergement ; les pointeurs Git LFS ne sont pas des modèles utilisables par le navigateur.
