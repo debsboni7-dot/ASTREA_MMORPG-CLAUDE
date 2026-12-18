@@ -71,6 +71,16 @@ export function createHttpWorldClient({
         players.set(player.id, { ...(players.get(player.id) ?? {}), ...player });
       } else if (event.type === "player.left") {
         players.delete(event.playerId);
+      } else if (event.type === "player.movement-intent") {
+        const player = players.get(event.playerId);
+        if (player) {
+          const direction = event.direction || { x: 0, z: 0 };
+          players.set(event.playerId, {
+            ...player,
+            moving: Number.isFinite(direction.x) && Number.isFinite(direction.z) &&
+              Math.hypot(direction.x, direction.z) > 0
+          });
+        }
       } else if (event.type === "player.movement-blocked") {
         const player = players.get(event.playerId);
         if (player) players.set(event.playerId, { ...player, moving: false });
