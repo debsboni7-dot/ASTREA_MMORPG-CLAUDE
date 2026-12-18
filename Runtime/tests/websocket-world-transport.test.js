@@ -113,8 +113,7 @@ test("WebSocket transport revalidates expired sessions and removes players on di
   assert.equal(h.runtime.room.playerCount, 1);
 
   h.runtime.sessions.revoke(h.session.sessionId);
-  h.socket.message({ type: "ping" });
-  await flushMessages();
+  h.pump();
   assert.equal(h.socket.closeCode.code, 1008);
   assert.equal(h.runtime.room.playerCount, 0);
   assert.equal(h.transport.close(), true);
