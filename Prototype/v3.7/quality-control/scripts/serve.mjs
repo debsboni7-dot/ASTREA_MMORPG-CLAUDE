@@ -14,7 +14,7 @@ http.createServer((req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const servingRuntime = urlPath.startsWith('/Runtime/');
   const root = servingRuntime ? repositoryRoot : prototypeRoot;
-  const relativePath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\\//, '');
+  const relativePath = urlPath === '/' ? 'index.html' : (urlPath.startsWith('/') ? urlPath.slice(1) : urlPath);
   const file = path.resolve(root, servingRuntime ? relativePath : path.join(root, relativePath));
   if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   fs.readFile(file, (err, data) => {
