@@ -86,3 +86,11 @@ test("AUBE rejects executable data and enforces graph size limits", () => {
     ]
   }), /maxNodes/);
 });
+
+test("AUBE exposes an immutable validated graph", () => {
+  const engine = createEngine();
+  const validated = engine.validate(graph);
+  assert.equal(Object.isFrozen(validated.nodes), true);
+  assert.equal(Object.isFrozen(validated.nodes.interact), true);
+  assert.throws(() => { validated.nodes.extra = { id: "extra", type: "end" }; }, TypeError);
+});
