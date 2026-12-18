@@ -101,3 +101,43 @@ test("runtime HTTP character switching is ownership checked and updates the live
     await runtime.stop();
   }
 });
+
+
+test("runtime restores durable character selection before accepting world joins", async t => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { PersistentCharacterProfileStore } = await import("../src/server/persistent-character-profile-store.js");
+  const directory = await mkdtemp(join(tmpdir(), "astrea-runtime-persistence-"));
+  const filePath = join(directory, "characters.json");
+  try {
+    const firstStore = await new PersistentCharacterProfileStore({ filePath }).initialize();
+    firstStore.registerCharacter("boni", {
+      characterId: "saved-elf", name: "Lyssia", race: "elf", sex: "female", level: 92,
+      appearanceKey: "elf-female-01", equipment: { weapon: "elven-staff" }
+    });
+    firstStore.selectCharacter("boni", "saved-elf");
+    await firstStore.flush();
+
+    const runtime = createAstreaMultiplayerRuntime({
+      characterProfiles: new PersistentCharacterProfileStore({ filePath })
+    });
+    const address = await runtime.start({ port: 0, host: "127.0.0.1" });
+    try {
+      const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
+      const response = await fetch(`http://127.0.0.1:${address.port}/world/join`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${session.sessionId}`, "content-type": "application/json" },
+        body: "{}"
+      });
+      assert.equal(response.status, 200);
+      const snapshot = await response.json();
+      assert.equal(snapshot.state.players[0].character.characterId, "saved-elf");
+      assert.equal(snapshot.state.players[0].character.equipment.weapon, "elven-staff");
+    } finally {
+      await runtime.stop();
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

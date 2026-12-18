@@ -24,3 +24,35 @@ Depuis le dossier `Runtime/` :
 ```sh
 npm test
 ```
+
+
+## Persistance des personnages v1
+
+Le runtime fournit maintenant `PersistentCharacterProfileStore`, un adaptateur durable qui conserve :
+- les personnages appartenant à chaque identifiant de joueur authentifié ;
+- le profil validé de chaque personnage ;
+- le personnage sélectionné par joueur.
+
+Le runtime appelle automatiquement `initialize()` avant d'ouvrir le port HTTP lorsqu'un store qui expose cette méthode est injecté. Il appelle `flush()` à l'arrêt. La route HTTP de changement de personnage attend également la fin de l'écriture avant de confirmer la sélection.
+
+Exemple d'intégration côté hôte :
+
+```js
+import { createAstreaMultiplayerRuntime } from "./src/server/astrea-multiplayer-runtime.js";
+import { PersistentCharacterProfileStore } from "./src/server/persistent-character-profile-store.js";
+
+const runtime = createAstreaMultiplayerRuntime({
+  characterProfiles: new PersistentCharacterProfileStore({
+    filePath: "./data/astrea-characters.json"
+  })
+});
+
+await runtime.start({ host: "127.0.0.1", port: 3000 });
+// Après vérification réelle de l'identité du joueur :
+// runtime.characterProfiles.registerCharacter(playerId, trustedProfile);
+// await runtime.characterProfiles.flush();
+```
+
+Les mutations du store restent synchrones pour préserver la compatibilité avec l'API actuelle. Un hôte qui enregistre ou supprime un personnage en dehors d'une route HTTP doit appeler `await characterProfiles.flush()` avant de considérer l'opération durable.
+
+Cette étape rend les profils et sélections persistants dans le runtime lorsqu'on injecte cet adaptateur. Elle ne persiste pas encore les positions, inventaires, quêtes, économie, territoires, sessions ni l'état global du monde. Le stockage JSON reste mono-processus et doit être remplacé par un adaptateur transactionnel partagé avant un déploiement multi-instance.
