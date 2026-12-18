@@ -55,9 +55,11 @@ ASTREA.Select = (function () {
     build();
     document.getElementById('btn-play').addEventListener('click', function () {
       if (!onPlay || playPending) return;
+      // Demander le paysage dans le geste tactile initial : certains navigateurs refusent
+      // orientation.lock() après l'attente de fin de transition.
+      if (ASTREA.UI && ASTREA.UI.requestLandscape) ASTREA.UI.requestLandscape();
       playPending = true;
       ASTREA.Screens.whenIdle(function () {
-        if (ASTREA.UI && ASTREA.UI.requestLandscape) ASTREA.UI.requestLandscape();
         try { onPlay(chosen); } finally { playPending = false; }
       });
     });

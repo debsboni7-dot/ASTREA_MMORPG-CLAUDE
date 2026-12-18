@@ -71,7 +71,6 @@ ASTREA.UI = (function () {
       const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
       const enterWorld = function () {
         ASTREA.Loading.run(function () {
-          requestLandscape();
           ASTREA.Game.start();
           document.body.classList.add('playing');
           ASTREA.Screens.go(document.getElementById('screen-hud'));
