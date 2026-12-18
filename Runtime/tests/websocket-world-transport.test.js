@@ -182,3 +182,16 @@ test("WebSocket transport disconnects slow consumers instead of buffering unboun
   assert.equal(h.runtime.room.playerCount, 0);
   h.transport.close();
 });
+
+
+test("WebSocket disconnect during asynchronous join cannot leave a ghost player in the room", async () => {
+  const h = createHarness();
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  h.socket.message({ type: "join" });
+  h.socket.close(1000, "client disconnected");
+  await flushMessages();
+  assert.equal(h.runtime.room.playerCount, 0);
+  assert.equal(h.transport.clientCount, 0);
+  h.transport.close();
+});
