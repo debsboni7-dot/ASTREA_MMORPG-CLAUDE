@@ -102,7 +102,12 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
       if (!authenticated) return send(401, { error: "unauthorized" });
 
       if (request.method === "POST" && url.pathname === "/world/join") {
-        return send(200, room.join(authenticated.context));
+        const selectedCharacter = typeof characterProfiles?.getSelectedCharacter === "function"
+          ? await characterProfiles.getSelectedCharacter(authenticated.context.playerId)
+          : null;
+        return send(200, selectedCharacter
+          ? room.join(authenticated.context, selectedCharacter)
+          : room.join(authenticated.context));
       }
       if (request.method === "GET" && url.pathname === "/world/snapshot") {
         return send(200, room.snapshot());
@@ -137,9 +142,12 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
         if (!room.hasPlayer(authenticated.context)) {
           return send(409, { error: "player_not_in_world" });
         }
-        characterProfiles.selectCharacter(authenticated.context.playerId, body.characterId);
+        const selectedCharacter = await characterProfiles.selectCharacter(
+          authenticated.context.playerId,
+          body.characterId
+        );
         if (typeof characterProfiles.flush === "function") await characterProfiles.flush();
-        const delta = room.refreshCharacterProfile(authenticated.context);
+        const delta = room.refreshCharacterProfile(authenticated.context, selectedCharacter);
         return send(200, delta);
       }
       if (request.method === "POST" && url.pathname === "/world/leave") {

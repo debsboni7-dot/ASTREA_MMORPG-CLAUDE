@@ -65,10 +65,12 @@ export class AuthoritativeWorldRoom {
     return delta;
   }
 
-  join(context) {
+  join(context, selectedCharacter) {
     const playerId = this.#requireContext(context);
     if (this.#players.has(playerId)) return this.snapshot();
-    const character = normalizeCharacterProfile(this.#resolveCharacterProfile(context));
+    const character = normalizeCharacterProfile(
+      selectedCharacter === undefined ? this.#resolveCharacterProfile(context) : selectedCharacter
+    );
     const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false, direction: { x: 0, z: 0 }, sprint: false, movementInputAge: 0, character };
     this.#players.set(playerId, player);
     this.#commit([{ type: "player.joined", player: copyPlayer(player) }]);
@@ -146,11 +148,13 @@ export class AuthoritativeWorldRoom {
     return this.#players.has(playerId);
   }
 
-  refreshCharacterProfile(context) {
+  refreshCharacterProfile(context, selectedCharacter) {
     const playerId = this.#requireContext(context);
     const player = this.#players.get(playerId);
     if (!player) throw new Error("Player is not in this world");
-    const character = normalizeCharacterProfile(this.#resolveCharacterProfile(context));
+    const character = normalizeCharacterProfile(
+      selectedCharacter === undefined ? this.#resolveCharacterProfile(context) : selectedCharacter
+    );
     if (!character) throw new Error("No selected character profile is available");
     player.character = character;
     return this.#commit([{ type: "player.character-updated", player: copyPlayer(player) }]);
