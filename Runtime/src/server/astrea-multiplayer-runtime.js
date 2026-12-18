@@ -62,16 +62,28 @@ export function createAstreaMultiplayerRuntime({
   // stores and asynchronous shared-database repositories are supported.
   const profileResolver = resolveCharacterProfile ?? (() => null);
   const worldRoom = room ?? new AuthoritativeWorldRoom({ resolveCharacterProfile: profileResolver });
-  const simulation = createWorldSimulationLoop({ room: worldRoom, tickRateHz, onError });
+  let simulation;
   const worldShardGuard = worldShard ? new WorldShardLeaseGuard({
     ...worldShard,
     registry: worldShards,
     onLeaseLost: error => {
-      simulation.stop();
+      simulation?.stop();
       try { onError(error); } catch { /* lease loss always fails closed */ }
     }
   }) : null;
   const assertWorldWriteAuthority = () => worldShardGuard?.assertWritable();
+  simulation = createWorldSimulationLoop({
+    room: worldRoom,
+    tickRateHz,
+    beforeTick() {
+      try { assertWorldWriteAuthority(); return true; }
+      catch (error) {
+        if (error.code === "world_shard_lease_lost") return false;
+        throw error;
+      }
+    },
+    onError
+  });
   const server = createAstreaHttpServer({
     sessions: sessionStore, room: worldRoom, characterProfiles: profileStore,
     allowedOrigins, assertWorldWriteAuthority
