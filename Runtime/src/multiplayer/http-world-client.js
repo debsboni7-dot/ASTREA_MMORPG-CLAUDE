@@ -54,7 +54,7 @@ export function createHttpWorldClient({
     revision = snapshot.revision;
     serverTick = snapshot.serverTick;
     players.clear();
-    for (const player of snapshot.state.players) players.set(player.id, { ...player });
+    for (const player of snapshot.state.players) players.set(player.id, { ...(players.get(player.id) ?? {}), ...player });
     connected = true;
     return state();
   }
