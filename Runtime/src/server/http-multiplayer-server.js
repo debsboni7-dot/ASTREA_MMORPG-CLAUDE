@@ -125,6 +125,10 @@ export function createAstreaHttpServer({
         if (Object.keys(body).length !== 1 || typeof body.targetServerId !== "string") {
           return send(400, { error: "body_must_contain_only_targetServerId" });
         }
+        const current = await playerServerRoutes.getRoute(authenticated.context.playerId);
+        if (!current || current.currentServerId !== serverId) {
+          return send(409, { error: "transfer_must_start_from_current_server" });
+        }
         const route = await playerServerRoutes.beginTemporaryTransfer({
           playerId: authenticated.context.playerId,
           targetServerId: body.targetServerId
