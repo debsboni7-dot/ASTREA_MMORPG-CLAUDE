@@ -6,7 +6,7 @@
 | Blender desktop | Retiré du workflow | Non utilisé |
 | Unreal Engine desktop | Retiré du workflow | Non utilisé |
 | Runtime client | Three.js r128 | Base de référence du prototype v3.7 ; validation Android réelle à faire |
-| Physique | Interface indépendante + Rapier.js candidat | À intégrer et mesurer ; pas encore présent dans v3.7 |
+| Physique | Interface AUP indépendante + Rapier.js retenu | À intégrer et mesurer ; pas encore présent dans v3.7 |
 | Serveur de jeu | Serveur autoritaire, monolithe modulaire initial | Architecture décidée ; technologie/framework à sélectionner |
 | Persistance | Données versionnées et transactions critiques | Architecture décidée ; base de données à sélectionner |
 | Code et versioning | GitHub | Actif |
