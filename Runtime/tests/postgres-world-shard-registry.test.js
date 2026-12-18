@@ -45,7 +45,7 @@ function createPool() {
         const [shardId, worldId, instanceId, token] = values;
         const row = shards.get(shardId);
         if (!row || row.world_id !== worldId || row.owner_instance_id !== instanceId ||
-            row.fencing_token !== String(token) || row.lease_expires_at_ms <= now) {
+            row.fencing_token !== String(token) || row.lease_expires_at_ms <= databaseNow) {
           return { rowCount: 0, rows: [] };
         }
         row.owner_instance_id = null;
@@ -56,7 +56,7 @@ function createPool() {
         const [shardId] = values;
         const row = shards.get(shardId);
         return { rowCount: row && row.owner_instance_id && row.lease_expires_at_ms > databaseNow ? 1 : 0,
-          rows: row && row.owner_instance_id && row.lease_expires_at_ms > now ? [{ ...row }] : [] };
+          rows: row && row.owner_instance_id && row.lease_expires_at_ms > databaseNow ? [{ ...row }] : [] };
       }
       throw new Error("Unexpected SQL: " + query);
     }
