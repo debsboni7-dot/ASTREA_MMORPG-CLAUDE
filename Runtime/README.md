@@ -139,3 +139,6 @@ await runtime.start({ host: "0.0.0.0", port: 8124 });
 Startup acquires the lease before opening the HTTP listener. HTTP world endpoints and WebSocket world commands are gated by the active lease. The runtime renews it periodically; if renewal is rejected, the simulation stops, HTTP world access returns 503, and connected WebSocket clients are disconnected. Graceful shutdown releases the exact owner/fencing-token lease.
 
 This prevents two healthy runtime instances from simultaneously serving writes for the same shard, but it is not a distributed simulation. The current room, simulation and replication history remain process-local. The host still needs deterministic player-to-shard routing, cross-instance event fan-out, and downstream enforcement of fencing tokens in any external state store. The lease table alone does not synchronize player positions or make one in-memory room visible to every server.
+
+
+Les opérations d'acquisition, de renouvellement et de libération utilisent `clock_timestamp()` côté PostgreSQL pour arbitrer les propriétaires entre machines, sans dépendre de l'horloge murale de chaque serveur. Le garde-fou local mesure le temps écoulé avec une horloge monotone et utilise une échéance volontairement conservatrice pendant les appels réseau.
