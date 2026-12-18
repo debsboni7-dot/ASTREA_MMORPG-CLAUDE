@@ -1,19 +1,20 @@
 export class GameObject {
   #components = new Map();
+  #createComponent;
 
-  constructor({ id, type }) {
+  constructor({ id, type, createComponent }) {
     if (typeof id !== "string" || id.trim() === "") throw new TypeError("GameObject id is required");
     if (typeof type !== "string" || type.trim() === "") throw new TypeError("GameObject type is required");
+    if (typeof createComponent !== "function") throw new TypeError("Validated component factory is required");
     this.id = id;
     this.type = type;
     this.schemaVersion = 1;
+    this.#createComponent = createComponent;
   }
 
-  addComponent(component) {
-    if (!component || typeof component.type !== "string" || !Number.isInteger(component.version) || !component.data) {
-      throw new TypeError("A validated component is required");
-    }
-    if (this.#components.has(component.type)) throw new Error(`Component already exists: ${component.type}`);
+  addComponent(name, data) {
+    if (this.#components.has(name)) throw new Error(`Component already exists: ${name}`);
+    const component = this.#createComponent(name, data);
     this.#components.set(component.type, component);
     return this;
   }
