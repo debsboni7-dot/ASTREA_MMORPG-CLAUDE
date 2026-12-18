@@ -279,4 +279,4 @@ Une tâche est terminée uniquement si :
 
 **Tâche suivante : terminer la validation Chromium et consolider AUC/AUP.**
 
-L'archive v3.7 est importée à 115/115 fichiers. AUC et un premier adaptateur AUP/Rapier 0.21.0 sont présents sous `Runtime/`, avec 10 tests Node réussis. Terminer la campagne Chromium, diagnostiquer les échecs éventuels, puis définir le contrôleur de personnage et les contrats de simulation avant d'étendre AUP. Préserver le prototype historique et ne pas ajouter de persistance ni d'autorité réseau au runtime client.
+L'archive v3.7 est importée à 115/115 fichiers. AUC, AUP/Rapier 0.21.0 et un premier AUBE borné sont présents sous `Runtime/`, avec 15 tests Node réussis. Terminer la campagne Chromium, diagnostiquer les échecs éventuels, puis définir le contrôleur de personnage et les contrats de simulation avant d'étendre AUP et de connecter AUBE aux actions serveur. Préserver le prototype historique et ne pas ajouter de persistance ni d'autorité réseau au runtime client.
