@@ -60,3 +60,36 @@ test("room rejects decreasing server ticks and invalid spawn positions", () => {
   room.join(player("boni"));
   assert.throws(() => room.move(player("boni"), { x: 0, z: 1 }, { serverTick: 0 }), /non-decreasing/);
 });
+
+
+test("authoritative ticks move players from server-owned intent and replicate positions", () => {
+  const room = new AuthoritativeWorldRoom({ walkSpeed: 4, sprintMultiplier: 2 });
+  room.join(player("boni"));
+  room.move(player("boni"), { x: 1, z: 0 });
+  const delta = room.advanceTick({ deltaSeconds: 0.5, serverTick: room.serverTick + 1 });
+  assert.equal(delta.events[0].type, "player.moved");
+  assert.equal(delta.events[0].player.x, 2);
+  assert.equal(delta.events[0].player.z, 0);
+  assert.equal(room.snapshot().state.players[0].x, 2);
+});
+
+test("sprint changes server movement speed and zero direction stops movement", () => {
+  const room = new AuthoritativeWorldRoom({ walkSpeed: 5, sprintMultiplier: 1.6 });
+  room.join(player("boni"));
+  room.move(player("boni"), { x: 0, z: 1 }, { sprint: true });
+  room.advanceTick({ deltaSeconds: 0.5 });
+  assert.equal(room.snapshot().state.players[0].z, 4);
+  room.move(player("boni"), { x: 0, z: 0 });
+  assert.equal(room.advanceTick(), null);
+  assert.equal(room.snapshot().state.players[0].z, 4);
+});
+
+test("authoritative simulation rejects unsafe time steps without changing the world", () => {
+  const room = new AuthoritativeWorldRoom();
+  room.join(player("boni"));
+  room.move(player("boni"), { x: 1, z: 0 });
+  const before = room.snapshot();
+  assert.throws(() => room.advanceTick({ deltaSeconds: 1 }), /deltaSeconds/);
+  assert.equal(room.snapshot().revision, before.revision);
+  assert.equal(room.snapshot().state.players[0].x, 0);
+});
