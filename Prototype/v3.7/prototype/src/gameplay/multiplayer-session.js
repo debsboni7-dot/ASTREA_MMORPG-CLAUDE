@@ -37,8 +37,7 @@ ASTREA.MultiplayerSession = (function () {
   }
 
   function isConfigured() {
-    try { return !!configuration(); }
-    catch (error) { console.error("[ASTREA multiplayer] Configuration invalide", error); return false; }
+    return !!(window.ASTREA_MULTIPLAYER_CONFIG && window.ASTREA_MULTIPLAYER_CONFIG.enabled === true);
   }
 
   function applyLocalState(state) {
@@ -67,18 +66,17 @@ ASTREA.MultiplayerSession = (function () {
     player = options.player;
     view = options.multiplayerView;
     localPlayerId = config.localPlayerId;
-    const createHttpWorldClient = await runtimeClientFactory;
-    client = createHttpWorldClient({
-      baseUrl: config.baseUrl,
-      sessionToken: config.sessionToken
-    });
-    player.setNetworkAuthority(true);
-    const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
-    const resolveAppearance = manifest && ASTREA.CharacterAppearanceCatalog
-      ? ASTREA.CharacterAppearanceCatalog.createResolver(manifest)
-      : function () { return null; };
-
     try {
+      const createHttpWorldClient = await runtimeClientFactory;
+      client = createHttpWorldClient({
+        baseUrl: config.baseUrl,
+        sessionToken: config.sessionToken
+      });
+      player.setNetworkAuthority(true);
+      const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
+      const resolveAppearance = manifest && ASTREA.CharacterAppearanceCatalog
+        ? ASTREA.CharacterAppearanceCatalog.createResolver(manifest)
+        : function () { return null; };
       await view.connect({
         client: client,
         localPlayerId: localPlayerId,
