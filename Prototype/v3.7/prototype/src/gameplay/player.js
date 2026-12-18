@@ -191,9 +191,11 @@ ASTREA.Player.prototype.update = function (dt, input) {
   if (fp) this.facing = yaw + Math.PI;            // le personnage regarde là où la caméra regarde
   if (this.placeholder) this.placeholder.visible = !fp;   // le corps est masqué aux yeux du personnage
   this.root.rotation.y = this.facing;
-  const half = this.world.size / 2 - 2;
-  this.position.x = Math.max(-half, Math.min(half, this.position.x));
-  this.position.z = Math.max(-half, Math.min(half, this.position.z));
+  if (!this.networkAuthority) {
+    const half = this.world.size / 2 - 2;
+    this.position.x = Math.max(-half, Math.min(half, this.position.x));
+    this.position.z = Math.max(-half, Math.min(half, this.position.z));
+  }
   const target = props ? props.groundAt(this.position.x, this.position.z, this.position.y)
                        : this.world.heightAt(this.position.x, this.position.z);
   if (!this._grounded) { this.position.y = target; this._grounded = true; }
