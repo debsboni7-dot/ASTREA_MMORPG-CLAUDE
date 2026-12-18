@@ -1,0 +1,35 @@
+name: ASTREA Runtime Tests
+
+on:
+  push:
+    branches:
+      - integration/prototype-v3.7
+    paths:
+      - 'Runtime/**'
+      - '.github/workflows/runtime-tests.yml'
+  pull_request:
+    branches:
+      - main
+      - integration/prototype-v3.7
+    paths:
+      - 'Runtime/**'
+      - '.github/workflows/runtime-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  auc-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run AUC unit tests
+        working-directory: Runtime
+        run: npm test
