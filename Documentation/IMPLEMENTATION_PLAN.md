@@ -275,8 +275,16 @@ Une tâche est terminée uniquement si :
 - les documents et registres concernés sont mis à jour ;
 - aucun asset ou fonctionnalité n'est marqué validé sans preuve.
 
-## 12. Première tâche à exécuter après ce plan
+## 12. Prochaine phase — première tranche multijoueur autoritaire
 
-**Tâche suivante : terminer la validation Chromium et consolider AUC/AUP.**
+**Statut des prérequis :** archive v3.7 importée à 115/115 fichiers ; 43/43 contrôles statiques ; 44/44 tests Chromium réussis sans test ignoré ; cinq fondations AUC/AUP/AUBE/AUCO/AUE présentes sous `Runtime/`, avec 28 tests Node réussis.
 
-L'archive v3.7 est importée à 115/115 fichiers. Les cinq fondations AUC/AUP/AUBE/AUCO/AUE sont présentes sous `Runtime/`, avec 28 tests Node réussis. Terminer la campagne Chromium, diagnostiquer les échecs éventuels, puis préparer leur intégration au serveur autoritaire : contrôleur de personnage, transactions de fabrication, actions AUBE autorisées et progression persistante. Préserver le prototype historique et ne pas ajouter de persistance ni d'autorité réseau au runtime client.
+**Travail suivant :**
+1. définir les schémas versionnés de commandes, événements et snapshots réseau, indépendants du transport ;
+2. définir la frontière entre intentions client et résultats validés par le serveur ;
+3. sélectionner le transport et le framework serveur après un prototype de latence et de reprise, sans service payant ni engagement cloud non approuvé ;
+4. exécuter AUC, AUP et AUBE côté autoritaire ; AUCO et AUE doivent produire des plans/deltas que le serveur valide et persiste ;
+5. connecter deux clients à un même monde et valider déplacement, interaction et inventaire avec reconnexion ;
+6. conserver les tests locaux comme outils de développement, jamais comme mode solo livrable.
+
+Ne pas ajouter de persistance de production avant d'avoir défini les transactions, les identifiants stables, les migrations et les règles de validation serveur. Préserver `Prototype/v3.7/` comme référence jusqu'à validation de son remplacement.
