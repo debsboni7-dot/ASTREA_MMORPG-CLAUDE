@@ -84,6 +84,7 @@ ASTREA.Player.prototype.loadCharacterProfile = function (profile, manifest) {
   }
   if (!appearance || typeof THREE.GLTFLoader !== 'function') return false;
   const self = this;
+  self.modelReady = false;
   const loader = new THREE.GLTFLoader();
   loader.load(appearance.modelUrl, function (gltf) {
     if (self.mixer) self.mixer.stopAllAction();
