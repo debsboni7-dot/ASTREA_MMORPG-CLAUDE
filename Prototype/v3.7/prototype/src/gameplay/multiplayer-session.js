@@ -165,7 +165,8 @@ ASTREA.MultiplayerSession = (function () {
     } catch (error) {
       try {
         if (view && !view.connected) {
-          await router.reconnectToOrigin();
+          try { await router.returnToOrigin(); }
+          catch (_) { await router.reconnectToOrigin(); }
           await reconnectViewAfterRouting();
         }
       } catch (recoveryError) {
