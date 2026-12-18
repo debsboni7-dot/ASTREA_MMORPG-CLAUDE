@@ -76,7 +76,7 @@ Modules cibles :
 - EnergySystem.js
 - CustomPhysics.js
 
-Dossier cible : Runtime/src/core/physics/. Rapier.js fournit les corps rigides et collisions lorsque validé ; les phénomènes spécifiques ASTREA restent dans les systèmes AUP. Three.js ne doit servir qu'à afficher/interpoler les résultats.
+Dossier cible : Runtime/src/core/physics/. Rapier.js 0.21.0 fournit déjà les corps rigides et collisions via l'adaptateur AUP initial ; les phénomènes spécifiques ASTREA restent dans les systèmes AUP. Three.js ne doit servir qu'à afficher/interpoler les résultats.
 
 Niveaux de fidélité : détaillé près du joueur, simplifié dans la région active, agrégé dans les régions éloignées. Aucun calcul coûteux n'est exécuté en permanence pour chaque objet du monde.
 
@@ -276,7 +276,7 @@ Un module est validé seulement si :
 
 - Présent : prototype Three.js r128 v3.7, code client local, interactions de portes/coffres, caméra, entrées clavier/tactiles, décor, modèles GLB en Git LFS, scripts et tests Playwright.
 - Présent : premier noyau AUC isolé sous Runtime/, avec registre de composants validés, objets composables, IDs stables, sérialisation et 5 tests AUC réussis.
-- Présent : premier adaptateur AUP utilisant Rapier 3D 0.21.0, simulation à pas fixe, corps rigides fixes/dynamiques, lecture d'état et libération sûre ; 4 tests AUP réussis. AUBE dispose également d'un interpréteur de graphes de règles borné et sans exécution de code arbitraire, avec 5 tests dédiés. AUC, AUP et AUBE restent des socles initiaux, pas encore les systèmes complets du monde ASTREA.
+- Présent : premier adaptateur AUP utilisant Rapier 3D 0.21.0, simulation à pas fixe, corps rigides fixes/dynamiques, lecture d'état et libération sûre ; 5 tests AUP réussis. AUBE dispose également d'un interpréteur de graphes de règles borné et sans exécution de code arbitraire, avec 5 tests dédiés. AUC, AUP et AUBE restent des socles initiaux, pas encore les systèmes complets du monde ASTREA.
 - Présent comme documentation : architecture maître, plan d'implémentation, architecture multijoueur, décisions techniques et cette carte des systèmes.
 - À développer : compléter AUC et AUP (contrôleur de personnage, propriétés des matériaux, fluides, chaleur et phénomènes ASTREA), puis connecter et enrichir AUBE côté serveur, puis AUCO, AUE, combat complet, magie, serveur autoritaire, persistance, écologie, PNJ, économie et systèmes sociaux.
 - Non validé : performances sur téléphone Android réel, serveur multijoueur opérationnel, persistance de production, capacité de charge et MMORPG complet.
