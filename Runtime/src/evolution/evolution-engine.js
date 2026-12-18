@@ -38,6 +38,7 @@ export class EvolutionEngine {
 
   grantExperience(character, amount) {
     validateCharacter(character);
+    if (character.level > this.#maxLevel) throw new RangeError("Character level exceeds maxLevel");
     if (!Number.isFinite(amount) || amount < 0) throw new RangeError("Experience amount must be non-negative");
     const next = cloneJson(character, "character");
     next.experience += amount;
@@ -54,6 +55,7 @@ export class EvolutionEngine {
 
   recordSkillUse(character, skillId, experienceGain = 1) {
     validateCharacter(character);
+    if (character.level > this.#maxLevel) throw new RangeError("Character level exceeds maxLevel");
     if (typeof skillId !== "string" || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(skillId)) {
       throw new TypeError("Skill id must be a stable identifier");
     }
@@ -61,7 +63,7 @@ export class EvolutionEngine {
     const next = cloneJson(character, "character");
     next.skills ||= {};
     const skill = next.skills[skillId] || { level: 1, experience: 0 };
-    if (!Number.isInteger(skill.level) || skill.level < 1 || !Number.isFinite(skill.experience) || skill.experience < 0) {
+    if (!Number.isInteger(skill.level) || skill.level < 1 || skill.level > this.#maxLevel || !Number.isFinite(skill.experience) || skill.experience < 0) {
       throw new TypeError(`Skill state is invalid: ${skillId}`);
     }
 
