@@ -75,7 +75,7 @@ Critères :
 
 ## 5. Tranches techniques internes — déplacement, personnage, interaction, combat
 
-Les sections 5 à 8 sont des bancs de validation locaux pour construire et tester les systèmes isolément. Elles ne constituent pas des versions jouables à livrer au public et ne créent pas un mode solo. Toute première version jouable destinée aux joueurs doit être connectée au serveur autoritaire, avec au moins deux clients, conformément à la section 9.
+Les sections 5 à 8 sont des bancs de validation locaux pour construire et tester les systèmes isolément. Elles ne constituent pas des versions jouables à livrer au public et ne créent pas un mode solo. Toute première version jouable destinée aux joueurs doit être connectée au serveur autoritaire, avec au moins deux clients, conformément à la section 6.
 
 ### 5.1 Déplacement et monde
 
@@ -186,7 +186,7 @@ Critères :
 - latence et fréquence de mise à jour sont mesurées ;
 - résultats reproductibles avec environnement de test décrit.
 
-## 10. Vertical slice 6 — Persistance et progression
+## 7. Persistance et progression
 
 Fonctions :
 - sauvegarde du personnage ;
@@ -204,7 +204,7 @@ Critères :
 - les anciennes versions disposent d'une stratégie de migration ;
 - tests contre duplication et perte de données.
 
-## 11. Systèmes universels — ordre de construction
+## 8. Systèmes universels — ordre de construction
 
 Ne pas tout lancer d'un coup. Développer les systèmes dans cet ordre de dépendance :
 
@@ -241,7 +241,7 @@ Ne pas tout lancer d'un coup. Développer les systèmes dans cet ordre de dépen
 
 Chaque lot exige des tests de persistance, de sécurité et de performance avant de devenir une partie permanente du monde.
 
-## 12. Monde et contenus — ordre d'expansion
+## 9. Monde et contenus — ordre d'expansion
 
 1. terminer une petite zone du continent Astrea ;
 2. étendre progressivement villages, routes, ressources et créatures ;
@@ -251,7 +251,7 @@ Chaque lot exige des tests de persistance, de sécurité et de performance avant
 
 Les continents doivent être des régions de données et de contenu, pas des copies de code spécifiques à chaque continent.
 
-## 13. Performance et montée en charge
+## 10. Performance et montée en charge
 
 Objectifs de test :
 - appareils Android modestes et appareils plus puissants ;
@@ -264,7 +264,7 @@ Objectifs de test :
 
 Ajouter niveaux de détail, instancing, culling, streaming, budgets de simulation et simulation agrégée. Les objectifs de très grande population sont des objectifs à long terme et ne doivent pas être annoncés comme acquis sans tests de charge.
 
-## 14. Définition de « terminé »
+## 11. Définition de « terminé »
 
 Une tâche est terminée uniquement si :
 - le code ou document est dans le bon dépôt et la bonne branche ;
@@ -275,7 +275,7 @@ Une tâche est terminée uniquement si :
 - les documents et registres concernés sont mis à jour ;
 - aucun asset ou fonctionnalité n'est marqué validé sans preuve.
 
-## 15. Première tâche à exécuter après ce plan
+## 12. Première tâche à exécuter après ce plan
 
 **Tâche suivante : terminer la synchronisation exhaustive de l'archive v3.7 et valider son fonctionnement.**
 
