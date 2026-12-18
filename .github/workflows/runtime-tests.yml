@@ -25,6 +25,7 @@ on:
       - integration/prototype-v3.7
       - feature/two-client-world-integration
       - feature/permanent-origin-server-routing
+      - feature/server-directory-capacity
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
