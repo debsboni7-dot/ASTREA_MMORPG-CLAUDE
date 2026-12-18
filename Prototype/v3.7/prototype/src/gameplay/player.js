@@ -69,6 +69,74 @@ ASTREA.Player.prototype.loadModel = function (url, anims) {
   });
 };
 
+
+ASTREA.Player.prototype.loadCharacterProfile = function (profile, manifest) {
+  if (!profile || !manifest || !ASTREA.CharacterAppearanceCatalog) return false;
+  let appearance;
+  try {
+    appearance = ASTREA.CharacterAppearanceCatalog.createResolver(manifest)({ character: profile });
+  } catch (error) {
+    console.error('[ASTREA player] Catalogue du personnage invalide', error);
+    return false;
+  }
+  if (!appearance || typeof THREE.GLTFLoader !== 'function') return false;
+  const self = this;
+  const loader = new THREE.GLTFLoader();
+  loader.load(appearance.modelUrl, function (gltf) {
+    if (self.mixer) self.mixer.stopAllAction();
+    if (self.placeholder) self.root.remove(self.placeholder);
+    self.placeholder = gltf.scene;
+    self.root.add(gltf.scene);
+    gltf.scene.traverse(function (node) {
+      if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+    });
+    (appearance.equipment || []).forEach(function (item) {
+      loader.load(item.modelUrl, function (asset) {
+        const bone = gltf.scene.getObjectByName(item.boneName);
+        if (!bone || !bone.isBone) {
+          console.warn('[ASTREA player] Os d’équipement introuvable :', item.boneName);
+          return;
+        }
+        asset.scene.position.fromArray(item.position);
+        asset.scene.rotation.set(item.rotation[0], item.rotation[1], item.rotation[2]);
+        asset.scene.scale.fromArray(item.scale);
+        asset.scene.traverse(function (node) {
+          if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+        });
+        bone.add(asset.scene);
+      }, undefined, function (error) {
+        console.warn('[ASTREA player] Équipement indisponible :', item.slot, error);
+      });
+    });
+    self.mixer = new THREE.AnimationMixer(gltf.scene);
+    self.actions = {};
+    self.anim = null;
+    const names = Object.keys(appearance.animations || {});
+    if (!names.length) { self.modelReady = true; return; }
+    let left = names.length;
+    names.forEach(function (name) {
+      loader.load(appearance.animations[name], function (asset) {
+        if (asset.animations && asset.animations[0]) {
+          self.actions[name] = self.mixer.clipAction(asset.animations[0], gltf.scene);
+        }
+        if (--left === 0) {
+          if (self.actions.Idle) self.setAnim('Idle', 1);
+          self.modelReady = true;
+        }
+      }, undefined, function () {
+        if (--left === 0) {
+          if (self.actions.Idle) self.setAnim('Idle', 1);
+          self.modelReady = true;
+        }
+      });
+    });
+  }, undefined, function (error) {
+    console.error('[ASTREA player] Modèle de personnage indisponible', error);
+    self.modelReady = true;
+  });
+  return true;
+};
+
 ASTREA.Player.prototype.setAnim = function (name, timeScale) {
   const next = this.actions[name];
   if (!next) return;
