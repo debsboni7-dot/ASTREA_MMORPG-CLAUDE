@@ -192,6 +192,7 @@ export class PostgresServerDirectory {
         [serverId]
       );
       if (Number(row.current_players) + Number(count.rows?.[0]?.reserved ?? 0) >= Number(row.max_players)) return null;
+      await client.query("DELETE FROM astrea_server_capacity_reservations WHERE expires_at <= clock_timestamp()");
       const inserted = await client.query(
         `INSERT INTO astrea_server_capacity_reservations (reservation_id, player_id, server_id, expires_at)
          VALUES ($1, $2, $3, clock_timestamp() + ($4 * interval '1 millisecond'))
@@ -228,6 +229,8 @@ export class PostgresServerDirectory {
        WHERE r.reservation_id = $1 AND r.player_id = $2 AND r.server_id = $3
          AND r.consumed_at IS NULL AND r.expires_at > clock_timestamp()
          AND d.server_id = r.server_id AND d.status = 'ready'
+         AND d.heartbeat_at > clock_timestamp() - ($3 * interval '1 millisecond')
+         AND d.current_players < d.max_players
          AND d.fencing_token = l.fencing_token AND d.server_id = l.shard_id
          AND d.world_id = l.world_id AND l.owner_instance_id IS NOT NULL
          AND l.lease_expires_at_ms > floor(extract(epoch from clock_timestamp()) * 1000)::bigint
@@ -252,7 +255,7 @@ export class PostgresServerDirectory {
          AND d.world_id = l.world_id AND l.owner_instance_id IS NOT NULL
          AND l.lease_expires_at_ms > floor(extract(epoch from clock_timestamp()) * 1000)::bigint
        RETURNING r.reservation_id`,
-      [playerId, serverId]
+      [playerId, serverId, this.heartbeatMaxAgeMs]
     );
     return !!result.rows?.[0];
   }
