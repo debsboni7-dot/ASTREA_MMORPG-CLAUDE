@@ -321,7 +321,7 @@ export function attachAstreaWebSocketTransport({
   }
 
   webSocketServer.on("connection", onConnection);
-  const handle = schedule(() => { void replicateConnectedClients().catch(reportError); }, 1000 / tickRateHz);
+  const handle = schedule(() => replicateConnectedClients().catch(reportError), 1000 / tickRateHz);
   handle?.unref?.();
 
   return Object.freeze({
