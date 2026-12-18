@@ -75,7 +75,7 @@ export function attachAstreaWebSocketTransport({
   tickRateHz = 20,
   schedule = setInterval,
   cancel = clearInterval,
-  onError = error => { throw error; }
+  onError = () => {}
 } = {}) {
   if (!webSocketServer || typeof webSocketServer.on !== "function" ||
       typeof webSocketServer.off !== "function") {
@@ -102,6 +102,7 @@ export function attachAstreaWebSocketTransport({
   const originSet = new Set(allowedOrigins);
   const clients = new Map();
   let closed = false;
+  const reportError = error => { try { onError(error); } catch { /* transport callbacks must not crash the socket event loop */ } };
 
   function reject(socket, code = "request_rejected") {
     send(socket, { type: "error", code });
@@ -216,7 +217,7 @@ export function attachAstreaWebSocketTransport({
       }
       reject(socket, client.joined ? "invalid_command" : "join_required");
     } catch (error) {
-      onError(error);
+      reportError(error);
       reject(socket, "request_rejected");
     }
   }
@@ -240,10 +241,10 @@ export function attachAstreaWebSocketTransport({
       clients.delete(socket);
       if (client.joined && client.context) {
         try { room.leave(client.context); }
-        catch (error) { onError(error); }
+        catch (error) { reportError(error); }
       }
     });
-    socket.on("error", onError);
+    socket.on("error", reportError);
   }
 
   webSocketServer.on("connection", onConnection);
@@ -261,7 +262,7 @@ export function attachAstreaWebSocketTransport({
           send(socket, { type: "world.deltas", deltas: plan.deltas });
         }
       } catch (error) {
-        onError(error);
+        reportError(error);
         reject(socket, "replication_failed");
       }
     }
@@ -277,7 +278,7 @@ export function attachAstreaWebSocketTransport({
       for (const [socket, client] of clients) {
         if (client.joined && client.context) {
           try { room.leave(client.context); }
-          catch (error) { onError(error); }
+          catch (error) { reportError(error); }
         }
         socket.close(1001, "server shutting down");
       }
