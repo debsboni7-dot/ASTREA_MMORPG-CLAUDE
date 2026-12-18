@@ -16,7 +16,7 @@ Chemin : `Prototype/v3.7/`
 
 ## Résultat de l'import GitHub
 
-<badge>Import complet vérifié</badge>
+**Import complet vérifié.**
 
 Les 115 fichiers de l'archive sont présents sous `Prototype/v3.7/`. La comparaison automatisée entre le contenu ZIP et l'arborescence GitHub a confirmé :
 
