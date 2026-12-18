@@ -28,6 +28,12 @@ async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}
   return { server, sessions, first, second, room, characterProfiles, request };
 }
 
+test("HTTP transport accepts an explicitly disabled durable player route store", async t => {
+  const sessions = new SessionRegistry();
+  const room = new AuthoritativeWorldRoom();
+  assert.doesNotThrow(() => createAstreaHttpServer({ sessions, room, playerServerRoutes: null }));
+});
+
 test("HTTP transport exposes health without authentication", async t => {
   const env = await setup(); t.after(() => env.server.close());
   const response = await env.request("/health");

@@ -60,7 +60,7 @@ export function createAstreaHttpServer({
   }
   if (typeof assertWorldWriteAuthority !== "function") throw new TypeError("assertWorldWriteAuthority must be a function");
   if (playerServerRoutes &&
-      (!playerServerRoutes || !["getOrAssignOrigin", "getRoute", "beginTemporaryTransfer", "completeTemporaryTransfer", "returnToOrigin"].every(key => typeof playerServerRoutes[key] === "function"))) {
+      !["getOrAssignOrigin", "getRoute", "beginTemporaryTransfer", "completeTemporaryTransfer", "returnToOrigin"].every(key => typeof playerServerRoutes[key] === "function")) {
     throw new TypeError("A compatible durable player-server route store is required");
   }
   if (playerServerRoutes && (typeof serverId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$/.test(serverId))) {
