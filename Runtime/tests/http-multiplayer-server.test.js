@@ -166,4 +166,9 @@ test("browser requests from unlisted origins and wildcard CORS configuration are
     room: env.room,
     allowedOrigins: ["*"]
   }), /wildcard origins are forbidden/);
+  assert.throws(() => createAstreaHttpServer({
+    sessions: env.sessions,
+    room: env.room,
+    allowedOrigins: ["http://astrea.example"]
+  }), /wildcard origins are forbidden/);
 });
