@@ -30,6 +30,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run AUC unit tests
+      - name: Install runtime dependencies
+        working-directory: Runtime
+        run: npm ci
+
+      - name: Run AUC and AUP unit tests
         working-directory: Runtime
         run: npm test
