@@ -116,6 +116,11 @@ test('deux clients Chromium partagent les déplacements autoritaires et les dép
       const remote = ASTREA.debug.scene.getObjectByName('remote-player:' + playerId);
       return !!remote && remote.position.z < -0.2;
     }, 'qc-player-1', { timeout: 15000 });
+    await page.waitForFunction(() =>
+      ASTREA.MultiplayerSession.state && ASTREA.MultiplayerSession.state.moving === false,
+      null,
+      { timeout: 10000 }
+    );
 
     await page.evaluate(() => ASTREA.MultiplayerSession.disconnect());
     await secondPage.waitForFunction(() =>
