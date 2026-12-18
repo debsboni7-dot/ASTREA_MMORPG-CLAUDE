@@ -77,3 +77,12 @@ test("AUC rejects non-JSON data before it can enter persistent state", () => {
     components: { Identity: { label: "Oak", callback: () => true } }
   }), /JSON-compatible data/);
 });
+
+test("AUC object identity cannot be changed after registration", () => {
+  const auc = createCore();
+  const object = auc.createObject({ id: "stable-001", type: "resource" });
+  assert.throws(() => { object.id = "forged-002"; }, TypeError);
+  assert.throws(() => { object.type = "player"; }, TypeError);
+  assert.equal(auc.objects.get("stable-001"), object);
+  assert.equal(auc.objects.get("forged-002"), null);
+});
