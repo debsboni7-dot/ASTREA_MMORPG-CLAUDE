@@ -55,6 +55,13 @@ ASTREA.UI = (function () {
     window.addEventListener('keydown', onKey);
     ASTREA.Select.init(function (idx) {
       if (ASTREA.Screens.isBusy()) return;
+      const selected = ASTREA.Select.roster()[idx];
+      const profile = selected && (selected.profile || (selected.characterId ? selected : null));
+      const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
+      if (profile && manifest && player && typeof player.loadCharacterProfile === 'function') {
+        window.ASTREA_ACTIVE_CHARACTER_PROFILE = profile;
+        player.loadCharacterProfile(profile, manifest);
+      }
       ASTREA.Loading.run(function () {
         ASTREA.Game.start();
         document.body.classList.add('playing');
