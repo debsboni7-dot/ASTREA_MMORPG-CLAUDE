@@ -173,7 +173,7 @@ export function attachAstreaWebSocketTransport({
 
     try {
       if (message.type === "ping" && exactKeys(message, ["type"])) {
-        send(socket, { type: "pong" });
+        sendClient(socket, { type: "pong" });
         return;
       }
       if (message.type === "join" && exactKeys(message, ["type"])) {
@@ -288,7 +288,7 @@ export function attachAstreaWebSocketTransport({
         if (plan.type === "snapshot-required") {
           const snapshot = room.snapshot();
           client.revision = snapshot.revision;
-          send(socket, { type: "world.snapshot", snapshot });
+          sendClient(socket, { type: "world.snapshot", snapshot });
         } else if (plan.type === "deltas" && plan.deltas.length) {
           client.revision = plan.deltas.at(-1).revision;
           sendClient(socket, { type: "world.deltas", deltas: plan.deltas });
