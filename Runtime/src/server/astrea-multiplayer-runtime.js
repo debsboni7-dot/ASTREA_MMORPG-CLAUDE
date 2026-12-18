@@ -6,6 +6,7 @@ import { createAstreaHttpServer } from "./http-multiplayer-server.js";
 import { attachAstreaWebSocketTransport } from "./websocket-world-transport.js";
 import { SessionRegistry } from "./session-registry.js";
 import { PostgresSessionRegistry } from "./postgres-session-registry.js";
+import { PostgresWorldShardRegistry } from "./postgres-world-shard-registry.js";
 import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
 import { createWorldSimulationLoop } from "./world-simulation-loop.js";
 
@@ -44,6 +45,7 @@ export function createAstreaMultiplayerRuntime({
       typeof sessionStore.createFromVerifiedIdentity !== "function") {
     throw new TypeError("A compatible ASTREA session registry is required");
   }
+  const worldShards = postgresPool ? new PostgresWorldShardRegistry({ pool: postgresPool }) : null;
   const profileStore = characterProfiles ?? (postgresPool
     ? new PostgresCharacterProfileRepository({ pool: postgresPool })
     : characterProfileFilePath
@@ -63,6 +65,7 @@ export function createAstreaMultiplayerRuntime({
     server,
     sessions: sessionStore,
     characterProfiles: profileStore,
+    worldShards,
     attachWebSocketTransport(options = {}) {
       return attachAstreaWebSocketTransport({
         ...options,
@@ -84,6 +87,7 @@ export function createAstreaMultiplayerRuntime({
       }
       if (typeof profileStore.initialize === "function") await profileStore.initialize();
       if (typeof sessionStore.initialize === "function") await sessionStore.initialize();
+      if (typeof worldShards?.initialize === "function") await worldShards.initialize();
       await new Promise((resolve, reject) => {
         const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
         const onListening = () => { server.off("error", onErrorOnce); resolve(); };

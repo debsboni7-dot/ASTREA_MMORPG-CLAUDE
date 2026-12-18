@@ -9,6 +9,7 @@ on:
       - feature/postgres-runtime-wiring
       - feature/async-character-repository-runtime
       - feature/postgres-shared-sessions
+      - feature/postgres-world-shard-leases
       - feature/websocket-world-transport
     paths:
       - 'Runtime/**'

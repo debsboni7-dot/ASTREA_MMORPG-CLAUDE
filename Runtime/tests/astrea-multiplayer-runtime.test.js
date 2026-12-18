@@ -228,9 +228,11 @@ test("runtime initializes an injected PostgreSQL pool before opening its HTTP li
   const address = await runtime.start({ port: 0, host: "127.0.0.1" });
   try {
     assert.ok(address.port > 0);
-    assert.equal(statements.length, 2);
+    assert.equal(statements.length, 3);
     assert.ok(statements.some(statement => /SELECT 1 AS astrea_ready/.test(statement.sql)));
     assert.ok(statements.some(statement => /SELECT 1 AS astrea_sessions_ready/.test(statement.sql)));
+    assert.ok(statements.some(statement => /SELECT 1 AS astrea_shards_ready/.test(statement.sql)));
+    assert.ok(runtime.worldShards);
     assert.ok(runtime.sessions instanceof (await import("../src/server/postgres-session-registry.js")).PostgresSessionRegistry);
   } finally {
     await runtime.stop();

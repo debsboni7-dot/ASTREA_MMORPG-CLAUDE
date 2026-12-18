@@ -113,3 +113,27 @@ This provides an authenticated realtime transport adapter, not a complete produc
 When `postgresPool` is configured and no custom `sessions` adapter is injected, the runtime selects `PostgresSessionRegistry` automatically. It stores SHA-256 hashes of short-lived bearer tokens rather than raw tokens, derives the account identity from the stored session row, checks expiry on every HTTP request and WebSocket message/replication cycle, and supports revocation and expired-session cleanup.
 
 The adapter is asynchronous, so HTTP and WebSocket boundaries await session validation. Multiple runtime processes connected to the same PostgreSQL database can recognize and revoke the same ASTREA session. Apply `Runtime/migrations/002_player_sessions.sql` after the character-profile migration. The host should periodically call `await runtime.sessions.pruneExpired()` from a trusted maintenance task. A shared session registry does not make the authoritative world room distributed: player positions, simulation ticks and replication history are still owned by one process/shard. Multi-instance world ownership and cross-shard fan-out remain separate work.
+
+
+## PostgreSQL world-shard leases
+
+When `postgresPool` is configured, the runtime also exposes `runtime.worldShards`, a `PostgresWorldShardRegistry`. Apply `Runtime/migrations/003_world_shard_leases.sql` before using it. The registry provides atomic shard acquisition, lease renewal, release, active-owner lookup and monotonically increasing fencing tokens. If a lease expires and another instance acquires the shard, it receives a higher fencing token; downstream writes and command handlers must reject stale tokens.
+
+Example orchestration:
+
+```js
+const lease = await runtime.worldShards.acquire({
+  shardId: "astrea-central-01",
+  worldId: "astrea",
+  instanceId: process.env.ASTREA_INSTANCE_ID,
+  leaseMs: 30_000
+});
+if (!lease) throw new Error("Shard is already owned by another server");
+
+// Renew well before expiry; stop accepting world writes if renewal returns null.
+// On graceful shutdown, release with the exact owner and fencing token.
+await runtime.worldShards.renew({ ...lease, leaseMs: 30_000 });
+await runtime.worldShards.release(lease);
+```
+
+This registry is a coordination primitive, not an automatic distributed simulation. The current room, simulation and replication history remain process-local. Before routing live player commands through a cluster, the host must enforce the active fencing token at every write boundary, implement safe lease renewal/loss handling, and add cross-instance event fan-out or deterministic shard routing. The lease table alone does not synchronize player positions or make one in-memory room visible to every server.
