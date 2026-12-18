@@ -46,7 +46,7 @@ En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `loca
 - Aucun fournisseur d'authentification de production n'est encore raccordé.
 - Le runtime HTTP de développement utilise du polling ; ce n'est pas encore un transport temps réel de production.
 - Le serveur doit être déployé, sécurisé, supervisé, configuré avec les profils de personnages réels et une liste CORS d'origines exactes.
-- Le test de deux clients dans `Runtime/tests/two-client-world-integration.test.js` valide le runtime HTTP, mais ne remplace pas un test Chromium avec deux sessions authentifiées sur deux clients distincts.
+- `Runtime/tests/two-client-world-integration.test.js` valide le runtime HTTP ; le contrôle qualité possède aussi un scénario Chromium à deux clients avec des sessions de test locales. Ces tests ne remplacent pas encore deux comptes authentifiés par un fournisseur réel.
 - Les collisions et la validation des déplacements par la géométrie réelle du monde restent à intégrer au moteur autoritaire.
 
 ## Prochaine validation
