@@ -41,7 +41,9 @@ ASTREA.Player.prototype.loadModel = function (url, anims) {
   if (typeof THREE.GLTFLoader === 'undefined') { self.modelReady = true; return; } // loader non chargé : on garde le placeholder
   const loader = new THREE.GLTFLoader();
   loader.load(url, function (gltf) {
+    if (self.avatarModel) self.root.remove(self.avatarModel);
     self.root.remove(self.placeholder);
+    self.avatarModel = gltf.scene;
     self.placeholder = gltf.scene;
     self.root.add(gltf.scene);
     gltf.scene.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -84,7 +86,9 @@ ASTREA.Player.prototype.loadCharacterProfile = function (profile, manifest) {
   const loader = new THREE.GLTFLoader();
   loader.load(appearance.modelUrl, function (gltf) {
     if (self.mixer) self.mixer.stopAllAction();
+    if (self.avatarModel) self.root.remove(self.avatarModel);
     if (self.placeholder) self.root.remove(self.placeholder);
+    self.avatarModel = gltf.scene;
     self.placeholder = gltf.scene;
     self.root.add(gltf.scene);
     gltf.scene.traverse(function (node) {
