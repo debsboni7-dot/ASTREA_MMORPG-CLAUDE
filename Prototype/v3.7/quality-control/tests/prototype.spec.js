@@ -49,6 +49,23 @@ test('pont multijoueur chargé et désactivé sans session authentifiée', async
   expect(ready.networkAuthority).toBe(false);
 });
 
+test('le client ne prédit pas la position horizontale en mode autoritaire', async ({ page }) => {
+  await waitForGame(page);
+  const result = await page.evaluate(() => {
+    const player = ASTREA.debug.player;
+    const before = { x: player.position.x, z: player.position.z };
+    player.setNetworkAuthority(true);
+    player.update(0.1, { moveX: 1, moveZ: 0, run: false });
+    const predicted = { x: player.position.x, z: player.position.z };
+    player.applyAuthoritativeState({ x: 2.5, z: -3.5 });
+    const authoritative = { x: player.position.x, z: player.position.z };
+    player.setNetworkAuthority(false);
+    return { before, predicted, authoritative };
+  });
+  expect(result.predicted).toEqual(result.before);
+  expect(result.authoritative).toEqual({ x: 2.5, z: -3.5 });
+});
+
 test('deux clients Chromium partagent les déplacements autoritaires et les départs', async ({ page, browser }) => {
   const sessionFor = async playerId => {
     const response = await fetch('http://localhost:8123/__test__/session?playerId=' + encodeURIComponent(playerId));
