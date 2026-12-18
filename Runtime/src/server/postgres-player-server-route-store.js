@@ -138,9 +138,30 @@ export class PostgresPlayerServerRouteStore {
    * temporary transfer is discarded before a new world session is routed.
    */
   async resolveLogin({ playerId, candidateServerId } = {}) {
-    const route = await this.getOrAssignOrigin({ playerId, candidateServerId });
-    if (route.transferStatus === "home") return route;
-    return this.returnToOrigin({ playerId });
+    validateId(playerId, "playerId");
+    validateId(candidateServerId, "candidateServerId");
+    return this.#transaction(async client => {
+      await client.query(
+        `INSERT INTO astrea_player_server_routes
+           (player_id, origin_server_id, current_server_id)
+         VALUES ($1, $2, $2)
+         ON CONFLICT (player_id) DO NOTHING`,
+        [playerId, candidateServerId]
+      );
+      const result = await client.query(
+        `UPDATE astrea_player_server_routes
+         SET current_server_id = origin_server_id,
+             transfer_status = 'home',
+             transfer_return_server_id = NULL,
+             transfer_target_server_id = NULL,
+             updated_at = clock_timestamp()
+         WHERE player_id = $1
+         RETURNING player_id, origin_server_id, current_server_id, transfer_status,
+                   transfer_return_server_id, transfer_target_server_id`,
+        [playerId]
+      );
+      return normalizeRoute(result.rows?.[0]);
+    });
   }
 
   async getRoute(playerId) {
