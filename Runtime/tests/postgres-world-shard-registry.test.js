@@ -73,7 +73,7 @@ test("PostgreSQL shard leases provide exclusive ownership and monotonic fencing 
 
   const renewed = await registry.renew({ ...first, leaseMs: 8_000 });
   assert.equal(renewed.leaseExpiresAtMs, 18_000);
-  assert.equal(await registry.release({ ...first }), false);
+  assert.equal(await registry.release({ ...first, instanceId: "server-b" }), false);
 
   now = 18_000;
   const second = await registry.acquire({ shardId: "astrea-01", worldId: "astrea", instanceId: "server-b", leaseMs: 5_000 });
