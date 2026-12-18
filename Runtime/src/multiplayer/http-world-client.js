@@ -68,7 +68,7 @@ export function createHttpWorldClient({
       if (event.type === "player.joined" || event.type === "player.moved") {
         const player = event.player;
         if (!player || typeof player.id !== "string") throw new TypeError("Invalid player replication event");
-        players.set(player.id, { ...player });
+        players.set(player.id, { ...(players.get(player.id) ?? {}), ...player });
       } else if (event.type === "player.left") {
         players.delete(event.playerId);
       } else if (event.type === "player.movement-blocked") {
