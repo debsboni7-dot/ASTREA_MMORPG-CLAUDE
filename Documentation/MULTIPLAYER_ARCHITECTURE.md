@@ -130,3 +130,30 @@ L'écran de sélection possède maintenant un canvas Three.js transparent dédi�
 Le joueur local expose maintenant `Player.loadCharacterProfile(profile, manifest)`, qui résout la même clé d'apparence et les mêmes clés d'équipement. Le bouton Jouer lui transmet le profil sélectionné lorsqu'un roster authentifié est injecté dans `window.ASTREA_CHARACTER_ROSTER`. Le menu accepte des profils complets ou des entrées `{ profile: ... }`, et permet de remplacer la liste via `ASTREA.Select.setRoster(items)`.
 
 **Limite actuelle à ne pas masquer :** le prototype contient encore un roster de démonstration et aucun fournisseur de session navigateur ni manifeste complet des sept races n'est branché. Sans `ASTREA_CHARACTER_ROSTER` issu du compte et sans `ASTREA_CHARACTER_APPEARANCE_MANIFEST` rempli avec les vrais GLB, l'aperçu 3D ne s'affiche pas et l'ancien personnage provisoire reste utilisé. Le système est prêt à charger fidèlement les armures et couleurs dès que les assets et profils réels sont fournis ; il ne prétend pas que ces modèles sont déjà présents.
+
+
+
+## Vérification intégrée à deux clients — tranche suivante
+
+Le test `Runtime/tests/two-client-world-integration.test.js` exerce maintenant le cycle de bout en bout du runtime HTTP de développement :
+
+1. deux sessions de test issues d'identités injectées côté serveur rejoignent la même salle ;
+2. le profil de personnage sélectionné est résolu par le magasin serveur et apparaît dans le snapshot ;
+3. le premier client envoie une intention de déplacement, sans coordonnées finales ;
+4. la simulation serveur avance un tick fixe et calcule la position ;
+5. les deux clients récupèrent la position autoritaire via le flux de réplication ;
+6. le départ du premier client est observé par le second.
+
+Ce test valide l'interopérabilité du serveur, de la salle autoritaire, du transport HTTP et du client navigateur. Il ne valide pas encore le raccordement de `Prototype/v3.7/prototype/` à ce client, l'authentification réelle, les tests sur deux navigateurs/appareils, ni un transport temps réel de production.
+
+### Prochaine tranche obligatoire
+
+Créer un adaptateur de session entre l'écran de sélection, le joueur Three.js et `createHttpWorldClient`. Il devra :
+- obtenir une session courte depuis un fournisseur d'identité réel, sans endpoint de connexion de démonstration ;
+- transmettre uniquement l'identifiant du personnage sélectionné ; le profil complet reste résolu côté serveur ;
+- envoyer les intentions de déplacement et appliquer les positions autoritaires au joueur local ;
+- alimenter `ASTREA.MultiplayerView` avec les états répliqués des autres joueurs ;
+- arrêter proprement le polling et quitter la salle lors de la déconnexion ;
+- rester désactivé si la configuration d'authentification et l'URL du serveur ne sont pas injectées par un hôte de confiance.
+
+Le mode local existant reste un outil de développement, jamais un mode solo autonome livré aux joueurs. Aucun avatar factice ni profil de démonstration ne doit être présenté comme un personnage connecté.
