@@ -5,7 +5,7 @@ import { AuthoritativeWorldRoom } from "../src/server/authoritative-world-room.j
 import { createAstreaHttpServer } from "../src/server/http-multiplayer-server.js";
 import { CharacterProfileStore } from "../src/server/character-profile-store.js";
 
-async function setup() {
+async function setup({ allowedOrigins = [] } = {}) {
   const sessions = new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
   const first = sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
   const second = sessions.createFromVerifiedIdentity({ playerId: "player-2", ttlMs: 60_000 });
@@ -14,7 +14,7 @@ async function setup() {
     resolveCharacterProfile: context => characterProfiles.getSelectedCharacter(context.playerId)
   });
   const characterProfiles = new CharacterProfileStore();
-  const server = createAstreaHttpServer({ sessions, room, characterProfiles });
+  const server = createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const request = (path, session, options = {}) => fetch(base + path, {
@@ -134,4 +134,36 @@ test("character selection rejects forged profiles, extra fields and characters o
   });
   assert.equal(foreign.status, 409);
   assert.equal(env.room.snapshot().state.players[0].character, null);
+});
+
+
+test("browser preflight accepts only an explicitly allowed origin and required headers", async t => {
+  const env = await setup({ allowedOrigins: ["https://astrea.example"] });
+  t.after(() => env.server.close());
+  const response = await env.request("/world/join", null, {
+    method: "OPTIONS",
+    headers: {
+      origin: "https://astrea.example",
+      "access-control-request-method": "POST",
+      "access-control-request-headers": "authorization,content-type"
+    }
+  });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://astrea.example");
+  assert.equal(response.headers.get("access-control-allow-methods"), "GET, POST, OPTIONS");
+});
+
+test("browser requests from unlisted origins and wildcard CORS configuration are rejected", async t => {
+  const env = await setup({ allowedOrigins: ["https://astrea.example"] });
+  t.after(() => env.server.close());
+  const response = await env.request("/world/snapshot", env.first, {
+    headers: { origin: "https://untrusted.example" }
+  });
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+  assert.throws(() => createAstreaHttpServer({
+    sessions: env.sessions,
+    room: env.room,
+    allowedOrigins: ["*"]
+  }), /wildcard origins are forbidden/);
 });
