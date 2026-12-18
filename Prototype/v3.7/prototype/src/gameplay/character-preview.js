@@ -22,7 +22,7 @@ ASTREA.CharacterPreview = function (canvas, options) {
   scene.add(fill);
   const root = new THREE.Group();
   scene.add(root);
-  let mixer = null, activeToken = 0, disposed = false, lastTime = 0;
+  let mixer = null, activeToken = 0, disposed = false, lastTime = 0, lastWidth = 0, lastHeight = 0;
 
   function disposeObject(object) {
     if (!object) return;
@@ -51,6 +51,9 @@ ASTREA.CharacterPreview = function (canvas, options) {
   function resize() {
     const width = Math.max(1, canvas.clientWidth || canvas.width || 1);
     const height = Math.max(1, canvas.clientHeight || canvas.height || 1);
+    if (width === lastWidth && height === lastHeight) return;
+    lastWidth = width;
+    lastHeight = height;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
