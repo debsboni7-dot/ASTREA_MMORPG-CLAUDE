@@ -19,7 +19,7 @@ ASTREA.Screens = (function () {
     await wait(T.swap);
     if (from) from.classList.remove('active', 'leaving');
     to.classList.add('active', 'entering');
-    await frame(); await frame();
+    if (!reduce) { await frame(); await frame(); }
     to.classList.remove('entering');
     activeFull = to;
     await wait(T.total - T.swap);
@@ -33,7 +33,7 @@ ASTREA.Screens = (function () {
     if (busy || openModal) return false;
     busy = true; openModal = el;
     el.classList.add('active', 'entering');
-    await frame(); await frame();
+    if (!reduce) { await frame(); await frame(); }
     el.classList.remove('entering');
     await wait(T.modalIn);
     busy = false;
