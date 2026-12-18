@@ -1,0 +1,293 @@
+const DEFAULT_MESSAGE_BYTES = 8 * 1024;
+const OPEN = 1;
+
+function isExactOrigin(origin) {
+  if (typeof origin !== "string" || origin === "*") return false;
+  try {
+    const parsed = new URL(origin);
+    return parsed.origin === origin &&
+      ["http:", "https:"].includes(parsed.protocol) &&
+      (parsed.protocol !== "http:" || ["localhost", "127.0.0.1"].includes(parsed.hostname));
+  } catch {
+    return false;
+  }
+}
+
+function encodeMessage(data) {
+  if (typeof data === "string") return Buffer.from(data, "utf8");
+  if (Buffer.isBuffer(data)) return data;
+  if (ArrayBuffer.isView(data)) return Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+  if (data instanceof ArrayBuffer) return Buffer.from(data);
+  return null;
+}
+
+function send(socket, payload) {
+  if (socket.readyState !== OPEN) return false;
+  socket.send(JSON.stringify(payload));
+  return true;
+}
+
+function parseMessage(data, maxMessageBytes) {
+  const bytes = encodeMessage(data);
+  if (!bytes || bytes.byteLength > maxMessageBytes) {
+    const error = new Error("invalid_message_size");
+    error.code = "invalid_message_size";
+    throw error;
+  }
+  let value;
+  try { value = JSON.parse(bytes.toString("utf8")); }
+  catch {
+    const error = new Error("invalid_json");
+    error.code = "invalid_json";
+    throw error;
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      typeof value.type !== "string") {
+    const error = new Error("invalid_message");
+    error.code = "invalid_message";
+    throw error;
+  }
+  return value;
+}
+
+function exactKeys(value, keys) {
+  const actual = Object.keys(value).sort();
+  const expected = [...keys].sort();
+  return actual.length === expected.length && actual.every((key, index) => key === expected[index]);
+}
+
+/**
+ * Attach an authenticated WebSocket transport to an existing ASTREA runtime.
+ *
+ * The host supplies a WebSocketServer instance (for example from the "ws"
+ * package). The browser authenticates with a short-lived ASTREA session token
+ * in its first message; player identity is always resolved by the server.
+ * A small revision pump forwards authoritative room deltas after simulation
+ * ticks, so movement is replicated without client-side position authority.
+ */
+export function attachAstreaWebSocketTransport({
+  webSocketServer,
+  sessions,
+  room,
+  characterProfiles,
+  allowedOrigins = [],
+  maxMessageBytes = DEFAULT_MESSAGE_BYTES,
+  tickRateHz = 20,
+  schedule = setInterval,
+  cancel = clearInterval,
+  onError = error => { throw error; }
+} = {}) {
+  if (!webSocketServer || typeof webSocketServer.on !== "function" ||
+      typeof webSocketServer.off !== "function") {
+    throw new TypeError("A WebSocketServer-compatible instance is required");
+  }
+  if (!sessions || typeof sessions.getAuthenticatedContext !== "function") {
+    throw new TypeError("A session registry is required");
+  }
+  if (!room || !["join", "move", "leave", "snapshot", "resume", "advanceTick"].every(key =>
+    key === "advanceTick" ? true : typeof room[key] === "function")) {
+    throw new TypeError("An authoritative world room is required");
+  }
+  if (!Array.isArray(allowedOrigins) || allowedOrigins.some(origin => !isExactOrigin(origin))) {
+    throw new TypeError("allowedOrigins must contain exact HTTP(S) origins");
+  }
+  if (!Number.isInteger(maxMessageBytes) || maxMessageBytes < 256 || maxMessageBytes > 64 * 1024) {
+    throw new RangeError("maxMessageBytes must be between 256 and 65536");
+  }
+  if (!Number.isFinite(tickRateHz) || tickRateHz < 1 || tickRateHz > 60 ||
+      typeof schedule !== "function" || typeof cancel !== "function" ||
+      typeof onError !== "function") {
+    throw new TypeError("A valid tick rate, scheduler and error handler are required");
+  }
+
+  const originSet = new Set(allowedOrigins);
+  const clients = new Map();
+  let closed = false;
+
+  function reject(socket, code = "request_rejected") {
+    send(socket, { type: "error", code });
+  }
+
+  async function handleMessage(socket, client, rawData, isBinary = false) {
+    if (isBinary) {
+      socket.close(1003, "text messages only");
+      return;
+    }
+    let message;
+    try { message = parseMessage(rawData, maxMessageBytes); }
+    catch (error) {
+      reject(socket, error.code ?? "invalid_message");
+      socket.close(1008, "invalid message");
+      return;
+    }
+
+    if (!client.sessionId) {
+      if (message.type !== "authenticate" ||
+          !exactKeys(message, ["type", "sessionToken"]) ||
+          typeof message.sessionToken !== "string" ||
+          message.sessionToken.length < 1 || message.sessionToken.length > 96) {
+        reject(socket, "authentication_required");
+        socket.close(1008, "authentication required");
+        return;
+      }
+      const context = sessions.getAuthenticatedContext(message.sessionToken);
+      if (!context) {
+        reject(socket, "unauthorized");
+        socket.close(1008, "unauthorized");
+        return;
+      }
+      client.sessionId = message.sessionToken;
+      client.context = context;
+      send(socket, { type: "authenticated", playerId: context.playerId });
+      return;
+    }
+
+    const context = sessions.getAuthenticatedContext(client.sessionId);
+    if (!context || context.playerId !== client.context.playerId) {
+      reject(socket, "session_expired");
+      socket.close(1008, "session expired");
+      return;
+    }
+    client.context = context;
+
+    try {
+      if (message.type === "ping" && exactKeys(message, ["type"])) {
+        send(socket, { type: "pong" });
+        return;
+      }
+      if (message.type === "join" && exactKeys(message, ["type"])) {
+        if (client.joined) {
+          send(socket, { type: "world.snapshot", snapshot: room.snapshot() });
+          return;
+        }
+        const selected = typeof characterProfiles?.getSelectedCharacter === "function"
+          ? await characterProfiles.getSelectedCharacter(context.playerId)
+          : null;
+        const snapshot = selected ? room.join(context, selected) : room.join(context);
+        client.joined = true;
+        client.revision = snapshot.revision;
+        send(socket, { type: "world.snapshot", snapshot });
+        return;
+      }
+      if (message.type === "move" &&
+          exactKeys(message, ["type", "direction", "sprint"]) &&
+          client.joined) {
+        const delta = room.move(context, message.direction, { sprint: message.sprint ?? false });
+        send(socket, { type: "command.accepted", command: "move", revision: delta.revision });
+        return;
+      }
+      if (message.type === "resume" &&
+          exactKeys(message, ["type", "revision"]) &&
+          client.joined && Number.isSafeInteger(message.revision) && message.revision >= 0) {
+        const plan = room.resume(message.revision);
+        if (plan.type === "snapshot-required") {
+          const snapshot = room.snapshot();
+          client.revision = snapshot.revision;
+          send(socket, { type: "world.snapshot", snapshot });
+        } else {
+          if (plan.type === "deltas" && plan.deltas.length) {
+            client.revision = plan.deltas.at(-1).revision;
+          }
+          send(socket, { type: "world.resume", plan });
+        }
+        return;
+      }
+      if (message.type === "selectCharacter" &&
+          exactKeys(message, ["type", "characterId"]) &&
+          client.joined && typeof message.characterId === "string" &&
+          characterProfiles && typeof characterProfiles.selectCharacter === "function" &&
+          typeof room.hasPlayer === "function" &&
+          typeof room.refreshCharacterProfile === "function") {
+        if (!room.hasPlayer(context)) {
+          reject(socket, "player_not_in_world");
+          return;
+        }
+        const selected = await characterProfiles.selectCharacter(context.playerId, message.characterId);
+        if (typeof characterProfiles.flush === "function") await characterProfiles.flush();
+        const delta = room.refreshCharacterProfile(context, selected);
+        send(socket, { type: "command.accepted", command: "selectCharacter", revision: delta.revision });
+        return;
+      }
+      if (message.type === "leave" && exactKeys(message, ["type"]) && client.joined) {
+        room.leave(context);
+        client.joined = false;
+        client.revision = room.revision;
+        send(socket, { type: "left" });
+        return;
+      }
+      reject(socket, client.joined ? "invalid_command" : "join_required");
+    } catch (error) {
+      onError(error);
+      reject(socket, "request_rejected");
+    }
+  }
+
+  function onConnection(socket, request) {
+    if (closed) {
+      socket.close(1001, "transport closed");
+      return;
+    }
+    const origin = request?.headers?.origin;
+    if (origin && !originSet.has(origin)) {
+      socket.close(1008, "origin not allowed");
+      return;
+    }
+    const client = { sessionId: null, context: null, joined: false, revision: 0 };
+    clients.set(socket, client);
+    socket.on("message", (data, isBinary) => {
+      void handleMessage(socket, client, data, isBinary).catch(onError);
+    });
+    socket.on("close", () => {
+      clients.delete(socket);
+      if (client.joined && client.context) {
+        try { room.leave(client.context); }
+        catch (error) { onError(error); }
+      }
+    });
+    socket.on("error", onError);
+  }
+
+  webSocketServer.on("connection", onConnection);
+  const handle = schedule(() => {
+    for (const [socket, client] of clients) {
+      if (!client.joined || socket.readyState !== OPEN) continue;
+      try {
+        const plan = room.resume(client.revision);
+        if (plan.type === "snapshot-required") {
+          const snapshot = room.snapshot();
+          client.revision = snapshot.revision;
+          send(socket, { type: "world.snapshot", snapshot });
+        } else if (plan.type === "deltas" && plan.deltas.length) {
+          client.revision = plan.deltas.at(-1).revision;
+          send(socket, { type: "world.deltas", deltas: plan.deltas });
+        }
+      } catch (error) {
+        onError(error);
+        reject(socket, "replication_failed");
+      }
+    }
+  }, 1000 / tickRateHz);
+  handle?.unref?.();
+
+  return Object.freeze({
+    close() {
+      if (closed) return false;
+      closed = true;
+      cancel(handle);
+      webSocketServer.off("connection", onConnection);
+      for (const [socket, client] of clients) {
+        if (client.joined && client.context) {
+          try { room.leave(client.context); }
+          catch (error) { onError(error); }
+        }
+        socket.close(1001, "server shutting down");
+      }
+      clients.clear();
+      return true;
+    },
+    get clientCount() { return clients.size; },
+    get joinedPlayerCount() {
+      return [...clients.values()].filter(client => client.joined).length;
+    }
+  });
+}
