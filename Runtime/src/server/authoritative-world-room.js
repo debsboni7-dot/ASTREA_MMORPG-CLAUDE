@@ -124,6 +124,21 @@ export class AuthoritativeWorldRoom {
     return this.#commit(events, serverTick);
   }
 
+  hasPlayer(context) {
+    const playerId = this.#requireContext(context);
+    return this.#players.has(playerId);
+  }
+
+  refreshCharacterProfile(context) {
+    const playerId = this.#requireContext(context);
+    const player = this.#players.get(playerId);
+    if (!player) throw new Error("Player is not in this world");
+    const character = normalizeCharacterProfile(this.#resolveCharacterProfile(context));
+    if (!character) throw new Error("No selected character profile is available");
+    player.character = character;
+    return this.#commit([{ type: "player.character-updated", player: copyPlayer(player) }]);
+  }
+
   leave(context) {
     const playerId = this.#requireContext(context);
     if (!this.#players.has(playerId)) return null;
