@@ -50,8 +50,14 @@ ASTREA.Screens = (function () {
     return true;
   }
 
+  function whenIdle(callback) {
+    if (typeof callback !== 'function') throw new TypeError('whenIdle requires a callback');
+    if (busy) { requestAnimationFrame(function () { whenIdle(callback); }); return; }
+    callback();
+  }
+
   return {
-    go: go, showModal: showModal, hideModal: hideModal,
+    go: go, showModal: showModal, hideModal: hideModal, whenIdle: whenIdle,
     isBusy: function () { return busy; },
     modalOpen: function () { return openModal; },
     current: function () { return activeFull; },

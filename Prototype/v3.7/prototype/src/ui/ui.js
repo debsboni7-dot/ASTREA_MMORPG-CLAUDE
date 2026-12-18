@@ -116,7 +116,9 @@ ASTREA.UI = (function () {
       enterWorld();
     });
     // Menu principal : Jouer ouvre la sélection ; Options et Quitter donnent une information (non branchés).
-    document.getElementById('main-play').addEventListener('click', function () { if (!ASTREA.Screens.isBusy()) ASTREA.Screens.go(document.getElementById('screen-select')); });
+    document.getElementById('main-play').addEventListener('click', function () {
+      ASTREA.Screens.whenIdle(function () { ASTREA.Screens.go(document.getElementById('screen-select')); });
+    });
     document.getElementById('main-options').addEventListener('click', function () { note('Les options graphiques sont dans la fenêtre du jeu (à brancher).'); });
     document.getElementById('main-quit').addEventListener('click', function () { note('Fermez l\'onglet du navigateur pour quitter le prototype.'); });
     ASTREA.Screens.setInitial(document.getElementById('screen-main'));
