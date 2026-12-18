@@ -50,4 +50,4 @@ Ce dépôt est conçu pour être piloté depuis un smartphone avec des outils ac
 - `Documentation/REPOSITORY_AUDIT.md` : audit historique de main avant import v3.7 ; ne pas l'utiliser comme état courant.
 
 ## État actuel
-Le dépôt contient une architecture documentaire consolidée et le prototype web Three.js r128 v3.7 dans `Prototype/v3.7/`. Le prototype est une base technique locale de validation, pas encore un MMORPG : combat complet, serveur autoritaire, comptes et persistance ne sont pas implémentés. La version livrable reste multijoueur uniquement.
+Le dépôt contient une architecture documentaire consolidée, le prototype web Three.js r128 v3.7 dans `Prototype/v3.7/` et un premier noyau AUC indépendant dans `Runtime/`, couvert par 5 tests Node réussis. ASTREA n'est pas encore un MMORPG complet : combat complet, serveur autoritaire, comptes et persistance restent à développer. La version livrable reste multijoueur uniquement.
