@@ -284,6 +284,13 @@ export function attachAstreaWebSocketTransport({
     for (const [socket, client] of clients) {
       if (!client.joined || socket.readyState !== OPEN) continue;
       try {
+        const activeContext = sessions.getAuthenticatedContext(client.sessionId);
+        if (!activeContext || activeContext.playerId !== client.context.playerId) {
+          reject(socket, "session_expired");
+          socket.close(1008, "session expired");
+          continue;
+        }
+        client.context = activeContext;
         const plan = room.resume(client.revision);
         if (plan.type === "snapshot-required") {
           const snapshot = room.snapshot();
