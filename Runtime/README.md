@@ -9,6 +9,10 @@ This folder is the clean, modular runtime track. The existing Three.js r128 prot
 - No network, database, or server authority is implemented here yet.
 - Component payloads are JSON-compatible data only. Arbitrary player-supplied code is never executed.
 
+## Verification
+
+The initial AUC implementation currently has 5/5 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
+
 ## Run tests
 
 From this folder:
