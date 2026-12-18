@@ -122,5 +122,5 @@ ASTREA.UI = (function () {
     ASTREA.Screens.setInitial(document.getElementById('screen-main'));
     ready = true;
   }
-  return { init: init, closeModal: closeModal, ready: function () { return ready; } };
+  return { init: init, closeModal: closeModal, requestLandscape: requestLandscape, ready: function () { return ready; } };
 })();

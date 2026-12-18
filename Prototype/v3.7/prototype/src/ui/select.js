@@ -53,7 +53,7 @@ ASTREA.Select = (function () {
       catch (error) { console.warn('[ASTREA selection] Aperçu 3D indisponible', error); }
     }
     build();
-    document.getElementById('btn-play').addEventListener('click', function () { if (onPlay && !ASTREA.Screens.isBusy()) onPlay(chosen); });
+    document.getElementById('btn-play').addEventListener('click', function () { if (onPlay && !ASTREA.Screens.isBusy()) { if (ASTREA.UI && ASTREA.UI.requestLandscape) ASTREA.UI.requestLandscape(); onPlay(chosen); } });
     document.getElementById('btn-back').addEventListener('click', function () { if (ASTREA.Screens.isBusy()) return; ASTREA.Screens.go(document.getElementById('screen-main')); });
     document.getElementById('btn-create').addEventListener('click', function () { flash('select.unavailable'); });
     document.getElementById('btn-delete').addEventListener('click', function () { flash('select.unavailable'); });
