@@ -84,8 +84,7 @@ export function attachAstreaWebSocketTransport({
   if (!sessions || typeof sessions.getAuthenticatedContext !== "function") {
     throw new TypeError("A session registry is required");
   }
-  if (!room || !["join", "move", "leave", "snapshot", "resume", "advanceTick"].every(key =>
-    key === "advanceTick" ? true : typeof room[key] === "function")) {
+  if (!room || !["join", "move", "leave", "snapshot", "resume"].every(key => typeof room[key] === "function")) {
     throw new TypeError("An authoritative world room is required");
   }
   if (!Array.isArray(allowedOrigins) || allowedOrigins.some(origin => !isExactOrigin(origin))) {
@@ -170,7 +169,7 @@ export function attachAstreaWebSocketTransport({
         return;
       }
       if (message.type === "move" &&
-          exactKeys(message, ["type", "direction", "sprint"]) &&
+          (exactKeys(message, ["type", "direction"]) || exactKeys(message, ["type", "direction", "sprint"])) &&
           client.joined) {
         const delta = room.move(context, message.direction, { sprint: message.sprint ?? false });
         send(socket, { type: "command.accepted", command: "move", revision: delta.revision });
