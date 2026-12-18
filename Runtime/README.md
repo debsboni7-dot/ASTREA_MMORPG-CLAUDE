@@ -15,7 +15,7 @@ This folder is the clean, modular runtime track. The existing Three.js r128 prot
 
 ## Verification
 
-The initial AUC, AUP and AUBE implementations currently have 26/26 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
+The initial AUC, AUP and AUBE implementations currently have 27/27 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
 
 ## Run tests
 
