@@ -20,7 +20,7 @@ const character = () => ({
 
 test("AUE grants experience and advances character levels using a configurable curve", () => {
   const engine = createEngine();
-  const next = engine.grantExperience(character(), 250);
+  const next = engine.grantExperience(character(), 350);
   assert.equal(next.level, 3);
   assert.equal(next.experience, 50);
   assert.equal(character().level, 1);
@@ -57,4 +57,6 @@ test("AUE rejects invalid experience, skill state and missing progression curves
   assert.throws(() => engine.grantExperience(character(), -1), /non-negative/);
   assert.throws(() => engine.recordSkillUse(character(), "sword", 0), /greater than zero/);
   assert.throws(() => engine.recordSkillUse({ ...character(), skills: { sword: { level: 0, experience: 0 } } }, "sword"), /Skill state is invalid/);
+  assert.throws(() => engine.grantExperience({ ...character(), level: 6 }, 1), /exceeds maxLevel/);
+  assert.throws(() => engine.recordSkillUse({ ...character(), skills: { sword: { level: 6, experience: 0 } } }, "sword"), /Skill state is invalid/);
 });
