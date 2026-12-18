@@ -75,3 +75,12 @@ Le runtime contient désormais un contrat de réplication indépendant du transp
 Règle de synchronisation : un client ne doit appliquer un delta que si sa révision locale correspond à `baseRevision`. En cas d'écart, de delta manquant ou de révision inconnue, le serveur doit envoyer un snapshot complet plutôt que laisser le client dériver. La stratégie de rétention des deltas, les accusés de réception, la compression, le chiffrement et le transport restent à implémenter.
 
 Ce contrat ne constitue pas encore une réplication réseau active : aucun socket, serveur de jeu ou client connecté n'est créé par cette couche. Six tests dédiés valident snapshots, deltas, reprise, versions, champs invalides et limites de taille.
+
+## Historique borné et plan de reconnexion
+
+`Runtime/src/multiplayer/replication-history.js` conserve un historique circulaire borné de deltas par monde. Il n'accepte que des deltas contigus dont la révision de base correspond à la révision courante. Lors d'une reprise, il :
+- renvoie les deltas manquants si l'historique couvre toute la plage ;
+- indique que le client est déjà à jour si sa révision correspond ;
+- exige un snapshot si le client est en avance ou si les deltas nécessaires ont expiré.
+
+La capacité est configurable et limitée à 4096 entrées au maximum (64 par défaut). Le composant prépare la décision de reprise, mais l'envoi du snapshot, la rétention durable, les ACK et le transport restent à connecter. Six tests couvrent l'ordre des révisions, les mondes distincts, la capacité, l'historique expiré et les cas de reprise.
