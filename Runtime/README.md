@@ -10,13 +10,14 @@ This folder is the clean, modular runtime track. The existing Three.js r128 prot
 - **AUCO — ASTREA Universal Creation Engine:** versioned recipe registration, ingredient planning and AUC object materialization; inventory is not mutated by the client-side plan.
 - **AUE — ASTREA Universal Evolution Engine:** configurable character/skill experience curves, use-based skill progression, death XP retention and a 10-billion stat cap.
 - **Multiplayer protocol:** versioned command envelopes, strict payload validation, 4 KB command limit and per-session anti-replay sequence gate. Player identity is derived from the server session, not trusted from the client.
+- **Server dispatcher:** transport-agnostic authoritative command dispatcher; routes only registered trusted handlers, derives player identity from authenticated session context and emits JSON-safe events. No socket or production session authentication is wired yet.
 - Rapier is pinned to `@dimforge/rapier3d-compat` 0.21.0. AUP returns plain data and has no Three.js dependency.
 - No network, database, or server authority is implemented here yet.
 - Component payloads are JSON-compatible data only. Arbitrary player-supplied code is never executed.
 
 ## Verification
 
-The initial AUC, AUP and AUBE implementations currently have 33/33 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
+The initial AUC, AUP and AUBE implementations currently have 38/38 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
 
 ## Run tests
 
