@@ -75,3 +75,33 @@ The runtime can now construct this repository directly with `createAstreaMultipl
 The repository exposes asynchronous operations for registration, ownership-checked selection, profile lookup, listing, and removal. SQL values are parameterized, character IDs are globally unique, and the selection table has a composite foreign key that prevents selecting another player's character. The multiplayer HTTP runtime now awaits profile lookup and selection operations, so this asynchronous repository can be injected through the existing characterProfiles option. The in-memory and JSON stores remain compatible because awaiting a synchronous return value is supported by JavaScript. The host remains responsible for constructing and closing its PostgreSQL pool.
 
 Production rollout still requires a managed PostgreSQL instance, TLS and restricted network access, least-privilege database credentials, automated backups and restore drills, migration execution, connection-pool sizing, and integration tests against a real PostgreSQL service. The repository's unit tests use a query-contract fake and do not claim to replace database integration tests.
+
+
+## Realtime WebSocket world transport
+
+The runtime now exposes `runtime.attachWebSocketTransport({ webSocketServer })`. The host supplies a WebSocketServer-compatible instance, such as one created with the `ws` package and attached to `runtime.server`. The transport authenticates the first text message against the existing short-lived ASTREA session registry, derives player identity only from that session, enforces the configured exact origin allowlist, and forwards authoritative room deltas after simulation ticks. Client messages carry movement intent, never world positions.
+
+Browser clients can use `createWebSocketWorldClient({ url, sessionToken })` from `Runtime/src/multiplayer/websocket-world-client.js`. It joins the world, applies snapshots and revisioned deltas, and sends movement or character-selection commands. The host must configure the WebSocket server with a payload limit no greater than the transport's 8 KiB default and close the transport before shutting down the HTTP server.
+
+Example host wiring (the host application must install and own the `ws` package):
+
+```js
+import { WebSocketServer } from "ws";
+import { createAstreaMultiplayerRuntime } from "./src/server/astrea-multiplayer-runtime.js";
+
+const runtime = createAstreaMultiplayerRuntime({
+  postgresPool,
+  allowedOrigins: ["https://game.astrea.example"]
+});
+const webSocketServer = new WebSocketServer({
+  server: runtime.server,
+  path: "/world/realtime",
+  maxPayload: 8 * 1024
+});
+const realtime = runtime.attachWebSocketTransport({ webSocketServer });
+await runtime.start({ host: "0.0.0.0", port: 8124 });
+
+// On shutdown: realtime.close(); webSocketServer.close(); await runtime.stop();
+```
+
+This provides an authenticated realtime transport adapter, not a complete production deployment. The host still owns TLS termination, WebSocket package updates, reverse-proxy upgrade settings, connection limits, rate limiting, horizontal fan-out/pub-sub, durable sessions, and operational monitoring. The current authoritative room remains process-local; multiple game servers need shared world ownership or deterministic shard routing before they can host one shared world.
