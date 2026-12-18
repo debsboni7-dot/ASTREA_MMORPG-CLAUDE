@@ -50,13 +50,16 @@ export function createAstreaMultiplayerRuntime({
     },
     async stop() {
       simulation.stop();
-      if (typeof characterProfiles.flush === "function" && characterProfiles.initialized) await characterProfiles.flush();
-      if (!listening) return;
-      await new Promise((resolve, reject) => {
-        server.close(error => error ? reject(error) : resolve());
-        server.closeAllConnections?.();
-      });
-      listening = false;
+      if (listening) {
+        await new Promise((resolve, reject) => {
+          server.close(error => error ? reject(error) : resolve());
+          server.closeAllConnections?.();
+        });
+        listening = false;
+      }
+      if (typeof characterProfiles.flush === "function" && characterProfiles.initialized) {
+        await characterProfiles.flush();
+      }
     },
     get listening() { return listening; }
   });
