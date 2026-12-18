@@ -66,19 +66,19 @@ test("authoritative ticks move players from server-owned intent and replicate po
   const room = new AuthoritativeWorldRoom({ walkSpeed: 4, sprintMultiplier: 2 });
   room.join(player("boni"));
   room.move(player("boni"), { x: 1, z: 0 });
-  const delta = room.advanceTick({ deltaSeconds: 0.5, serverTick: room.serverTick + 1 });
+  const delta = room.advanceTick({ deltaSeconds: 0.25, serverTick: room.serverTick + 1 });
   assert.equal(delta.events[0].type, "player.moved");
-  assert.equal(delta.events[0].player.x, 2);
+  assert.equal(delta.events[0].player.x, 1);
   assert.equal(delta.events[0].player.z, 0);
-  assert.equal(room.snapshot().state.players[0].x, 2);
+  assert.equal(room.snapshot().state.players[0].x, 1);
 });
 
 test("sprint changes server movement speed and zero direction stops movement", () => {
   const room = new AuthoritativeWorldRoom({ walkSpeed: 5, sprintMultiplier: 1.6 });
   room.join(player("boni"));
   room.move(player("boni"), { x: 0, z: 1 }, { sprint: true });
-  room.advanceTick({ deltaSeconds: 0.5 });
-  assert.equal(room.snapshot().state.players[0].z, 4);
+  room.advanceTick({ deltaSeconds: 0.25 });
+  assert.equal(room.snapshot().state.players[0].z, 2);
   room.move(player("boni"), { x: 0, z: 0 });
   assert.equal(room.advanceTick(), null);
   assert.equal(room.snapshot().state.players[0].z, 4);
