@@ -1,7 +1,8 @@
 // Pont entre les commandes du prototype Three.js et le runtime multijoueur autoritaire.
 // Aucun endpoint de démonstration ni aucune identité ne sont créés dans le navigateur.
 // Un hôte authentifié doit injecter ASTREA_MULTIPLAYER_CONFIG avant le chargement du jeu.
-import { createHttpWorldClient } from "../../../../../Runtime/src/multiplayer/http-world-client.js";
+const runtimeClientFactory = import("../../../../../Runtime/src/multiplayer/http-world-client.js")
+  .then(function (module) { return module.createHttpWorldClient; });
 
 window.ASTREA = window.ASTREA || {};
 
@@ -11,6 +12,7 @@ ASTREA.MultiplayerSession = (function () {
   let player = null;
   let localPlayerId = null;
   let sendAccumulator = 0;
+  let syncAccumulator = 0;
   let requestInFlight = false;
   let lastCommand = null;
   let lastState = null;
@@ -65,6 +67,7 @@ ASTREA.MultiplayerSession = (function () {
     player = options.player;
     view = options.multiplayerView;
     localPlayerId = config.localPlayerId;
+    const createHttpWorldClient = await runtimeClientFactory;
     client = createHttpWorldClient({
       baseUrl: config.baseUrl,
       sessionToken: config.sessionToken
@@ -80,7 +83,8 @@ ASTREA.MultiplayerSession = (function () {
         client: client,
         localPlayerId: localPlayerId,
         resolveAppearance: resolveAppearance,
-        onLocalPlayerState: applyLocalState
+        onLocalPlayerState: applyLocalState,
+        externalSync: true
       });
       const beforeSelection = client.getState().players.find(item => item.id === localPlayerId);
       if (!beforeSelection) throw new Error("Authenticated player identity does not match the server session");
@@ -92,6 +96,7 @@ ASTREA.MultiplayerSession = (function () {
       }
       applyLocalState(selected);
       sendAccumulator = 0;
+      syncAccumulator = 0;
       lastCommand = null;
       return true;
     } catch (error) {
@@ -118,24 +123,35 @@ ASTREA.MultiplayerSession = (function () {
 
   function update(dt, input, yaw) {
     if (!client || !view || disposed) return;
-    sendAccumulator += Math.max(0, Math.min(Number(dt) || 0, 0.1));
-    if (sendAccumulator < 0.1 || requestInFlight) return;
-    sendAccumulator = 0;
+    const elapsed = Math.max(0, Math.min(Number(dt) || 0, 0.1));
+    sendAccumulator += elapsed;
+    syncAccumulator += elapsed;
+    if (requestInFlight) return;
+
     const command = movementCommand(input, yaw);
     const signature = JSON.stringify(command);
-    // Envoie les changements immédiatement et maintient l'intention active à 10 Hz.
-    if (signature === lastCommand && command.direction.x === 0 && command.direction.z === 0) return;
-    lastCommand = signature;
+    const shouldSend = sendAccumulator >= 0.1 && signature !== lastCommand;
+    const shouldSync = syncAccumulator >= 0.1;
+    if (!shouldSend && !shouldSync) return;
+
     requestInFlight = true;
-    client.move(command.direction, { sprint: command.sprint })
-      .then(function () {
-        const own = client.getState().players.find(item => item.id === localPlayerId);
-        if (own) applyLocalState(own);
-      })
-      .catch(function (error) {
-        console.warn("[ASTREA multiplayer] Intention de déplacement refusée", error);
-      })
-      .finally(function () { requestInFlight = false; });
+    if (shouldSend) {
+      sendAccumulator = 0;
+      lastCommand = signature;
+    }
+    if (shouldSync) syncAccumulator = 0;
+
+    const operation = shouldSend
+      ? client.move(command.direction, { sprint: command.sprint })
+      : Promise.resolve();
+    operation.then(function () {
+      return view.sync();
+    }).then(function () {
+      const own = client.getState().players.find(item => item.id === localPlayerId);
+      if (own) applyLocalState(own);
+    }).catch(function (error) {
+      console.warn("[ASTREA multiplayer] Synchronisation autoritaire échouée", error);
+    }).finally(function () { requestInFlight = false; });
   }
 
   async function disconnect() {
