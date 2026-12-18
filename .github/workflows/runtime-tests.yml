@@ -16,6 +16,7 @@ on:
       - feature/permanent-origin-server-routing
       - feature/server-directory-capacity
       - feature/client-server-auto-routing
+      - feature/character-select-play-preview-fix
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
