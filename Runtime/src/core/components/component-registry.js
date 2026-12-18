@@ -12,6 +12,14 @@ function cloneData(value, path = "data") {
   throw new TypeError(`${path} must contain only JSON-compatible data`);
 }
 
+function deepFreeze(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 export class ComponentRegistry {
   #definitions = new Map();
 
@@ -45,7 +53,7 @@ export class ComponentRegistry {
     return Object.freeze({
       type: definition.name,
       version: definition.version,
-      data: Object.freeze(safeData)
+      data: deepFreeze(safeData)
     });
   }
 
