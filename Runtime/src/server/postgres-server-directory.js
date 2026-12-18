@@ -155,7 +155,7 @@ export class PostgresServerDirectory {
         AND l.fencing_token = d.fencing_token AND l.owner_instance_id IS NOT NULL
         AND l.lease_expires_at_ms > floor(extract(epoch from clock_timestamp()) * 1000)::bigint
        LEFT JOIN astrea_server_capacity_reservations r
-         ON r.server_id = d.server_id AND r.consumed_at IS NULL AND r.expires_at > clock_timestamp()
+         ON r.server_id = d.server_id AND r.expires_at > clock_timestamp()
        WHERE d.status = 'ready' AND d.heartbeat_at > clock_timestamp() - ($1 * interval '1 millisecond')
          AND ($2::text IS NULL OR d.world_id = $2)
          AND ($3::text IS NULL OR d.server_id <> $3)
