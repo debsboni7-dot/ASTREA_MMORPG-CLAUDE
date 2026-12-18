@@ -16,7 +16,7 @@ This folder is the clean, modular runtime track. The existing Three.js r128 prot
 - **Composed multiplayer runtime:** one factory wires the authoritative room, in-memory session registry, HTTP transport and fixed-rate simulation loop into a start/stop server lifecycle. Session issuance remains outside the HTTP API and must follow real provider verification.
 - **HTTP multiplayer transport and browser client:** dependency-free Node.js HTTP endpoints plus a browser-compatible client for authenticated join, movement intent, revision-based delta polling, stale-history snapshot recovery and leave. The client only applies server-authoritative positions. This is a local integration transport, not yet a production realtime transport; it requires sessions created by a trusted external authentication flow.
 - Rapier is pinned to `@dimforge/rapier3d-compat` 0.21.0. AUP returns plain data and has no Three.js dependency.
-- No WebSocket transport, authentication provider, database, or production session persistence is implemented here yet. The HTTP transport is a development bridge for the first two-client test.
+- No WebSocket transport, concrete authentication provider, or production session persistence is implemented here yet. PostgreSQL character persistence is available through an injected node-postgres-compatible pool; the HTTP transport remains a development bridge for the first two-client test.
 - Component payloads are JSON-compatible data only. Arbitrary player-supplied code is never executed.
 
 ## Verification
@@ -48,3 +48,30 @@ The authoritative room also expires movement intent after 0.75 seconds without a
 The runtime now exposes `runtime.createIdentitySessionIssuer({ verifyIdentityToken, ttlMs })`. The trusted host application calls the returned `issue(identityToken)` method after receiving a token from its identity provider. The supplied verifier must cryptographically validate the token signature and validate issuer, audience, expiry, and any provider-specific nonce/token-use requirements, then return only a canonical `{ playerId }` for the ASTREA account.
 
 The issuer creates a short-lived ASTREA bearer session only after verification succeeds. It does not decode JWTs itself, accept a player ID from the browser, expose a public login route, or choose an identity vendor. Keep this call server-to-server and return the resulting short-lived session to the authenticated game client over HTTPS. The current session registry is in-memory, so production deployment still needs a shared durable session store/revocation strategy when running multiple server instances.
+
+
+## Durable character profiles
+
+The composed runtime can now opt into the existing versioned, atomic JSON character store by passing `characterProfileFilePath` to `createAstreaMultiplayerRuntime`. The runtime initializes it before opening the HTTP listener and flushes pending writes during shutdown. The store preserves account ownership, all owned character profiles, and the selected character across restarts. The default remains in-memory when no path is supplied, so tests and ephemeral prototypes do not create files unexpectedly.
+
+Example:
+
+```js
+const runtime = createAstreaMultiplayerRuntime({
+  characterProfileFilePath: "/var/lib/astrea/characters.json"
+});
+await runtime.start({ host: "127.0.0.1", port: 8124 });
+```
+
+This adapter uses atomic, versioned local JSON snapshots and is intended for development or a single server process. It is not a multi-instance database: production clusters still need a transactional shared database and coordinated ownership/selection writes. Keep the file outside the public web root and restrict filesystem permissions.
+
+
+## PostgreSQL character repository foundation
+
+PostgresCharacterProfileRepository is the first shared-database adapter for character ownership and selection. It accepts a node-postgres-compatible pool by dependency injection, so the runtime package does not bundle credentials or a database driver. Apply Runtime/migrations/001_character_profiles.sql through the deployment's migration process before using it.
+
+The runtime can now construct this repository directly with `createAstreaMultiplayerRuntime({ postgresPool })`. The pool is supplied by the trusted server host; no database URL, password, or player identity is accepted from the browser. Startup executes a lightweight `SELECT 1` readiness check before opening the HTTP listener. Apply the migration first, then pass a configured `pg.Pool` (or compatible implementation). The host owns the pool lifecycle and should close it after `runtime.stop()`.
+
+The repository exposes asynchronous operations for registration, ownership-checked selection, profile lookup, listing, and removal. SQL values are parameterized, character IDs are globally unique, and the selection table has a composite foreign key that prevents selecting another player's character. The multiplayer HTTP runtime now awaits profile lookup and selection operations, so this asynchronous repository can be injected through the existing characterProfiles option. The in-memory and JSON stores remain compatible because awaiting a synchronous return value is supported by JavaScript. The host remains responsible for constructing and closing its PostgreSQL pool.
+
+Production rollout still requires a managed PostgreSQL instance, TLS and restricted network access, least-privilege database credentials, automated backups and restore drills, migration execution, connection-pool sizing, and integration tests against a real PostgreSQL service. The repository's unit tests use a query-contract fake and do not claim to replace database integration tests.
