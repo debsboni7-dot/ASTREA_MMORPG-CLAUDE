@@ -5,6 +5,9 @@ on:
     branches:
       - integration/prototype-v3.7
       - feature/persistent-character-profiles
+      - feature/postgres-character-repository
+      - feature/postgres-runtime-wiring
+      - feature/async-character-repository-runtime
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
