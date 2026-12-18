@@ -35,6 +35,14 @@ jobs:
         with:
           lfs: true
 
+      - name: Export original character-selection background for visual cleanup
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astrea-selection-background-source
+          path: Prototype/v3.7/prototype/assets/ui/01_selection_personnages.jpg
+          retention-days: 7
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -53,14 +61,6 @@ jobs:
       - name: Run static and browser verification
         working-directory: Prototype/v3.7/quality-control
         run: npm run verify
-
-      - name: Export original character-selection background for visual cleanup
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: astrea-selection-background-source
-          path: Prototype/v3.7/prototype/assets/ui/01_selection_personnages.jpg
-          retention-days: 7
 
       - name: Upload reports and screenshots
         if: always()
