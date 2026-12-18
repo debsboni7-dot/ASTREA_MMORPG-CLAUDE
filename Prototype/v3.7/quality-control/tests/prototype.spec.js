@@ -31,6 +31,7 @@ test('chargement sans erreur JavaScript', async ({ page }) => {
 
 test('pont multijoueur chargé et désactivé sans session authentifiée', async ({ page }) => {
   await waitForGame(page);
+  await page.waitForFunction(() => window.ASTREA && ASTREA.MultiplayerSession && ASTREA.MultiplayerSession.ready);
   const ready = await page.evaluate(async () => {
     const session = ASTREA.MultiplayerSession;
     if (!session || !session.ready) return { exists: false };
