@@ -211,3 +211,46 @@ test('vue multijoueur : charge un avatar distant injecté puis le retire à la d
   expect(result.rendered).toBe(true);
   expect(result.removed).toBe(true);
 });
+
+test('catalogue de personnages : résout la race, le modèle et les équipements depuis des clés autorisées', async ({ page }) => {
+  await waitForGame(page);
+  const result = await page.evaluate(() => {
+    const resolve = ASTREA.CharacterAppearanceCatalog.createResolver({
+      appearances: {
+        'human-male-01': {
+          modelUrl: 'assets/models/human_male.glb',
+          animations: { Idle: 'assets/models/human_idle.glb', Walk: 'assets/models/human_walk.glb' }
+        }
+      },
+      equipment: {
+        'iron-helm': {
+          modelUrl: 'assets/models/iron_helm.glb',
+          boneName: 'Head',
+          position: [0, 0.1, 0]
+        }
+      }
+    });
+    const player = {
+      id: 'remote-catalog-test',
+      character: {
+        characterId: 'char-01', race: 'human', sex: 'male', level: 85,
+        appearanceKey: 'human-male-01',
+        equipment: { head: 'iron-helm', chest: null }
+      }
+    };
+    const appearance = resolve(player);
+    const unknown = resolve({ character: { appearanceKey: 'not-in-catalog', equipment: {} } });
+    return {
+      modelUrl: appearance.modelUrl,
+      idle: appearance.animations.Idle,
+      equipmentCount: appearance.equipment.length,
+      bone: appearance.equipment[0].boneName,
+      unknownIsNull: unknown === null
+    };
+  });
+  expect(result.modelUrl).toBe('assets/models/human_male.glb');
+  expect(result.idle).toBe('assets/models/human_idle.glb');
+  expect(result.equipmentCount).toBe(1);
+  expect(result.bone).toBe('Head');
+  expect(result.unknownIsNull).toBe(true);
+});
