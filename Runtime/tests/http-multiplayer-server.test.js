@@ -25,7 +25,7 @@ async function setup() {
       ...options.headers
     }
   });
-  return { server, sessions, first, second, room, request };
+  return { server, sessions, first, second, room, characterProfiles, request };
 }
 
 test("HTTP transport exposes health without authentication", async t => {
