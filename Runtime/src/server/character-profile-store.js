@@ -9,6 +9,7 @@ const playerIdPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$/;
 export class CharacterProfileStore {
   #owned = new Map();
   #selected = new Map();
+  #owners = new Map();
 
   registerCharacter(playerId, input) {
     if (typeof playerId !== "string" || !playerIdPattern.test(playerId)) {
@@ -16,6 +17,9 @@ export class CharacterProfileStore {
     }
     const profile = normalizeCharacterProfile(input);
     if (!profile) throw new TypeError("A character profile is required");
+    const existingOwner = this.#owners.get(profile.characterId);
+    if (existingOwner && existingOwner !== playerId) throw new Error("Character is already registered to another player");
+    this.#owners.set(profile.characterId, playerId);
     let owned = this.#owned.get(playerId);
     if (!owned) {
       owned = new Map();
@@ -52,6 +56,7 @@ export class CharacterProfileStore {
     const owned = this.#owned.get(playerId);
     if (!owned || !owned.has(characterId)) return false;
     owned.delete(characterId);
+    this.#owners.delete(characterId);
     if (this.#selected.get(playerId) === characterId) this.#selected.delete(playerId);
     if (owned.size === 0) this.#owned.delete(playerId);
     return true;
