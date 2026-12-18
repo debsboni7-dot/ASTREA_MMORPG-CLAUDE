@@ -22,14 +22,14 @@
 
   const tpCam = new ASTREA.ThirdPersonCamera(camera);
   ASTREA.Interaction.init();
-  let world = null, player = null, ready = false;
+  let world = null, player = null, multiplayerView = null, ready = false;
   const NO_INPUT = { moveX: 0, moveZ: 0, run: false, interact: false };
 
   function start(propsOk) {
     try {
       ASTREA.World.setPads((propsOk ? ASTREA.Props.pads() : []).concat(ASTREA.Scenery.pads()));
       world = ASTREA.World.create(scene);
-      player = new ASTREA.Player(scene, world);
+      player = new ASTREA.Player(scene, world);\n      multiplayerView = new ASTREA.MultiplayerView(scene);
       player.attachCamera(tpCam);
       // Modèle du personnage : sans fichier, le placeholder reste. (Mannequin Blender provisoire.)
       player.loadModel('assets/models/femme_meshy.glb', { Idle: 'assets/models/femme_idle.glb', Walk: 'assets/models/femme_walk.glb' });
@@ -37,7 +37,7 @@
       ASTREA.Scenery.build(scene, world, renderer);   // ciel, rivière, arbres, bâtiments (générés en code) et ombres
       // Accès lecture seule pour les tests automatisés (quality-control).
       ASTREA.debug = { renderer: renderer, scene: scene, camera: camera, world: world, player: player, tpCam: tpCam,
-                       props: ASTREA.Props, interaction: ASTREA.Interaction, propsOk: propsOk };
+                       props: ASTREA.Props, interaction: ASTREA.Interaction, propsOk: propsOk, multiplayerView: multiplayerView };
       ready = true;
     } catch (e) {
       // Une erreur 3D ne doit jamais empêcher d'afficher le menu : on la montre à l'écran.
@@ -65,7 +65,7 @@
       const cmd = blocked ? NO_INPUT : ASTREA.Input.state;
       if (blocked) { ASTREA.Input.state.interact = false; }
       const look = ASTREA.Input.consumeLook(), zoom = ASTREA.Input.consumeZoom();
-      player.update(dt, cmd);
+      player.update(dt, cmd);\n      if (multiplayerView) multiplayerView.update(dt);
       ASTREA.Interaction.update(dt, player, cmd);
       tpCam.update(dt, blocked ? { dx: 0, dy: 0 } : look, blocked ? 0 : zoom, player.position);
       ASTREA.Scenery.update(dt, camera, player);
