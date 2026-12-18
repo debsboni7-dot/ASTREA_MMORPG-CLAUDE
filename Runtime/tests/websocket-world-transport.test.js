@@ -81,7 +81,7 @@ test("WebSocket transport streams authoritative movement deltas after simulation
   await flushMessages();
   assert.equal(h.socket.sent.at(-1).type, "command.accepted");
   h.runtime.room.advanceTick({ deltaSeconds: 1 / 20, serverTick: h.runtime.room.serverTick + 1 });
-  h.pump();
+  await h.pump();
 
   const replicated = h.socket.sent.at(-1);
   assert.equal(replicated.type, "world.deltas");
