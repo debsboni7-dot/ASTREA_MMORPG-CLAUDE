@@ -5,13 +5,14 @@ This folder is the clean, modular runtime track. The existing Three.js r128 prot
 ## Current implementation
 
 - **AUC — ASTREA Universal Core:** initial data-only component registry, composable game objects, stable object IDs and serialization.
-- No rendering dependency inside AUC.
+- **AUP — ASTREA Universal Physics:** initial Rapier 3D adapter with fixed-step simulation, fixed/dynamic box bodies, state snapshots and safe disposal.
+- Rapier is pinned to `@dimforge/rapier3d-compat` 0.21.0. AUP returns plain data and has no Three.js dependency.
 - No network, database, or server authority is implemented here yet.
 - Component payloads are JSON-compatible data only. Arbitrary player-supplied code is never executed.
 
 ## Verification
 
-The initial AUC implementation currently has 5/5 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
+The initial AUC and AUP implementations currently have 9/9 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
 
 ## Run tests
 
@@ -23,4 +24,4 @@ npm test
 
 ## Next modules
 
-AUP (Rapier.js adapter and ASTREA-specific physical systems), then AUBE, AUCO and AUE. The first public gameplay slice must connect two clients to an authoritative server; local runtime tests are development-only.
+Extend AUP with character controllers, material properties and simplified ASTREA-specific systems, then AUBE, AUCO and AUE. The first public gameplay slice must connect two clients to an authoritative server; local runtime tests are development-only.
