@@ -91,7 +91,7 @@ test('deux clients Chromium partagent les déplacements autoritaires et les dép
     }, { sessionConfig: session, playerName: name, id: characterId, appearanceManifest: manifest });
   };
 
-  const secondContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const secondContext = await browser.newContext({ baseURL: 'http://localhost:8123', viewport: { width: 1280, height: 720 } });
   const secondPage = await secondContext.newPage();
   const secondErrors = collectErrors(secondPage);
   try {
