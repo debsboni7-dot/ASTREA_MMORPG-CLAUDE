@@ -144,6 +144,14 @@ export function createAstreaMultiplayerRuntime({
           await worldShardGuard.acquire();
           leaseAcquired = true;
         }
+        await new Promise((resolve, reject) => {
+          const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
+          const onListening = () => { server.off("error", onErrorOnce); resolve(); };
+          server.once("error", onErrorOnce);
+          server.once("listening", onListening);
+          server.listen(port, host);
+        });
+        listening = true;
         if (serverDirectory) {
           if (!Number.isSafeInteger(worldShard.maxPlayers) || worldShard.maxPlayers < 1) {
             throw new TypeError("worldShard.maxPlayers is required when publicEndpoint enables server discovery");
@@ -156,14 +164,6 @@ export function createAstreaMultiplayerRuntime({
           });
           directoryRegistered = true;
         }
-        await new Promise((resolve, reject) => {
-          const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
-          const onListening = () => { server.off("error", onErrorOnce); resolve(); };
-          server.once("error", onErrorOnce);
-          server.once("listening", onListening);
-          server.listen(port, host);
-        });
-        listening = true;
         worldShardGuard?.startRenewal();
         if (serverDirectory) {
           directoryHeartbeat = setInterval(async () => {
