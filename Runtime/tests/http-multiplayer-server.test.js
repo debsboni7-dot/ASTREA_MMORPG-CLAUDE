@@ -20,7 +20,7 @@ async function setup() {
       ...options.headers
     }
   });
-  return { server, first, second, room, request };
+  return { server, sessions, first, second, room, request };
 }
 
 test("HTTP transport exposes health without authentication", async t => {
