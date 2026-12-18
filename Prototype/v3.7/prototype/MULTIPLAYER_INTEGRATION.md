@@ -59,3 +59,8 @@ En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `loca
 
 
 Le workflow GitHub Pages publie aussi le fichier partagé `Runtime/src/multiplayer/http-world-client.js` sous `/Runtime/src/multiplayer/`. Le prototype hébergé peut ainsi importer le même client que les tests et le runtime, sans copie divergente du protocole.
+
+
+### Authentification réelle
+
+Le backend hôte doit vérifier le jeton du fournisseur d'identité, puis appeler `runtime.createIdentitySessionIssuer({ verifyIdentityToken }).issue(identityToken)` côté serveur. Il transmet ensuite au client uniquement la session ASTREA courte et le `playerId` canonique. Ne jamais décoder un JWT sans vérifier sa signature, ne jamais accepter un `playerId` choisi par le navigateur et ne jamais exposer l'émetteur comme endpoint public non protégé. Aucun fournisseur précis n'est encore branché.
