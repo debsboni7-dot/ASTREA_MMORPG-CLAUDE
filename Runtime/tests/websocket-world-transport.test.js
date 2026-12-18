@@ -35,13 +35,17 @@ function createHarness(options = {}) {
   const webSocketServer = new EventEmitter();
   let pump;
   const cancelled = [];
+  const { asyncSessions = false, ...transportOptions } = options;
+  const sessions = asyncSessions
+    ? { async getAuthenticatedContext(sessionId) { return runtime.sessions.getAuthenticatedContext(sessionId); } }
+    : runtime.sessions;
   const transport = attachAstreaWebSocketTransport({
     webSocketServer,
-    sessions: runtime.sessions,
+    sessions,
     room: runtime.room,
     characterProfiles: runtime.characterProfiles,
     allowedOrigins: ["https://game.astrea.example"],
-    ...options,
+    ...transportOptions,
     schedule(callback, interval) {
       assert.equal(interval, 50);
       pump = callback;
@@ -81,7 +85,7 @@ test("WebSocket transport streams authoritative movement deltas after simulation
   await flushMessages();
   assert.equal(h.socket.sent.at(-1).type, "command.accepted");
   h.runtime.room.advanceTick({ deltaSeconds: 1 / 20, serverTick: h.runtime.room.serverTick + 1 });
-  h.pump();
+  await h.pump();
 
   const replicated = h.socket.sent.at(-1);
   assert.equal(replicated.type, "world.deltas");
@@ -113,7 +117,7 @@ test("WebSocket transport revalidates expired sessions and removes players on di
   assert.equal(h.runtime.room.playerCount, 1);
 
   h.runtime.sessions.revoke(h.session.sessionId);
-  h.pump();
+  await h.pump();
   assert.equal(h.socket.closeCode.code, 1008);
   assert.equal(h.runtime.room.playerCount, 0);
   assert.equal(h.transport.close(), true);
@@ -132,7 +136,7 @@ test("WebSocket resume uses the server's sent-revision watermark to avoid duplic
 
   h.socket.message({ type: "move", direction: { x: 1, z: 0 } });
   await flushMessages();
-  h.pump();
+  await h.pump();
   const pushed = h.socket.sent.at(-1);
   assert.equal(pushed.type, "world.deltas");
 
@@ -176,7 +180,7 @@ test("WebSocket transport disconnects slow consumers instead of buffering unboun
   await flushMessages();
   h.socket.bufferedAmount = 2048;
   h.runtime.room.move({ playerId: "player-1" }, { x: 1, z: 0 });
-  h.pump();
+  await h.pump();
   assert.equal(h.socket.closeCode.code, 1013);
   assert.equal(h.transport.clientCount, 0);
   assert.equal(h.runtime.room.playerCount, 0);
@@ -193,5 +197,21 @@ test("WebSocket disconnect during asynchronous join cannot leave a ghost player 
   await flushMessages();
   assert.equal(h.runtime.room.playerCount, 0);
   assert.equal(h.transport.clientCount, 0);
+  h.transport.close();
+});
+
+
+test("WebSocket transport awaits asynchronous session lookups for authentication and replication", async () => {
+  const h = createHarness({ asyncSessions: true });
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  assert.equal(h.socket.sent.at(-1).type, "authenticated");
+  h.socket.message({ type: "join" });
+  await flushMessages();
+  assert.equal(h.transport.joinedPlayerCount, 1);
+  h.runtime.sessions.revoke(h.session.sessionId);
+  await h.pump();
+  assert.equal(h.socket.closeCode.code, 1008);
+  assert.equal(h.runtime.room.playerCount, 0);
   h.transport.close();
 });

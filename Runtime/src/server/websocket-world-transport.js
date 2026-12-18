@@ -148,7 +148,7 @@ export function attachAstreaWebSocketTransport({
         socket.close(1008, "authentication required");
         return;
       }
-      const context = sessions.getAuthenticatedContext(message.sessionToken);
+      const context = await sessions.getAuthenticatedContext(message.sessionToken);
       if (!context) {
         reject(socket, "unauthorized");
         socket.close(1008, "unauthorized");
@@ -164,7 +164,7 @@ export function attachAstreaWebSocketTransport({
       return;
     }
 
-    const context = sessions.getAuthenticatedContext(client.sessionId);
+    const context = await sessions.getAuthenticatedContext(client.sessionId);
     if (!context || context.playerId !== client.context.playerId) {
       reject(socket, "session_expired");
       socket.close(1008, "session expired");
@@ -285,33 +285,43 @@ export function attachAstreaWebSocketTransport({
     socket.on("error", reportError);
   }
 
-  webSocketServer.on("connection", onConnection);
-  const handle = schedule(() => {
-    for (const [socket, client] of clients) {
-      if (!client.joined || socket.readyState !== OPEN) continue;
-      try {
-        const activeContext = sessions.getAuthenticatedContext(client.sessionId);
-        if (!activeContext || activeContext.playerId !== client.context.playerId) {
-          reject(socket, "session_expired");
-          socket.close(1008, "session expired");
-          continue;
+  let replicationRunning = false;
+  async function replicateConnectedClients() {
+    if (closed || replicationRunning) return;
+    replicationRunning = true;
+    try {
+      for (const [socket, client] of clients) {
+        if (!client.joined || client.closed || socket.readyState !== OPEN) continue;
+        try {
+          const activeContext = await sessions.getAuthenticatedContext(client.sessionId);
+          if (!activeContext || activeContext.playerId !== client.context.playerId) {
+            reject(socket, "session_expired");
+            socket.close(1008, "session expired");
+            continue;
+          }
+          if (client.closed || socket.readyState !== OPEN) continue;
+          client.context = activeContext;
+          const plan = room.resume(client.revision);
+          if (plan.type === "snapshot-required") {
+            const snapshot = room.snapshot();
+            client.revision = snapshot.revision;
+            sendClient(socket, { type: "world.snapshot", snapshot });
+          } else if (plan.type === "deltas" && plan.deltas.length) {
+            client.revision = plan.deltas.at(-1).revision;
+            sendClient(socket, { type: "world.deltas", deltas: plan.deltas });
+          }
+        } catch (error) {
+          reportError(error);
+          reject(socket, "replication_failed");
         }
-        client.context = activeContext;
-        const plan = room.resume(client.revision);
-        if (plan.type === "snapshot-required") {
-          const snapshot = room.snapshot();
-          client.revision = snapshot.revision;
-          sendClient(socket, { type: "world.snapshot", snapshot });
-        } else if (plan.type === "deltas" && plan.deltas.length) {
-          client.revision = plan.deltas.at(-1).revision;
-          sendClient(socket, { type: "world.deltas", deltas: plan.deltas });
-        }
-      } catch (error) {
-        reportError(error);
-        reject(socket, "replication_failed");
       }
+    } finally {
+      replicationRunning = false;
     }
-  }, 1000 / tickRateHz);
+  }
+
+  webSocketServer.on("connection", onConnection);
+  const handle = schedule(() => replicateConnectedClients().catch(reportError), 1000 / tickRateHz);
   handle?.unref?.();
 
   return Object.freeze({

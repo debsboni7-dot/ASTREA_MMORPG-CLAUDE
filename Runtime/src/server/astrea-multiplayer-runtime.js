@@ -5,6 +5,7 @@ import { PostgresCharacterProfileRepository } from "./persistence/postgres-chara
 import { createAstreaHttpServer } from "./http-multiplayer-server.js";
 import { attachAstreaWebSocketTransport } from "./websocket-world-transport.js";
 import { SessionRegistry } from "./session-registry.js";
+import { PostgresSessionRegistry } from "./postgres-session-registry.js";
 import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
 import { createWorldSimulationLoop } from "./world-simulation-loop.js";
 
@@ -14,7 +15,7 @@ import { createWorldSimulationLoop } from "./world-simulation-loop.js";
  * after its real authentication provider has verified the player.
  */
 export function createAstreaMultiplayerRuntime({
-  sessions = new SessionRegistry(),
+  sessions,
   room,
   characterProfiles,
   characterProfileFilePath,
@@ -36,6 +37,13 @@ export function createAstreaMultiplayerRuntime({
       (typeof characterProfileFilePath !== "string" || !characterProfileFilePath.trim())) {
     throw new TypeError("characterProfileFilePath must be a non-empty path");
   }
+  const sessionStore = sessions ?? (postgresPool
+    ? new PostgresSessionRegistry({ pool: postgresPool })
+    : new SessionRegistry());
+  if (!sessionStore || typeof sessionStore.getAuthenticatedContext !== "function" ||
+      typeof sessionStore.createFromVerifiedIdentity !== "function") {
+    throw new TypeError("A compatible ASTREA session registry is required");
+  }
   const profileStore = characterProfiles ?? (postgresPool
     ? new PostgresCharacterProfileRepository({ pool: postgresPool })
     : characterProfileFilePath
@@ -47,25 +55,25 @@ export function createAstreaMultiplayerRuntime({
   // stores and asynchronous shared-database repositories are supported.
   const profileResolver = resolveCharacterProfile ?? (() => null);
   const worldRoom = room ?? new AuthoritativeWorldRoom({ resolveCharacterProfile: profileResolver });
-  const server = createAstreaHttpServer({ sessions, room: worldRoom, characterProfiles: profileStore, allowedOrigins });
+  const server = createAstreaHttpServer({ sessions: sessionStore, room: worldRoom, characterProfiles: profileStore, allowedOrigins });
   const simulation = createWorldSimulationLoop({ room: worldRoom, tickRateHz, onError });
   let listening = false;
 
   return Object.freeze({
     server,
-    sessions,
+    sessions: sessionStore,
     characterProfiles: profileStore,
     attachWebSocketTransport(options = {}) {
       return attachAstreaWebSocketTransport({
         ...options,
-        sessions,
+        sessions: sessionStore,
         room: worldRoom,
         characterProfiles: profileStore,
         allowedOrigins: options.allowedOrigins ?? allowedOrigins
       });
     },
     createIdentitySessionIssuer({ verifyIdentityToken, ttlMs } = {}) {
-      return createVerifiedIdentitySessionIssuer({ sessions, verifyIdentityToken, ttlMs });
+      return createVerifiedIdentitySessionIssuer({ sessions: sessionStore, verifyIdentityToken, ttlMs });
     },
     room: worldRoom,
     simulation,
@@ -75,6 +83,7 @@ export function createAstreaMultiplayerRuntime({
         throw new TypeError("A valid host and TCP port are required");
       }
       if (typeof profileStore.initialize === "function") await profileStore.initialize();
+      if (typeof sessionStore.initialize === "function") await sessionStore.initialize();
       await new Promise((resolve, reject) => {
         const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
         const onListening = () => { server.off("error", onErrorOnce); resolve(); };

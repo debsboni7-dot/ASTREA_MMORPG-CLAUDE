@@ -37,12 +37,12 @@ async function readJson(request) {
   }
 }
 
-function getSession(request, sessions) {
+async function getSession(request, sessions) {
   const authorization = request.headers.authorization;
   if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return null;
   const sessionId = authorization.slice(7).trim();
   if (!sessionId || sessionId.length > 96) return null;
-  const context = sessions.getAuthenticatedContext(sessionId);
+  const context = await sessions.getAuthenticatedContext(sessionId);
   return context ? { sessionId, context } : null;
 }
 
@@ -98,7 +98,7 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
         return send(200, { status: "ok", worldId: room.snapshot().worldId, revision: room.revision });
       }
 
-      const authenticated = getSession(request, sessions);
+      const authenticated = await getSession(request, sessions);
       if (!authenticated) return send(401, { error: "unauthorized" });
 
       if (request.method === "POST" && url.pathname === "/world/join") {
