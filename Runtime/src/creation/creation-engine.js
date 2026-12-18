@@ -67,9 +67,11 @@ export class CreationEngine {
     if (!isPlainObject(plan)) throw new TypeError("Craft plan must be a plain object");
     const recipe = this.#recipes.get(plan.recipeId);
     if (!recipe || recipe.version !== plan.recipeVersion) throw new Error("Craft plan is stale or unknown");
+    if (!Array.isArray(plan.consumed)) throw new TypeError("Craft plan ingredients are invalid");
     const expected = this.plan(recipe.id, {
       items: Object.fromEntries(plan.consumed.map(item => [item.itemId, item.amount]))
     });
+    if (JSON.stringify(expected.consumed) !== JSON.stringify(plan.consumed)) throw new Error("Craft plan ingredients do not match the registered recipe");
     if (JSON.stringify(expected.output) !== JSON.stringify(plan.output)) throw new Error("Craft plan output does not match the registered recipe");
     return this.#auc.createObject({
       id: objectId,
