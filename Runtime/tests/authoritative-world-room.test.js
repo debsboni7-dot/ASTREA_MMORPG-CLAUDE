@@ -81,7 +81,7 @@ test("sprint changes server movement speed and zero direction stops movement", (
   assert.equal(room.snapshot().state.players[0].z, 2);
   room.move(player("boni"), { x: 0, z: 0 });
   assert.equal(room.advanceTick(), null);
-  assert.equal(room.snapshot().state.players[0].z, 4);
+  assert.equal(room.snapshot().state.players[0].z, 2);
 });
 
 test("authoritative simulation rejects unsafe time steps without changing the world", () => {
