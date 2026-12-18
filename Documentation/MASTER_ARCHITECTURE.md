@@ -10,7 +10,9 @@ Principes non négociables :
 - Développement pilotable depuis smartphone et navigateur. Aucun logiciel desktop ne doit être exigé du créateur.
 - Claude orchestre la conception, le code, la documentation et les vérifications. GitHub conserve le code, les décisions et l'historique.
 - Higgsfield sert aux références et concepts visuels. Meshy sert à générer des modèles 3D lorsque le service est disponible. Blender peut être utilisé dans un environnement cloud contrôlé par Claude si cet environnement existe et est vérifié ; aucune installation locale chez le créateur n'est requise.
-- Le moteur/runtime reste à sélectionner. Ne pas imposer Unreal, Godot, Three.js ou une autre technologie avant une comparaison et un prototype vérifiable sur navigateur mobile.
+- Le runtime client de référence est Three.js r128, déjà utilisé par le prototype v3.7. Il reste le socle de développement actuel ; une migration ne peut être décidée qu'après comparaison et tests reproductibles.
+- La physique doit rester indépendante du rendu. Rapier.js est le candidat retenu pour l'adaptateur physique, mais son intégration reste à réaliser et à mesurer.
+- Le serveur de jeu commence comme un monolithe modulaire autoritaire distinct du client. Son langage, son framework et la base de données restent à sélectionner après un prototype multijoueur mesuré.
 - Prévoir le multijoueur, l'autorité serveur, la persistance et la sécurité dès les fondations.
 - Aucune voix off, narration vocale, dialogue parlé, cinématique ou vidéo pré-rendue. Les animations sont réservées au gameplay temps réel.
 - Pas d'armes d'hast.
@@ -19,7 +21,7 @@ Principes non négociables :
 
 ## 2. État réel et distinction entre cible et existant
 
-Le dépôt contient actuellement une base documentaire, des dossiers de production d'assets et des registres. Le README indique qu'aucun monde, personnage, système de combat ou asset final n'est encore implémenté et que le moteur n'est pas choisi. L'architecture ci-dessous est donc une cible de conception, pas un constat d'implémentation.
+Le dépôt contient la documentation, le prototype web Three.js r128 v3.7 importé sous `Prototype/v3.7/`, ses scripts de contrôle et un premier lot d'assets GLB référencés par Git LFS. Le prototype prouve une base de déplacement, de caméra, de décor et d'interactions locales. Il ne prouve pas l'existence du combat, du serveur autoritaire, des comptes ou de la persistance. L'architecture ci-dessous décrit la cible, pas des fonctions déjà implémentées.
 
 Les anciennes propositions de systèmes universels sont conservées comme exigences fonctionnelles. Elles seront construites progressivement, uniquement après validation du socle technique et de prototypes mesurables. Ne pas créer immédiatement des dizaines de microservices ou des simulations coûteuses.
 
@@ -122,7 +124,8 @@ Règles de réalisation :
 - utiliser des niveaux de fidélité : simulation détaillée près des joueurs, simplifiée à distance, agrégée pour les régions inactives ;
 - privilégier les interactions utiles au gameplay plutôt qu'une simulation scientifique exhaustive ;
 - imposer budgets CPU, fréquence et nombre d'objets simulés ;
-- choisir la bibliothèque physique seulement après sélection du moteur et test sur téléphone.
+- isoler la physique derrière un adaptateur ; Rapier.js est le candidat de travail pour les collisions et corps rigides, à intégrer dans un prototype dédié avant validation.
+- ne pas confondre le moteur de rendu Three.js avec le moteur physique : ils ont des responsabilités et des cycles de mise à jour distincts.
 
 ### 5.3 Système universel de matériaux
 Chaque matériau possède un identifiant, des propriétés, une provenance et une version. Les transformations incluent découpe, fusion, refroidissement, mélange, compression, polissage, traitement magique, oxydation, vieillissement, réparation et recyclage.
