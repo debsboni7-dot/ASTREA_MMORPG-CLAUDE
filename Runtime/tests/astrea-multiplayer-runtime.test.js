@@ -1,0 +1,143 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAstreaMultiplayerRuntime } from "../src/server/astrea-multiplayer-runtime.js";
+
+test("composed multiplayer runtime starts HTTP transport and fixed server simulation", async () => {
+  const runtime = createAstreaMultiplayerRuntime({
+    tickRateHz: 20,
+    sessions: undefined,
+    onError(error) { throw error; },
+    resolveCharacterProfile(context) {
+      return { characterId: "char-01", name: "Kael", race: "human", sex: "male", level: 85, appearanceKey: "human-male-01", equipment: { weapon: "longsword" } };
+    }
+  });
+  try {
+    const address = await runtime.start({ port: 0, host: "127.0.0.1" });
+    assert.equal(runtime.listening, true);
+    assert.equal(runtime.simulation.running, true);
+    const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
+    const base = `http://127.0.0.1:${address.port}`;
+    const health = await fetch(`${base}/health`);
+    assert.equal(health.status, 200);
+    const join = await fetch(`${base}/world/join`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${session.sessionId}`, "content-type": "application/json" },
+      body: "{}"
+    });
+    assert.equal(join.status, 200);
+    const snapshot = await join.json();
+    assert.equal(snapshot.state.players[0].id, "boni");
+    assert.equal(snapshot.state.players[0].character.characterId, "char-01");
+    assert.equal(snapshot.state.players[0].character.equipment.weapon, "longsword");
+    assert.equal(runtime.room.playerCount, 1);
+  } finally {
+    await runtime.stop();
+  }
+  assert.equal(runtime.listening, false);
+  assert.equal(runtime.simulation.running, false);
+});
+
+test("runtime rejects invalid startup configuration and duplicate starts", async () => {
+  const runtime = createAstreaMultiplayerRuntime();
+  await assert.rejects(runtime.start({ port: 70000 }), /valid host and TCP port/);
+  await runtime.start({ port: 0 });
+  try {
+    await assert.rejects(runtime.start({ port: 0 }), /already listening/);
+  } finally {
+    await runtime.stop();
+  }
+});
+
+test("runtime resolves the selected owned character profile without accepting a client profile", async () => {
+  const runtime = createAstreaMultiplayerRuntime();
+  runtime.characterProfiles.registerCharacter("boni", {
+    characterId: "char-owned", name: "Lyssia", race: "elf", sex: "female", level: 92,
+    appearanceKey: "elf-female-01", equipment: { weapon: "elven-staff" }
+  });
+  runtime.characterProfiles.selectCharacter("boni", "char-owned");
+  const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
+  const address = await runtime.start({ port: 0, host: "127.0.0.1" });
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/world/join`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${session.sessionId}`, "content-type": "application/json" },
+      body: JSON.stringify({ character: { characterId: "forged", race: "demon" } })
+    });
+    const snapshot = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(snapshot.state.players[0].character.characterId, "char-owned");
+    assert.equal(snapshot.state.players[0].character.race, "elf");
+  } finally {
+    await runtime.stop();
+  }
+});
+
+
+test("runtime HTTP character switching is ownership checked and updates the live room", async () => {
+  const runtime = createAstreaMultiplayerRuntime();
+  runtime.characterProfiles.registerCharacter("boni", {
+    characterId: "human-01", name: "Kael", race: "human", sex: "male", level: 20,
+    appearanceKey: "human-male-01", equipment: {}
+  });
+  runtime.characterProfiles.registerCharacter("boni", {
+    characterId: "angel-01", name: "Aelys", race: "angel", sex: "female", level: 40,
+    appearanceKey: "angel-female-01", equipment: { weapon: "light-blade" }
+  });
+  runtime.characterProfiles.selectCharacter("boni", "human-01");
+  const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
+  const address = await runtime.start({ port: 0, host: "127.0.0.1" });
+  try {
+    const base = `http://127.0.0.1:${address.port}`;
+    const headers = { authorization: `Bearer ${session.sessionId}`, "content-type": "application/json" };
+    await fetch(`${base}/world/join`, { method: "POST", headers, body: "{}" });
+    const response = await fetch(`${base}/world/character/select`, {
+      method: "POST", headers, body: JSON.stringify({ characterId: "angel-01" })
+    });
+    assert.equal(response.status, 200);
+    const delta = await response.json();
+    assert.equal(delta.events[0].player.character.race, "angel");
+    assert.equal(runtime.room.snapshot().state.players[0].character.characterId, "angel-01");
+  } finally {
+    await runtime.stop();
+  }
+});
+
+
+test("runtime restores durable character selection before accepting world joins", async t => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { PersistentCharacterProfileStore } = await import("../src/server/persistent-character-profile-store.js");
+  const directory = await mkdtemp(join(tmpdir(), "astrea-runtime-persistence-"));
+  const filePath = join(directory, "characters.json");
+  try {
+    const firstStore = await new PersistentCharacterProfileStore({ filePath }).initialize();
+    firstStore.registerCharacter("boni", {
+      characterId: "saved-elf", name: "Lyssia", race: "elf", sex: "female", level: 92,
+      appearanceKey: "elf-female-01", equipment: { weapon: "elven-staff" }
+    });
+    firstStore.selectCharacter("boni", "saved-elf");
+    await firstStore.flush();
+
+    const runtime = createAstreaMultiplayerRuntime({
+      characterProfiles: new PersistentCharacterProfileStore({ filePath })
+    });
+    const address = await runtime.start({ port: 0, host: "127.0.0.1" });
+    try {
+      const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
+      const response = await fetch(`http://127.0.0.1:${address.port}/world/join`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${session.sessionId}`, "content-type": "application/json" },
+        body: "{}"
+      });
+      assert.equal(response.status, 200);
+      const snapshot = await response.json();
+      assert.equal(snapshot.state.players[0].character.characterId, "saved-elf");
+      assert.equal(snapshot.state.players[0].character.equipment.weapon, "elven-staff");
+    } finally {
+      await runtime.stop();
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

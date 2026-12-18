@@ -1,0 +1,12 @@
+{
+  "desktop": {
+    "fps": 6,
+    "triangles": 49950,
+    "viewport": "1280x720"
+  },
+  "mobile": {
+    "fps": 17,
+    "triangles": 49950,
+    "viewport": "390x844"
+  }
+}

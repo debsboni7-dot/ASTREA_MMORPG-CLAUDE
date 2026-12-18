@@ -11,7 +11,11 @@ Tout le pilotage du projet doit être possible depuis un smartphone et un naviga
 - Environnement cloud/web : exécution, prévisualisation et tests du jeu.
 
 ## Choix du moteur
-Le moteur/runtime n'est pas encore sélectionné. Il devra permettre un développement web ou cloud pilotable depuis téléphone, une vraie expérience 3D jouable et une cible mobile. Ne pas choisir un moteur avant d'avoir comparé les contraintes d'édition, de compilation, d'hébergement, de performances et de multijoueur.
+Le runtime de référence est Three.js r128, déjà utilisé dans `Prototype/v3.7/prototype/`. Le prototype doit être lancé via un serveur HTTP local/cloud, pas en ouvrant directement `index.html` depuis le système de fichiers.
+
+La prochaine étape est de stabiliser ce socle et de mesurer son fonctionnement sur Chrome Android. Une migration vers Babylon.js, PlayCanvas ou un autre moteur n'est envisagée que si une comparaison reproductible démontre un bénéfice net.
+
+La physique doit être isolée derrière une interface. Rapier.js est le moteur physique retenu pour les corps rigides et collisions, mais son intégration et ses performances restent à vérifier. Le serveur multijoueur et la base de données ne sont pas encore sélectionnés.
 
 ## Première étape
-Construire un prototype web jouable minimal, testable dans le navigateur mobile. Documenter le moteur et l'hébergement retenus avant d'étendre le projet.
+Stabiliser le prototype Three.js r128 existant, vérifier les tests Chromium, puis préparer le premier vertical slice connecté à un serveur autoritaire. Aucun mode solo ne sera considéré comme une version jouable finale.

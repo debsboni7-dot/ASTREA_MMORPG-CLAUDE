@@ -1,0 +1,5 @@
+SHA-256 de l'archive originale reçue :
+
+dd6dcda51a0892a48f8f099e47b7dfabc8a9cec248319e0eb6ea6986274cd7ae  ASTREA_prototype_v3_7.zip
+
+Inventaire extrait : 115 fichiers. Des empreintes individuelles ont été calculées localement pour contrôler l'intégrité pendant l'import.

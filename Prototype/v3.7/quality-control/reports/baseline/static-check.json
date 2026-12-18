@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-13T05:04:44.896Z",
+  "total": 16,
+  "failed": 0,
+  "results": [
+    {
+      "name": "syntaxe src/core/camera.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/core/input.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/core/world.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/gameplay/player.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/main.js",
+      "ok": true
+    },
+    {
+      "name": "CDN épinglé https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+      "ok": true,
+      "detail": "version Three.js attendue : r128"
+    },
+    {
+      "name": "CDN épinglé https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",
+      "ok": true,
+      "detail": "version Three.js attendue : r128"
+    },
+    {
+      "name": "chemin src/core/world.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/core/input.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/core/camera.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/gameplay/player.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/main.js",
+      "ok": true
+    },
+    {
+      "name": "aucun CapsuleGeometry (absent de r128)",
+      "ok": true
+    },
+    {
+      "name": "aucun BufferGeometryUtils ou API post-r128 connue",
+      "ok": true
+    },
+    {
+      "name": "aucun localStorage / sessionStorage",
+      "ok": true
+    },
+    {
+      "name": "aucun secret apparent",
+      "ok": true
+    }
+  ]
+}

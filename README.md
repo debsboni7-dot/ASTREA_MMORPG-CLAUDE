@@ -9,7 +9,9 @@ Ce dépôt est conçu pour être piloté depuis un smartphone avec des outils ac
 - GitHub : dépôt, historique, versions et collaboration.
 - Higgsfield : références visuelles et concepts artistiques.
 - Meshy : génération d'assets 3D lorsque le service est accessible.
-- Outils de développement : privilégier les environnements web/cloud et les workflows utilisables depuis mobile. Le moteur/runtime sera choisi selon la compatibilité mobile et cloud, puis validé avant implémentation.
+- Runtime de référence actuel : Three.js r128, utilisé par le prototype v3.7. Toute évolution doit rester compatible avec le navigateur mobile ou justifier une migration par des tests comparatifs.
+- Physique : AUP est indépendant du rendu ; Rapier.js 0.21.0 est intégré dans l'adaptateur initial pour corps rigides et collisions. Les contrôleurs et phénomènes spécifiques ASTREA restent à développer.
+- Serveur, base de données et hébergement multijoueur : choix techniques encore ouverts ; ne pas inventer de dépendance avant prototype et mesure.
 
 ## Règles non négociables
 - ASTREA doit devenir un jeu réellement jouable, pas une simple démo visuelle.
@@ -38,5 +40,14 @@ Ce dépôt est conçu pour être piloté depuis un smartphone avec des outils ac
 - `Tests/` : plans et résultats de tests.
 - `ThirdParty/` : dépendances tierces autorisées.
 
+## Architecture et documents canoniques
+- `Documentation/MASTER_ARCHITECTURE.md` : architecture maître et règles de conception.
+- `Documentation/ARCHITECTURE_CONSOLIDATED.md` : carte consolidée des systèmes AUC, AUP, AUBE, AUCO et AUE, dépendances et ordre d'implémentation.
+- `Documentation/IMPLEMENTATION_PLAN.md` : ordre de développement et critères de validation.
+- `Documentation/TECHNICAL_DECISIONS.md` : décisions techniques actuelles.
+- `Documentation/MULTIPLAYER_ARCHITECTURE.md` : principes du serveur autoritaire.
+- `Documentation/PROTOTYPE_V3_7_IMPORT.md` : preuve et statut de l'import du prototype.
+- `Documentation/REPOSITORY_AUDIT.md` : audit historique de main avant import v3.7 ; ne pas l'utiliser comme état courant.
+
 ## État actuel
-L'architecture documentaire et les dossiers de travail sont en préparation. Aucun monde, personnage, système de combat ou asset final n'est encore implémenté. Le choix du moteur est volontairement reporté jusqu'à confirmation d'un workflow réellement utilisable depuis téléphone.
+Le dépôt contient l'architecture documentaire consolidée, le prototype Three.js r128 v3.7 (115/115 fichiers importés) et les cinq premiers noyaux AUC/AUP/AUBE/AUCO/AUE, un protocole multijoueur versionné et un dispatcher serveur, un registre de sessions et une passerelle authentifiée sans transport dans `Runtime/` (45 tests Node réussis). Le prototype a passé 43/43 contrôles statiques et 44/44 tests Chromium, sans test ignoré ([rapport CI](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50297460477)). Les tests sur appareil Android physique restent à faire. ASTREA n'est pas encore un MMORPG complet : combat complet, serveur réseau autoritaire, authentification, comptes et persistance restent à développer. La version livrable reste multijoueur uniquement.

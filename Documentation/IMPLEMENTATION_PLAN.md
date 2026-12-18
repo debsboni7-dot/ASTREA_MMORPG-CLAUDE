@@ -7,14 +7,13 @@
 Construire un jeu jouable par petites tranches verticales. À chaque étape, le dépôt doit rester dans un état compréhensible et vérifiable.
 
 Ordre obligatoire :
-1. auditer le dépôt et choisir un runtime adapté au smartphone ;
-2. obtenir une scène 3D web jouable et stable ;
-3. ajouter un personnage contrôlable et les interactions ;
-4. ajouter la première boucle de combat ;
-5. établir le serveur autoritaire et la persistance ;
-6. ajouter la progression et le contenu ;
-7. construire les systèmes universels et le monde vivant ;
-8. étendre les régions et la capacité après mesures.
+1. auditer le dépôt et prendre le prototype Three.js r128 v3.7 comme base actuelle ;
+2. stabiliser le runtime client, les assets et les contrôles mobiles ;
+3. construire le noyau AUC et l'adaptateur physique AUP minimal ;
+4. établir une première boucle gameplay avec interaction, inventaire, combat et magie ;
+5. connecter cette boucle à un serveur autoritaire et à une persistance minimale avant toute version jouable publique ;
+6. développer progressivement AUBE, AUCO, AUE et les systèmes du monde vivant ;
+7. étendre les régions et la capacité uniquement après mesures.
 
 Ne pas commencer les systèmes politiques, économiques, écologiques complexes ou les inventions libres avant d'avoir une boucle de jeu stable, une persistance fiable et des tests réseau.
 
@@ -32,17 +31,13 @@ Livrable : Documentation/REPOSITORY_AUDIT.md avec inventaire, preuves, risques e
 
 Critère de sortie : l'équipe sait précisément ce qui existe déjà, ce qui fonctionne, ce qui est incomplet et ce qui reste conceptuel.
 
-## 3. Étape préalable — Sélection du moteur/runtime
+## 3. Stabilisation du runtime client existant
 
-Le moteur est volontairement non décidé dans le dépôt. Ne pas prendre une décision sur la seule popularité d'un moteur.
+Le runtime actuel est Three.js r128, présent dans `Prototype/v3.7/prototype/`. Cette décision permet de continuer le travail sans recommencer le prototype. Ne pas remplacer ce runtime par Unreal ou un autre moteur sans preuve technique et validation explicite.
 
-Comparer au minimum :
-- Three.js ;
-- Babylon.js ;
-- PlayCanvas ;
-- toute autre solution web/cloud pertinente identifiée pendant l'audit.
+Le prototype v3.7 établit déjà Three.js r128 comme base. Une comparaison avec Babylon.js ou PlayCanvas ne sera rouverte que si des limites mesurées du prototype le justifient.
 
-Évaluer chaque candidat sur :
+La sélection initiale est close pour la phase actuelle : Three.js r128 est la base de travail. Il ne faut pas relancer une comparaison théorique complète. Vérifier le runtime existant sur les critères suivants :
 1. jouabilité dans Chrome Android ;
 2. qualité 3D et gestion des scènes ;
 3. import GLB/glTF, armatures et animations ;
@@ -54,19 +49,17 @@ Comparer au minimum :
 9. compatibilité avec un Blender exécuté uniquement dans un environnement cloud, si ce pipeline est disponible ;
 10. coût et facilité d'exploitation.
 
-Faire un prototype technique court avec le candidat le mieux noté : charger une scène, afficher un modèle GLB, déplacer une caméra, gérer une entrée tactile et ouvrir le build dans Chrome Android.
+Les capacités de base (scène, GLB, caméra et entrées tactiles) existent déjà dans v3.7. La validation restante porte sur la stabilité du build, les performances réelles Android, le streaming et l'intégration d'une physique dédiée.
 
-Livrable : Documentation/ENGINE_EVALUATION.md avec tableau comparatif, prototype, limites, coût estimé et recommandation motivée.
-
-Critère de sortie : choix documenté après test réel. Le créateur conserve le dernier mot sur ce choix. Ne pas installer une dépendance lourde ni lancer un service payant sans accord.
+Livrable : rapport de stabilisation du prototype v3.7, résultats Chromium et mesures sur Android réel lorsqu'un appareil de test est disponible. Une migration ne sera étudiée qu'en présence d'une limite mesurée et d'une comparaison reproductible. Ne pas installer une dépendance lourde ni lancer un service payant sans accord.
 
 ## 4. Fondation du projet technique
 
-Une fois le runtime validé :
-- établir la structure de code conforme aux conventions du moteur ;
+Le runtime de référence étant Three.js r128 :
+- préserver le prototype v3.7 comme référence et intégrer progressivement les fondations AUC/AUP/AUBE/AUCO/AUE par adaptateurs testés ;
 - fixer les versions des dépendances ;
 - définir les environnements développement, test et production ;
-- configurer le build web et son hébergement de prévisualisation ;
+- stabiliser le build web et son hébergement de prévisualisation ;
 - configurer les contrôles qualité et tests automatisés ;
 - ajouter une scène de démarrage minimale ;
 - documenter comment Claude modifie, lance, teste et publie le projet.
@@ -80,9 +73,13 @@ Critères :
 - aucune clé secrète dans le dépôt ;
 - procédure de reprise documentée.
 
-## 5. Vertical slice 1 — Déplacement et monde
+## 5. Tranches techniques internes — déplacement, personnage, interaction, combat
 
-Objectif : entrer dans une petite zone du continent Astrea et se déplacer librement.
+Les sections 5 à 8 sont des bancs de validation locaux pour construire et tester les systèmes isolément. Elles ne constituent pas des versions jouables à livrer au public et ne créent pas un mode solo. Toute première version jouable destinée aux joueurs doit être connectée au serveur autoritaire, avec au moins deux clients, conformément à la section 6.
+
+### 5.1 Déplacement et monde
+
+Objectif : valider une petite zone du continent Astrea et le déplacement du personnage.
 
 Fonctions :
 - une scène extérieure légère représentant une vallée/plaine de départ ;
@@ -104,7 +101,7 @@ Critères :
 - la scène fonctionne après rechargement ;
 - performance mesurée sur l'appareil cible, avec les réglages et limites consignés.
 
-## 6. Vertical slice 2 — Personnage et équipement
+### 5.2 Personnage et équipement
 
 Fonctions :
 - intégrer un modèle de personnage validé depuis le pipeline d'assets ;
@@ -123,7 +120,7 @@ Critères :
 - les données de personnage ne dépendent pas du nom du fichier 3D ;
 - remplacement du modèle possible sans réécrire le contrôleur.
 
-## 7. Vertical slice 3 — Interaction et boucle de jeu minimale
+### 5.3 Interaction et boucle de jeu minimale
 
 Fonctions :
 - cibler un objet interactif ;
@@ -140,7 +137,7 @@ Critères :
 - inventaire séparé de l'interface ;
 - tests de quantités, limites et objets invalides.
 
-## 8. Vertical slice 4 — Combat et magie
+### 5.4 Combat et magie
 
 Commencer avec un ennemi simple et une seule arme autorisée, puis une compétence magique.
 
@@ -162,9 +159,9 @@ Critères :
 - aucune attaque ne peut être déclenchée hors portée ou sans ressource ;
 - effets visuels lisibles sur téléphone.
 
-## 9. Vertical slice 5 — Serveur et multijoueur
+## 6. Première version jouable — serveur autoritaire et multijoueur
 
-Le multijoueur est une exigence fondamentale, mais doit être ajouté après validation de la boucle solo technique.
+ASTREA est multijoueur uniquement. Un mode local isolé peut être utilisé pour tester le rendu et les contrôles, mais la première tranche de gameplay complète doit fonctionner avec un serveur autoritaire et deux clients. Ne pas concevoir un mode solo autonome comme cible de sortie.
 
 Première version :
 - connexion de deux clients ;
@@ -189,7 +186,7 @@ Critères :
 - latence et fréquence de mise à jour sont mesurées ;
 - résultats reproductibles avec environnement de test décrit.
 
-## 10. Vertical slice 6 — Persistance et progression
+## 7. Persistance et progression
 
 Fonctions :
 - sauvegarde du personnage ;
@@ -207,7 +204,7 @@ Critères :
 - les anciennes versions disposent d'une stratégie de migration ;
 - tests contre duplication et perte de données.
 
-## 11. Systèmes universels — ordre de construction
+## 8. Systèmes universels — ordre de construction
 
 Ne pas tout lancer d'un coup. Développer les systèmes dans cet ordre de dépendance :
 
@@ -244,7 +241,7 @@ Ne pas tout lancer d'un coup. Développer les systèmes dans cet ordre de dépen
 
 Chaque lot exige des tests de persistance, de sécurité et de performance avant de devenir une partie permanente du monde.
 
-## 12. Monde et contenus — ordre d'expansion
+## 9. Monde et contenus — ordre d'expansion
 
 1. terminer une petite zone du continent Astrea ;
 2. étendre progressivement villages, routes, ressources et créatures ;
@@ -254,7 +251,7 @@ Chaque lot exige des tests de persistance, de sécurité et de performance avant
 
 Les continents doivent être des régions de données et de contenu, pas des copies de code spécifiques à chaque continent.
 
-## 13. Performance et montée en charge
+## 10. Performance et montée en charge
 
 Objectifs de test :
 - appareils Android modestes et appareils plus puissants ;
@@ -267,7 +264,7 @@ Objectifs de test :
 
 Ajouter niveaux de détail, instancing, culling, streaming, budgets de simulation et simulation agrégée. Les objectifs de très grande population sont des objectifs à long terme et ne doivent pas être annoncés comme acquis sans tests de charge.
 
-## 14. Définition de « terminé »
+## 11. Définition de « terminé »
 
 Une tâche est terminée uniquement si :
 - le code ou document est dans le bon dépôt et la bonne branche ;
@@ -278,10 +275,16 @@ Une tâche est terminée uniquement si :
 - les documents et registres concernés sont mis à jour ;
 - aucun asset ou fonctionnalité n'est marqué validé sans preuve.
 
-## 15. Première tâche à exécuter après ce plan
+## 12. Prochaine phase — première tranche multijoueur autoritaire
 
-**Tâche 1 : audit complet du dépôt et inventaire des assets.**
+**Statut des prérequis :** archive v3.7 importée à 115/115 fichiers ; 43/43 contrôles statiques ; 44/44 tests Chromium réussis sans test ignoré ; cinq fondations AUC/AUP/AUBE/AUCO/AUE, un protocole versionné et un dispatcher applicatif présents sous `Runtime/`, avec 45 tests Node réussis (dont 7 tests du cycle de sessions et de la passerelle authentifiée).
 
-Ne pas commencer par écrire le moteur du jeu. Lire le dépôt, produire REPOSITORY_AUDIT.md, identifier les assets déjà disponibles et vérifier les workflows. Puis préparer ENGINE_EVALUATION.md à partir des contraintes réelles et du prototype de comparaison.
+**Travail suivant :**
+1. compléter le protocole versionné déjà présent (commandes, événements, snapshots, reconnexion) sans le lier au transport ;
+2. choisir un transport et un framework serveur après un prototype de latence et de reprise, sans service payant ni engagement cloud non approuvé ;
+3. choisir et intégrer un fournisseur d'authentification ; le registre de sessions en mémoire et la passerelle authentifiée existent déjà, et doivent recevoir uniquement une identité vérifiée par ce fournisseur ;
+4. connecter la passerelle au transport choisi et aux handlers autoritaires AUC/AUP/AUBE ; valider les plans/deltas AUCO/AUE dans des transactions serveur ;
+5. connecter deux clients à un même monde et valider déplacement, interaction et inventaire avec reconnexion ;
+6. conserver les tests locaux comme outils de développement, jamais comme mode solo livrable.
 
-Cette première tâche ne doit supprimer ni déplacer aucun fichier existant.
+Ne pas ajouter de persistance de production avant d'avoir défini les transactions, les identifiants stables, les migrations et les règles de validation serveur. Préserver `Prototype/v3.7/` comme référence jusqu'à validation de son remplacement.

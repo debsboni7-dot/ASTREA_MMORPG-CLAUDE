@@ -1,0 +1,14 @@
+{
+  "desktop": {
+    "calls": 4,
+    "triangles": 41174,
+    "textures": 34,
+    "geometries": 21
+  },
+  "mobile": {
+    "calls": 8,
+    "triangles": 34784,
+    "textures": 45,
+    "geometries": 24
+  }
+}

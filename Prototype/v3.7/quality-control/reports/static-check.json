@@ -1,0 +1,173 @@
+{
+  "date": "2026-12-14T07:57:38.508Z",
+  "total": 41,
+  "failed": 0,
+  "results": [
+    {
+      "name": "syntaxe src/core/camera.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/core/input.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/core/layout.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/core/world.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/gameplay/interaction.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/gameplay/player.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/gameplay/props.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/main.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/ui/hud.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/ui/i18n.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/ui/inventory.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/ui/loading.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/ui/map.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/ui/screens.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/ui/select.js",
+      "ok": true
+    },
+    {
+      "name": "syntaxe src/ui/ui.js",
+      "ok": true
+    },
+    {
+      "name": "chemin assets/ui/10_menu_principal.jpg",
+      "ok": true
+    },
+    {
+      "name": "chemin assets/ui/01_selection_personnages.jpg",
+      "ok": true
+    },
+    {
+      "name": "chemin assets/ui/10_menu_principal.jpg",
+      "ok": true
+    },
+    {
+      "name": "CDN épinglé https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+      "ok": true,
+      "detail": "version Three.js attendue : r128"
+    },
+    {
+      "name": "CDN épinglé https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",
+      "ok": true,
+      "detail": "version Three.js attendue : r128"
+    },
+    {
+      "name": "chemin src/core/world.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/core/layout.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/core/input.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/core/camera.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/gameplay/props.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/gameplay/interaction.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/gameplay/player.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/ui/i18n.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/ui/screens.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/ui/hud.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/ui/select.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/ui/loading.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/ui/inventory.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/ui/map.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/ui/ui.js",
+      "ok": true
+    },
+    {
+      "name": "chemin src/main.js",
+      "ok": true
+    },
+    {
+      "name": "aucun CapsuleGeometry (absent de r128)",
+      "ok": true
+    },
+    {
+      "name": "aucun BufferGeometryUtils ou API post-r128 connue",
+      "ok": true
+    },
+    {
+      "name": "aucun localStorage / sessionStorage",
+      "ok": true
+    },
+    {
+      "name": "aucun secret apparent",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+// Pilotage de l'interface : démarrage depuis la sélection, touches I / M / Échap, blocage des commandes de jeu.
+window.ASTREA = window.ASTREA || {};
+ASTREA.Game = (function () {
+  let started = false;
+  return {
+    started: function () { return started; },
+    // Vrai quand les commandes de jeu sont suspendues (menu, panneau ouvert, transition en cours)
+    blocking: function () { return !started || !!ASTREA.Screens.modalOpen() || ASTREA.Screens.isBusy(); },
+    start: function () { started = true; }
+  };
+})();
+
+ASTREA.UI = (function () {
+  let invEl, mapEl, playerRef = null, ready = false;
+  function note(t) { const n = document.getElementById('main-note'); if (n) n.textContent = t; }
+  function openModal(el, afterOpen) {
+    if (!ASTREA.Game.started() || ASTREA.Screens.isBusy()) return;
+    if (ASTREA.Screens.modalOpen()) return;
+    ASTREA.Screens.showModal(el).then(function () { if (afterOpen) afterOpen(); });
+  }
+  function closeModal() { ASTREA.Screens.hideModal(); }
+  function toggle(el) {
+    if (ASTREA.Screens.modalOpen() === el) closeModal();
+    else if (!ASTREA.Screens.modalOpen()) openModal(el, function () { if (el === mapEl) ASTREA.WorldMap.refresh(); });
+  }
+  // Bascule vue 3e / 1re personne (inactif pendant un menu, un panneau ou une transition).
+  function toggleView() {
+    if (ASTREA.Game.blocking()) return;
+    const cam = playerRef && playerRef._cam;
+    if (!cam || !cam.toggleView) return;
+    ASTREA.Hud.flash(cam.toggleView() ? 'hud.view.fp' : 'hud.view.tp');
+  }
+  function onKey(e) {
+    if (!ASTREA.Game.started()) return;
+    if (e.code === 'Escape') { if (ASTREA.Screens.modalOpen()) closeModal(); return; }
+    if (e.code === 'KeyI') toggle(invEl);
+    if (e.code === 'KeyM') toggle(mapEl);
+    if (e.code === 'KeyV' && !e.repeat) toggleView();
+    if (/^Digit[0-9]$/.test(e.code) && !ASTREA.Screens.modalOpen()) ASTREA.Hud.flash('hud.noskill');
+  }
+
+  function init(player, scene) {
+    playerRef = player;
+    invEl = document.getElementById('modal-inventory');
+    mapEl = document.getElementById('modal-map');
+    ASTREA.I18n.apply(document.body);
+    ASTREA.Hud.init();
+    ASTREA.Inventory.init();
+    ASTREA.WorldMap.init();
+    ASTREA.WorldMap.setPlayer(player);
+    document.getElementById('hud-inv').addEventListener('click', function () { toggle(invEl); });
+    document.getElementById('hud-view').addEventListener('click', toggleView);
+    document.getElementById('hud-map').addEventListener('click', function () { toggle(mapEl); });
+    document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
+    window.addEventListener('keydown', onKey);
+    ASTREA.Select.init(function (idx) {
+      if (ASTREA.Screens.isBusy()) return;
+      const selected = ASTREA.Select.roster()[idx];
+      const profile = selected && (selected.profile || (selected.characterId ? selected : null));
+      const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
+      if (profile && manifest && player && typeof player.loadCharacterProfile === 'function') {
+        window.ASTREA_ACTIVE_CHARACTER_PROFILE = profile;
+        player.loadCharacterProfile(profile, manifest);
+      }
+      ASTREA.Loading.run(function () {
+        ASTREA.Game.start();
+        document.body.classList.add('playing');
+        ASTREA.Screens.go(document.getElementById('screen-hud'));
+      });
+    });
+    // Menu principal : Jouer ouvre la sélection ; Options et Quitter donnent une information (non branchés).
+    document.getElementById('main-play').addEventListener('click', function () { if (!ASTREA.Screens.isBusy()) ASTREA.Screens.go(document.getElementById('screen-select')); });
+    document.getElementById('main-options').addEventListener('click', function () { note('Les options graphiques sont dans la fenêtre du jeu (à brancher).'); });
+    document.getElementById('main-quit').addEventListener('click', function () { note('Fermez l\'onglet du navigateur pour quitter le prototype.'); });
+    ASTREA.Screens.setInitial(document.getElementById('screen-main'));
+    ready = true;
+  }
+  return { init: init, closeModal: closeModal, ready: function () { return ready; } };
+})();

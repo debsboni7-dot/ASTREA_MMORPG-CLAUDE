@@ -1,0 +1,68 @@
+name: Import ASTREA prototype v3.7
+
+on:
+  push:
+    branches:
+      - integration/prototype-v3.7
+    paths:
+      - '.github/workflows/import-v37.yml'
+      - 'Documentation/PROTOTYPE_V3_7_IMPORT.md'
+      - 'Documentation/PROTOTYPE_V3_7_IMPORT_TRIGGER.md'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astrea-v37-import
+  cancel-in-progress: false
+
+jobs:
+  import-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: integration/prototype-v3.7
+          fetch-depth: 0
+          lfs: true
+
+      - name: Download and verify original archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            'https://d2ol7oe51mr4n9.cloudfront.net/user_3N0qzMZ8Pg97BaYNFFMQEMbaNIg/68756a59-4843-4356-a6d1-6d13ee1720c5.zip' \
+            --output /tmp/ASTREA_prototype_v3_7.zip
+          echo 'dd6dcda51a0892a48f8f099e47b7dfabc8a9cec248319e0eb6ea6986274cd7ae  /tmp/ASTREA_prototype_v3_7.zip' | sha256sum --check
+          unzip -t /tmp/ASTREA_prototype_v3_7.zip
+
+      - name: Synchronize all archive files, including ignored evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/astrea-v37 Prototype/v3.7
+          unzip -q /tmp/ASTREA_prototype_v3_7.zip -d /tmp/astrea-v37
+          cp -a /tmp/astrea-v37/. Prototype/v3.7/
+          git add -A Prototype/v3.7
+          # Preserve the historical screenshots and test reports even though the prototype's .gitignore excludes them.
+          git add -f Prototype/v3.7/quality-control/reports/ Prototype/v3.7/quality-control/screenshots/
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Complete ASTREA prototype v3.7 archive import'
+            git push origin HEAD:integration/prototype-v3.7
+          else
+            echo 'Archive content is already synchronized.'
+          fi
+
+      - name: Install Node dependencies
+        working-directory: Prototype/v3.7/quality-control
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx --prefix Prototype/v3.7/quality-control playwright install --with-deps chromium
+
+      - name: Run static and browser verification
+        working-directory: Prototype/v3.7/quality-control
+        run: npm run verify

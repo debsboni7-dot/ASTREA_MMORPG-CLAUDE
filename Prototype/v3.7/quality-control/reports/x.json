@@ -1,0 +1,143 @@
+{
+  "config": {
+    "configFile": "/home/claude/astrea_v3/quality-control/test-config/playwright.config.js",
+    "rootDir": "/home/claude/astrea_v3/quality-control/tests",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "/home/claude/astrea_v3/quality-control/reports/x.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 15000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "/home/claude/astrea_v3/quality-control/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "/home/claude/astrea_v3/quality-control/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 180000
+      },
+      {
+        "outputDir": "/home/claude/astrea_v3/quality-control/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/home/claude/astrea_v3/quality-control/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/(prototype|assets)\\.spec\\.js/"
+        ],
+        "timeout": 180000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "version": "1.49.1",
+    "workers": 1,
+    "webServer": {
+      "command": "node scripts/serve.mjs",
+      "cwd": "/home/claude/astrea_v3/quality-control",
+      "url": "http://localhost:8123",
+      "reuseExistingServer": true,
+      "timeout": 30000
+    }
+  },
+  "suites": [
+    {
+      "title": "prototype.spec.js",
+      "file": "prototype.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "chargement sans erreur JavaScript",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "status": "timedOut",
+                  "duration": 180070,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 180000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 180000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 180000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "/home/claude/astrea_v3/quality-control/tests/helpers.js",
+                        "column": 14,
+                        "line": 52
+                      },
+                      "message": "Error: page.click: Test timeout of 180000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#btn-play')\u001b[22m\n\u001b[2m    - locator resolved to <button class=\"hot\" id=\"btn-play\">Jouer</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not visible\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    188 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m        - element is not visible\u001b[22m\n\u001b[2m      - retrying click action\u001b[22m\n\u001b[2m        - waiting 500ms\u001b[22m\n\n\n   at helpers.js:52\n\n  50 |   await page.waitForFunction(() => window.ASTREA.debug.frames >= 6, null, { timeout: 60000 });\n  51 |   // Le jeu démarre depuis l'écran de sélection : clic sur « Jouer », puis attente de la fin de la transition.\n> 52 |   await page.click('#btn-play');\n     |              ^\n  53 |   await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });\n  54 | }\n  55 |\n    at waitForGame (/home/claude/astrea_v3/quality-control/tests/helpers.js:52:14)\n    at /home/claude/astrea_v3/quality-control/tests/prototype.spec.js:28:3"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-14T07:17:58.218Z",
+                  "attachments": []
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "2b3c8b82b523caaa9a01-167440536e2e75e3b0a4",
+          "file": "prototype.spec.js",
+          "line": 26,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-14T07:17:57.066Z",
+    "duration": 185318.573,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

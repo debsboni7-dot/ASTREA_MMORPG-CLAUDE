@@ -1,6 +1,6 @@
 # ASTREA MMORPG — Architecture maître
 
-> Statut : architecture cible proposée, à valider par étapes. Ce document rassemble les décisions déjà présentes dans le dépôt et les systèmes universels conçus pour ASTREA. Il ne décrit pas des fonctionnalités déjà implémentées.
+> Statut : architecture cible consolidée. Les décisions de runtime et de pipeline sont fixées ; les systèmes fonctionnels seront implémentés et validés par étapes. Ce document ne présente pas comme opérationnelles les fonctionnalités encore à développer.
 
 ## 1. Mission et règles directrices
 
@@ -10,7 +10,9 @@ Principes non négociables :
 - Développement pilotable depuis smartphone et navigateur. Aucun logiciel desktop ne doit être exigé du créateur.
 - Claude orchestre la conception, le code, la documentation et les vérifications. GitHub conserve le code, les décisions et l'historique.
 - Higgsfield sert aux références et concepts visuels. Meshy sert à générer des modèles 3D lorsque le service est disponible. Blender peut être utilisé dans un environnement cloud contrôlé par Claude si cet environnement existe et est vérifié ; aucune installation locale chez le créateur n'est requise.
-- Le moteur/runtime reste à sélectionner. Ne pas imposer Unreal, Godot, Three.js ou une autre technologie avant une comparaison et un prototype vérifiable sur navigateur mobile.
+- Le runtime client de référence est Three.js r128, déjà utilisé par le prototype v3.7. Il reste le socle de développement actuel ; une migration ne peut être décidée qu'après comparaison et tests reproductibles.
+- La physique doit rester indépendante du rendu. Rapier.js 0.21.0 est retenu et son adaptateur AUP initial est présent sous `Runtime/` ; les contrôleurs, matériaux et phénomènes spécifiques ASTREA restent à développer et mesurer.
+- Le serveur de jeu commence comme un monolithe modulaire autoritaire distinct du client. Son langage, son framework et la base de données restent à sélectionner après un prototype multijoueur mesuré.
 - Prévoir le multijoueur, l'autorité serveur, la persistance et la sécurité dès les fondations.
 - Aucune voix off, narration vocale, dialogue parlé, cinématique ou vidéo pré-rendue. Les animations sont réservées au gameplay temps réel.
 - Pas d'armes d'hast.
@@ -19,7 +21,7 @@ Principes non négociables :
 
 ## 2. État réel et distinction entre cible et existant
 
-Le dépôt contient actuellement une base documentaire, des dossiers de production d'assets et des registres. Le README indique qu'aucun monde, personnage, système de combat ou asset final n'est encore implémenté et que le moteur n'est pas choisi. L'architecture ci-dessous est donc une cible de conception, pas un constat d'implémentation.
+Le dépôt contient la documentation, le prototype web Three.js r128 v3.7 importé sous `Prototype/v3.7/`, ses scripts de contrôle, 46 ressources visuelles référencées par Git LFS et les premiers noyaux AUC, AUP, AUBE, AUCO et AUE isolés sous `Runtime/`. AUC fournit les contrats de composants/objets, AUP un adaptateur Rapier 3D à pas fixe, AUBE un interpréteur de graphes borné sans exécution de code arbitraire, AUCO un planificateur de recettes et AUE une progression configurable par usage/expérience. Les cinq moteurs, le protocole multijoueur, le dispatcher, le registre de sessions et la passerelle authentifiée sont couverts par 45 tests Node. Ces bases ne prouvent pas l'existence du combat complet, du serveur autoritaire, des comptes ou de la persistance de production. L'architecture ci-dessous décrit la cible complète, pas des fonctions encore à développer.
 
 Les anciennes propositions de systèmes universels sont conservées comme exigences fonctionnelles. Elles seront construites progressivement, uniquement après validation du socle technique et de prototypes mesurables. Ne pas créer immédiatement des dizaines de microservices ou des simulations coûteuses.
 
@@ -44,12 +46,12 @@ Les anciennes propositions de systèmes universels sont conservées comme exigen
 Ces bonus et restrictions doivent être des données de règles validées côté serveur, et non des restrictions purement visuelles.
 
 ### Combat, magie et progression
-- Troisième personne, combat d'action, expérience multijoueur.
+- Troisième personne, combat d'action multijoueur ; la maîtrise de l'arme et la force contribuent au résultat. Aucune arme d'hast.
 - Cinq emplacements de techniques.
 - Écoles : feu, eau, vent, terre, glace, foudre, nature, lumière et ténèbres/démoniaque.
 - Les compétences progressent par leur utilisation.
 - La mort ne retire pas l'expérience acquise.
-- Niveau maximum visé : 9999. La courbe, les statistiques, les plafonds et les récompenses doivent rester configurables et testés. Le niveau maximal n'oblige pas à créer 9999 sets d'assets.
+- Niveau maximum visé : 9999 ; plafond de statistiques visé à long terme : 10 milliards. La courbe, les statistiques, les plafonds et les récompenses doivent rester configurables et testés. Le niveau maximal n'oblige pas à créer 9999 sets d'assets.
 
 ### Direction artistique
 Neo Fantasy : environnements monumentaux et lumineux, atmosphères distinctes selon les régions, palette adaptable avec accents violet/magenta/bleu, ciels étoilés, forêts, châteaux, eau réfléchissante, magie spectaculaire mais lisible. Personnages anime semi-réalistes avec proportions relativement réalistes. Lisibilité et performances mobiles priment sur les effets coûteux.
@@ -113,7 +115,7 @@ Les identifiants doivent être stables. Les données importantes sont versionné
 Ces modules sont des frontières de responsabilité. Ils ne sont pas obligatoirement des serveurs indépendants.
 
 ### 5.1 Noyau de simulation et temps du monde
-Gère horloge, événements, règles communes, unités, états, identifiants et version de simulation. Le temps de jeu doit être configurable par région ou monde. Les changements de temps ne doivent pas faire avancer artificiellement les actions critiques hors ligne.
+Gère horloge, événements, règles communes, unités, états, identifiants et version de simulation. Une journée complète dans le monde ASTREA dure 12 heures réelles. Les cycles jour/nuit et saisons doivent rester cohérents et synchronisés pour tous les joueurs d'un même monde ; les règles de fuseaux et d'horloge ne doivent pas faire avancer artificiellement les actions critiques hors ligne.
 
 ### 5.2 Physique universelle simplifiée
 Propriétés : masse, densité, résistance, élasticité, fragilité, température, conductivité, friction et durabilité. Phénomènes prioritaires : gravité, collisions, empilement, poussée, chute, feu, eau, pression, vent, chaleur, électricité et réactions de matériaux.
@@ -122,7 +124,8 @@ Règles de réalisation :
 - utiliser des niveaux de fidélité : simulation détaillée près des joueurs, simplifiée à distance, agrégée pour les régions inactives ;
 - privilégier les interactions utiles au gameplay plutôt qu'une simulation scientifique exhaustive ;
 - imposer budgets CPU, fréquence et nombre d'objets simulés ;
-- choisir la bibliothèque physique seulement après sélection du moteur et test sur téléphone.
+- isoler la physique derrière un adaptateur ; Rapier.js 0.21.0 est retenu et l'adaptateur AUP initial est implémenté ; les extensions restent à valider.
+- ne pas confondre le moteur de rendu Three.js avec le moteur physique : ils ont des responsabilités et des cycles de mise à jour distincts.
 
 ### 5.3 Système universel de matériaux
 Chaque matériau possède un identifiant, des propriétés, une provenance et une version. Les transformations incluent découpe, fusion, refroidissement, mélange, compression, polissage, traitement magique, oxydation, vieillissement, réparation et recyclage.
@@ -218,7 +221,9 @@ Le système ne promet pas la possibilité de réaliser littéralement toute acti
 
 ## 7. Simulation à grande échelle et performance
 
-Objectif : conserver un monde cohérent sans simuler chaque détail partout et tout le temps.
+Objectif : conserver un monde cohérent et persistant, sans réinitialisation périodique des progrès, sans simuler chaque détail partout et tout le temps.
+
+Les objectifs de conception long terme sont un continent Astrea d'environ 6,9 millions de km² et jusqu'à un million de joueurs enregistrés par serveur. « Enregistrés » ne signifie pas « connectés simultanément ». Ces objectifs ne sont ni des capacités actuelles ni des promesses de charge : ils exigent partitionnement, simulation agrégée et tests de charge avant toute validation.
 
 Niveaux de simulation :
 - **Niveau 0 — proximité** : objets et acteurs visibles, interactions détaillées.
@@ -258,37 +263,37 @@ Conserver le pipeline existant :
 
 Statuts : IDEA → CONCEPT → GENERATED → CHECKED → IN_GAME → VALIDATED, ou REJECTED. Une référence visuelle n'est pas un asset final. Ne jamais écraser une version validée. Garder rareté, niveau requis, rang d'amélioration et statistiques comme données distinctes.
 
-## 10. Sélection du moteur et des technologies
+## 10. Moteur et technologies retenus
 
-Aucun moteur ne doit être considéré comme choisi par ce document. Avant sélection, comparer au minimum :
-- création et édition depuis navigateur ou environnement cloud ;
-- possibilité de jouer et tester sur navigateur Android ;
-- qualité 3D, animations, import GLB/glTF et gestion des scènes ;
-- commandes tactiles et performances sur appareils modestes ;
-- multijoueur autoritaire, serveur dédié et persistance ;
-- automatisation des builds et tests ;
-- coût horaire/cloud, temps de démarrage et facilité de reprise depuis smartphone ;
-- capacité à intégrer Blender dans un environnement cloud si requis.
+Les décisions suivantes sont prises pour la base technique actuelle :
+- **Développement et orchestration :** Claude.
+- **Création et préparation des assets :** Blender dans l'environnement déjà disponible ou dans un environnement cloud contrôlé ; aucune dépendance à Blender Pro.
+- **Runtime de jeu et rendu :** Three.js r128, déjà utilisé par le prototype v3.7. Ne pas le remplacer sans preuve issue de tests comparatifs et validation explicite.
+- **Physique :** Rapier.js 0.21.0 est retenu et un adaptateur AUP initial est intégré ; les phénomènes spécifiques ASTREA et le contrôleur de personnage restent à développer et tester.
+- **Assets :** GLB/glTF, avec Git LFS pour les binaires lourds.
+- **Serveur :** serveur autoritaire en monolithe modulaire, séparé du client. Langage, framework, protocole réseau, base de données et hébergement restent à choisir après un prototype mesuré.
+- **Moteur Unreal :** aucune dépendance Unreal dans cette architecture.
 
-Faire un prototype comparatif court avant d'engager l'architecture dans un moteur. Les bibliothèques de physique, réseau, base de données et hébergement seront sélectionnées après cette étape.
+La comparaison des moteurs n'est plus une étape préalable. Elle ne sera rouverte que si une limite réelle et mesurée de Three.js r128 le justifie.
 
 ## 11. Feuille de route d'implémentation
 
-### Phase 0 — Audit et choix du runtime
-- vérifier les outils réellement accessibles depuis smartphone ;
-- comparer les moteurs candidats ;
-- tester l'import d'un GLB, la scène 3D et le contrôle tactile ;
-- documenter coût, limites et procédure de build.
+### Phase 0 — Audit et choix du runtime (terminée)
+- audit du dépôt initial ;
+- sélection de Three.js r128 comme runtime de référence ;
+- import du prototype v3.7 et des premiers assets ;
+- consolidation des documents et du registre d'assets.
 
-### Phase 1 — Vertical slice jouable local/web
-- personnage temporaire puis premier personnage validé ;
-- déplacement troisième personne, caméra et commandes tactiles ;
-- petite zone du continent Astrea ;
-- interactions simples, inventaire minimal ;
-- premier combat et une compétence magique ;
-- tests de performance sur navigateur mobile.
+### Phase 1 — Stabilisation du prototype existant
+- restaurer exhaustivement l'archive v3.7 et ses preuves de test ;
+- corriger les défauts bloquants des contrôles statiques et Chromium ;
+- préserver le personnage, les animations, les contrôles tactiles et les assets ;
+- mesurer les performances sur navigateur mobile et appareil Android réel lorsque disponible ;
+- valider les fondations AUC/AUP/AUBE/AUCO/AUE déjà présentes et préparer leur intégration au serveur autoritaire.
 
-### Phase 2 — Fondations serveur
+Le mode local de cette phase est un banc de test interne uniquement, pas un mode de jeu livrable.
+
+### Phase 2 — Vertical slice multijoueur autoritaire
 - session, personnage persistant et reconnexion ;
 - serveur autoritaire pour mouvement critique, combat, inventaire et progression ;
 - deux clients qui se voient et interagissent ;
