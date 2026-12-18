@@ -172,3 +172,42 @@ test('performance : FPS mesuré dans cet environnement', async ({ page }, testIn
 });
 
 function testInfo_name(page) { return page.viewportSize() ? `${page.viewportSize().width}x${page.viewportSize().height}` : 'inconnu'; }
+
+test('vue multijoueur : charge un avatar distant injecté puis le retire à la déconnexion', async ({ page }) => {
+  await waitForGame(page);
+  const result = await page.evaluate(async () => {
+    const scene = ASTREA.debug.scene;
+    const local = { id: 'local-test', x: 0, z: 0, moving: false };
+    const other = { id: 'remote-test', x: 2, z: 3, moving: true };
+    let state = { players: [local, other] };
+    const client = {
+      connect: async () => state,
+      sync: async () => state,
+      getState: () => state,
+      leave: async () => {}
+    };
+    const view = new ASTREA.MultiplayerView(scene, {
+      loaderFactory: () => ({
+        load: (url, done) => done(url === 'avatar-test.glb'
+          ? { scene: new THREE.Group(), animations: [] }
+          : { animations: [] })
+      })
+    });
+    await view.connect({
+      client,
+      localPlayerId: local.id,
+      resolveAppearance: player => player.id === other.id ? { modelUrl: 'avatar-test.glb' } : null
+    });
+    view.update(1 / 60);
+    const loaded = view.remotePlayerCount;
+    const rendered = scene.getObjectByName('remote-player:' + other.id) !== undefined;
+    state = { players: [local] };
+    await view.sync();
+    const removed = view.remotePlayerCount === 0 && !scene.getObjectByName('remote-player:' + other.id);
+    await view.disconnect({ leave: false });
+    return { loaded, rendered, removed };
+  });
+  expect(result.loaded).toBe(1);
+  expect(result.rendered).toBe(true);
+  expect(result.removed).toBe(true);
+});
