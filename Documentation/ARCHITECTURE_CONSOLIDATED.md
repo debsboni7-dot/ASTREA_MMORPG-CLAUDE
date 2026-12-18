@@ -9,7 +9,7 @@ Base de travail : dépôt ASTREA_MMORPG-CLAUDE, branche integration/prototype-v3
 - Jeu : MMORPG médiéval-fantastique en monde ouvert, troisième personne, multijoueur uniquement et persistant.
 - Workflow : pilotage depuis smartphone et navigateur ; Claude orchestre le code et les vérifications ; GitHub versionne le projet.
 - Runtime client actuel : Three.js r128. Le prototype v3.7 est la base existante, il ne faut pas repartir de zéro.
-- Physique : AUP, indépendante du rendu Three.js. Rapier.js est le moteur physique retenu pour les corps rigides et collisions, mais son intégration et ses performances restent à valider.
+- Physique : AUP, indépendante du rendu Three.js. Rapier 3D `@dimforge/rapier3d-compat` 0.21.0 est retenu et son adaptateur initial est déjà intégré sous `Runtime/`. Les contrôleurs de personnage, matériaux, phénomènes ASTREA et performances Android restent à développer et mesurer.
 - Blender : usage dans l'environnement où il est déjà installé ou dans un environnement cloud contrôlé. Aucun achat de Blender Pro et aucune installation desktop imposée au créateur.
 - Serveur : serveur autoritaire séparé du client, initialement sous forme de monolithe modulaire. Langage, framework, hébergement et base de données restent à choisir après prototype.
 - Assets : formats GLB/glTF prioritaires, Git LFS pour les binaires lourds, registre unique dans Assets_Source/Asset_Registry.csv.
@@ -76,7 +76,7 @@ Modules cibles :
 - EnergySystem.js
 - CustomPhysics.js
 
-Dossier cible : Runtime/src/core/physics/. Rapier.js 0.21.0 fournit déjà les corps rigides et collisions via l'adaptateur AUP initial ; les phénomènes spécifiques ASTREA restent dans les systèmes AUP. Three.js ne doit servir qu'à afficher/interpoler les résultats.
+Dossier : `Runtime/src/core/physics/aup-world.js`. L'adaptateur initial utilise Rapier 3D 0.21.0 pour les corps rigides fixes/dynamiques, les collisions de base, la simulation à pas fixe, les instantanés d'état et la libération sûre. Les contrôleurs de personnage, propriétés de matériaux, fluides, chaleur et phénomènes spécifiques ASTREA restent à développer. Three.js ne doit servir qu'à afficher/interpoler les résultats.
 
 Niveaux de fidélité : détaillé près du joueur, simplifié dans la région active, agrégé dans les régions éloignées. Aucun calcul coûteux n'est exécuté en permanence pour chaque objet du monde.
 
