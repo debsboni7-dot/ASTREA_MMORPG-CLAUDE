@@ -84,3 +84,25 @@ test("world shard guard expires locally before allowing stale world writes", asy
   assert.equal(guard.lost, true);
   assert.equal(lost, 1);
 });
+
+
+test("world shard guard uses elapsed local time, not database wall-clock timestamps", async () => {
+  let now = 10;
+  const registry = {
+    async acquire(input) {
+      now += 1_100;
+      return {
+        shardId: input.shardId, worldId: input.worldId, instanceId: input.instanceId,
+        fencingToken: "1", leaseExpiresAtMs: 9_999_999
+      };
+    },
+    async renew() { return null; },
+    async release() { return true; }
+  };
+  const guard = new WorldShardLeaseGuard({
+    registry, shardId: "astrea-01", worldId: "astrea", instanceId: "server-a",
+    leaseMs: 1_000, renewEveryMs: 300, now: () => now
+  });
+  await assert.rejects(guard.acquire(), /expired before acquisition completed/);
+  assert.equal(guard.active, false);
+});
