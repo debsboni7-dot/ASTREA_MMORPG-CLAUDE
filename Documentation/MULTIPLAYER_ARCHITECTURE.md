@@ -96,3 +96,17 @@ Le prototype v3.7 charge maintenant `src/gameplay/multiplayer-view.js` et l'exé
 - `disconnect()` quitte le monde et retire les avatars distants ; `dispose()` détruit définitivement la vue.
 
 Cette intégration est un adaptateur de rendu, pas encore une connexion active au lancement : aucun fournisseur d'authentification n'est configuré, aucune session n'est créée côté navigateur et aucun endpoint public de serveur n'est défini. Le mouvement local n'est pas encore réconcilié sur la position serveur. Le transport HTTP actuel reste un transport de développement par polling, pas un transport temps réel de production. Les fichiers GLB doivent être disponibles en tant que véritables assets servis par l'hébergement ; les pointeurs Git LFS ne sont pas des modèles utilisables par le navigateur.
+
+## Réplication du personnage, de la race et de l'équipement
+
+Le runtime expose maintenant un contrat de profil de personnage dans `Runtime/src/server/character-profile.js`. À l'arrivée d'un joueur, `AuthoritativeWorldRoom` appelle le résolveur serveur `resolveCharacterProfile(context)`, normalise puis valide le profil avant de le publier dans le snapshot `player.joined`. Le profil contient :
+
+- identifiant du personnage, nom, race, sexe et niveau ;
+- clé d'apparence de base ;
+- clés d'équipement pour tête, torse, jambes, pieds, arme et main secondaire.
+
+Les clés d'assets sont des identifiants, pas des URLs. Les URL GLB ne viennent jamais du navigateur ni du payload de mouvement. Le client conserve le profil lors des deltas de déplacement, et la vue 3D recharge son avatar si le profil répliqué change.
+
+Le runtime composé accepte `resolveCharacterProfile` comme dépendance serveur. Ce résolveur doit lire le personnage sélectionné dans une source fiable (future base de données / service de personnages) et vérifier que le joueur authentifié en est propriétaire. Il ne faut pas y transmettre directement un profil fourni par le client. Aucun stockage de personnages ni sélection de personnage persistante n'est encore connecté.
+
+Côté rendu, `resolveAppearance(player)` traduit `player.character.appearanceKey` et ses clés d'équipement en ressources GLB connues du client. Le modèle complet doit être assemblé à partir d'assets réellement présents et compatibles avec le squelette du personnage. Tant que le catalogue d'assets riggés et les modèles d'équipement ne sont pas livrés, le moteur ne prétend pas afficher une armure qui n'existe pas.
