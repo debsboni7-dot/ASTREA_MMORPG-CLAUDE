@@ -15,6 +15,7 @@ on:
       - feature/database-clock-shard-leases
       - feature/permanent-origin-server-routing
       - feature/server-directory-capacity
+      - feature/client-server-auto-routing
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
