@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/prototype-v3.7
+      - feature/persistent-character-profiles
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
