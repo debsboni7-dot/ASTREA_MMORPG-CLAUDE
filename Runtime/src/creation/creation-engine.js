@@ -8,6 +8,8 @@ function positiveInteger(value, name) {
 export class CreationEngine {
   #auc;
   #recipes = new Map();
+  #validPlans = new WeakSet();
+  #usedPlans = new WeakSet();
 
   constructor({ auc } = {}) {
     if (!auc || typeof auc.createObject !== "function") throw new TypeError("AUC instance is required");
@@ -55,16 +57,20 @@ export class CreationEngine {
       return { itemId, amount };
     });
 
-    return deepFreeze({
+    const plan = deepFreeze({
       recipeId: recipe.id,
       recipeVersion: recipe.version,
       consumed,
       output: cloneJson(recipe.output, "recipe.output")
     });
+    this.#validPlans.add(plan);
+    return plan;
   }
 
   materialize(plan, objectId) {
     if (!isPlainObject(plan)) throw new TypeError("Craft plan must be a plain object");
+    if (!this.#validPlans.has(plan)) throw new Error("Craft plan was not issued by this engine");
+    if (this.#usedPlans.has(plan)) throw new Error("Craft plan has already been materialized");
     const recipe = this.#recipes.get(plan.recipeId);
     if (!recipe || recipe.version !== plan.recipeVersion) throw new Error("Craft plan is stale or unknown");
     if (!Array.isArray(plan.consumed)) throw new TypeError("Craft plan ingredients are invalid");
@@ -74,11 +80,13 @@ export class CreationEngine {
       items: Object.fromEntries(canonicalConsumed.map(item => [item.itemId, item.amount]))
     });
     if (JSON.stringify(expected.output) !== JSON.stringify(plan.output)) throw new Error("Craft plan output does not match the registered recipe");
-    return this.#auc.createObject({
+    const object = this.#auc.createObject({
       id: objectId,
       type: recipe.output.type,
       components: recipe.output.components
     });
+    this.#usedPlans.add(plan);
+    return object;
   }
 
   listRecipes() {
