@@ -64,3 +64,23 @@ Le workflow GitHub Pages publie aussi le fichier partagé `Runtime/src/multiplay
 ### Authentification réelle
 
 Le backend hôte doit vérifier le jeton du fournisseur d'identité, puis appeler `runtime.createIdentitySessionIssuer({ verifyIdentityToken }).issue(identityToken)` côté serveur. Il transmet ensuite au client uniquement la session ASTREA courte et le `playerId` canonique. Ne jamais décoder un JWT sans vérifier sa signature, ne jamais accepter un `playerId` choisi par le navigateur et ne jamais exposer l'émetteur comme endpoint public non protégé. Aucun fournisseur précis n'est encore branché.
+
+
+## Transport WebSocket temps réel
+
+Le prototype conserve HTTP comme transport par défaut pour les tests locaux et la compatibilité. Un hôte authentifié peut activer le transport temps réel en injectant avant le chargement du jeu une configuration avec `transport: "websocket"`, `baseUrl` en HTTPS et `realtimeUrl` en WSS. En développement local uniquement, HTTP et WS sur localhost restent autorisés. Le client WebSocket réutilise le même jeton ASTREA de courte durée et ne transmet que des intentions de déplacement; les positions restent exclusivement calculées par le serveur.
+
+Exemple de configuration côté hôte :
+
+```js
+window.ASTREA_MULTIPLAYER_CONFIG = {
+  enabled: true,
+  transport: "websocket",
+  baseUrl: "https://game.astrea.example",
+  realtimeUrl: "wss://game.astrea.example/world/realtime",
+  sessionToken: shortLivedAstreaSession,
+  localPlayerId: authenticatedAstreaPlayerId
+};
+```
+
+Le serveur doit attacher `runtime.attachWebSocketTransport(...)` au chemin `/world/realtime` et autoriser exactement l'origine du jeu. Le mode HTTP reste utilisé si `transport` est absent.
