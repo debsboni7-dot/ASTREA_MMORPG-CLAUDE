@@ -9,7 +9,9 @@ Ce dépôt est conçu pour être piloté depuis un smartphone avec des outils ac
 - GitHub : dépôt, historique, versions et collaboration.
 - Higgsfield : références visuelles et concepts artistiques.
 - Meshy : génération d'assets 3D lorsque le service est accessible.
-- Outils de développement : privilégier les environnements web/cloud et les workflows utilisables depuis mobile. Le moteur/runtime sera choisi selon la compatibilité mobile et cloud, puis validé avant implémentation.
+- Runtime de référence actuel : Three.js r128, utilisé par le prototype v3.7. Toute évolution doit rester compatible avec le navigateur mobile ou justifier une migration par des tests comparatifs.
+- Physique : concevoir une interface indépendante du moteur ; Rapier.js est le candidat de travail, pas encore intégré ni validé dans le prototype v3.7.
+- Serveur, base de données et hébergement multijoueur : choix techniques encore ouverts ; ne pas inventer de dépendance avant prototype et mesure.
 
 ## Règles non négociables
 - ASTREA doit devenir un jeu réellement jouable, pas une simple démo visuelle.
@@ -39,4 +41,4 @@ Ce dépôt est conçu pour être piloté depuis un smartphone avec des outils ac
 - `ThirdParty/` : dépendances tierces autorisées.
 
 ## État actuel
-L'architecture documentaire et les dossiers de travail sont en préparation. Aucun monde, personnage, système de combat ou asset final n'est encore implémenté. Le choix du moteur est volontairement reporté jusqu'à confirmation d'un workflow réellement utilisable depuis téléphone.
+Le dépôt contient une architecture documentaire, le prototype web Three.js r128 v3.7 et un premier lot d'assets. Le prototype est une base technique locale de validation, pas encore un MMORPG : combat, serveur autoritaire, comptes et persistance ne sont pas implémentés. La version livrable reste multijoueur uniquement.
