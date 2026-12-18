@@ -48,3 +48,19 @@ The authoritative room also expires movement intent after 0.75 seconds without a
 The runtime now exposes `runtime.createIdentitySessionIssuer({ verifyIdentityToken, ttlMs })`. The trusted host application calls the returned `issue(identityToken)` method after receiving a token from its identity provider. The supplied verifier must cryptographically validate the token signature and validate issuer, audience, expiry, and any provider-specific nonce/token-use requirements, then return only a canonical `{ playerId }` for the ASTREA account.
 
 The issuer creates a short-lived ASTREA bearer session only after verification succeeds. It does not decode JWTs itself, accept a player ID from the browser, expose a public login route, or choose an identity vendor. Keep this call server-to-server and return the resulting short-lived session to the authenticated game client over HTTPS. The current session registry is in-memory, so production deployment still needs a shared durable session store/revocation strategy when running multiple server instances.
+
+
+## Durable character profiles
+
+The composed runtime can now opt into the existing versioned, atomic JSON character store by passing `characterProfileFilePath` to `createAstreaMultiplayerRuntime`. The runtime initializes it before opening the HTTP listener and flushes pending writes during shutdown. The store preserves account ownership, all owned character profiles, and the selected character across restarts. The default remains in-memory when no path is supplied, so tests and ephemeral prototypes do not create files unexpectedly.
+
+Example:
+
+```js
+const runtime = createAstreaMultiplayerRuntime({
+  characterProfileFilePath: "/var/lib/astrea/characters.json"
+});
+await runtime.start({ host: "127.0.0.1", port: 8124 });
+```
+
+This adapter uses atomic, versioned local JSON snapshots and is intended for development or a single server process. It is not a multi-instance database: production clusters still need a transactional shared database and coordinated ownership/selection writes. Keep the file outside the public web root and restrict filesystem permissions.
