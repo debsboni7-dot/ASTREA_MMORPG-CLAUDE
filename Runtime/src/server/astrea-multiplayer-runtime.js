@@ -3,6 +3,7 @@ import { CharacterProfileStore } from "./character-profile-store.js";
 import { PersistentCharacterProfileStore } from "./persistent-character-profile-store.js";
 import { PostgresCharacterProfileRepository } from "./persistence/postgres-character-profile-repository.js";
 import { createAstreaHttpServer } from "./http-multiplayer-server.js";
+import { attachAstreaWebSocketTransport } from "./websocket-world-transport.js";
 import { SessionRegistry } from "./session-registry.js";
 import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
 import { createWorldSimulationLoop } from "./world-simulation-loop.js";
@@ -54,6 +55,15 @@ export function createAstreaMultiplayerRuntime({
     server,
     sessions,
     characterProfiles: profileStore,
+    attachWebSocketTransport(options = {}) {
+      return attachAstreaWebSocketTransport({
+        ...options,
+        sessions,
+        room: worldRoom,
+        characterProfiles: profileStore,
+        allowedOrigins: options.allowedOrigins ?? allowedOrigins
+      });
+    },
     createIdentitySessionIssuer({ verifyIdentityToken, ttlMs } = {}) {
       return createVerifiedIdentitySessionIssuer({ sessions, verifyIdentityToken, ttlMs });
     },

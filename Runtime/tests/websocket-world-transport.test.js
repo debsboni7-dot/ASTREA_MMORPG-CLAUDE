@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { createAstreaMultiplayerRuntime } from "../src/server/astrea-multiplayer-runtime.js";
+import { attachAstreaWebSocketTransport } from "../src/server/websocket-world-transport.js";
+
+class FakeSocket extends EventEmitter {
+  readyState = 1;
+  sent = [];
+  closeCode = null;
+  send(value) { this.sent.push(JSON.parse(value)); }
+  close(code, reason) {
+    this.closeCode = { code, reason };
+    this.readyState = 3;
+    this.emit("close");
+  }
+  message(value) {
+    this.emit("message", Buffer.from(JSON.stringify(value)), false);
+  }
+}
+
+async function flushMessages() {
+  await new Promise(resolve => setImmediate(resolve));
+}
+
+function createHarness() {
+  const runtime = createAstreaMultiplayerRuntime();
+  runtime.characterProfiles.registerCharacter("player-1", {
+    characterId: "char-1", name: "Kael", race: "human", sex: "male",
+    level: 20, appearanceKey: "human-male-01", equipment: {}
+  });
+  runtime.characterProfiles.selectCharacter("player-1", "char-1");
+  const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "player-1", ttlMs: 60_000 });
+  const webSocketServer = new EventEmitter();
+  let pump;
+  const cancelled = [];
+  const transport = attachAstreaWebSocketTransport({
+    webSocketServer,
+    sessions: runtime.sessions,
+    room: runtime.room,
+    characterProfiles: runtime.characterProfiles,
+    allowedOrigins: ["https://game.astrea.example"],
+    schedule(callback, interval) {
+      assert.equal(interval, 50);
+      pump = callback;
+      return { unref() {} };
+    },
+    cancel(handle) { cancelled.push(handle); },
+    onError(error) { throw error; }
+  });
+  const socket = new FakeSocket();
+  webSocketServer.emit("connection", socket, { headers: { origin: "https://game.astrea.example" } });
+  return { runtime, session, webSocketServer, transport, socket, pump: () => pump(), cancelled };
+}
+
+test("WebSocket transport authenticates with server sessions and sends the selected character snapshot", async () => {
+  const h = createHarness();
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  assert.deepEqual(h.socket.sent.at(-1), { type: "authenticated", playerId: "player-1" });
+
+  h.socket.message({ type: "join" });
+  await flushMessages();
+  const message = h.socket.sent.at(-1);
+  assert.equal(message.type, "world.snapshot");
+  assert.equal(message.snapshot.state.players[0].character.characterId, "char-1");
+  assert.equal(h.transport.joinedPlayerCount, 1);
+  h.transport.close();
+});
+
+test("WebSocket transport streams authoritative movement deltas after simulation ticks", async () => {
+  const h = createHarness();
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  h.socket.message({ type: "join" });
+  await flushMessages();
+
+  h.socket.message({ type: "move", direction: { x: 1, z: 0 }, sprint: false });
+  await flushMessages();
+  assert.equal(h.socket.sent.at(-1).type, "command.accepted");
+  h.runtime.room.advanceTick({ deltaSeconds: 1 / 20, serverTick: h.runtime.room.serverTick + 1 });
+  h.pump();
+
+  const replicated = h.socket.sent.at(-1);
+  assert.equal(replicated.type, "world.deltas");
+  const events = replicated.deltas.flatMap(delta => delta.events);
+  assert.ok(events.some(event => event.type === "player.movement-intent"));
+  assert.ok(events.some(event => event.type === "player.moved"));
+  h.transport.close();
+});
+
+test("WebSocket transport rejects invalid origins and unauthenticated world commands", async () => {
+  const h = createHarness();
+  const unauthorized = new FakeSocket();
+  h.webSocketServer.emit("connection", unauthorized, { headers: { origin: "https://attacker.example" } });
+  assert.equal(unauthorized.closeCode.code, 1008);
+
+  h.socket.message({ type: "join" });
+  await flushMessages();
+  assert.equal(h.socket.closeCode.code, 1008);
+  assert.equal(h.transport.joinedPlayerCount, 0);
+  h.transport.close();
+});
+
+test("WebSocket transport revalidates expired sessions and removes players on disconnect", async () => {
+  const h = createHarness();
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  h.socket.message({ type: "join" });
+  await flushMessages();
+  assert.equal(h.runtime.room.playerCount, 1);
+
+  h.runtime.sessions.revoke(h.session.sessionId);
+  h.socket.message({ type: "ping" });
+  await flushMessages();
+  assert.equal(h.socket.closeCode.code, 1008);
+  assert.equal(h.runtime.room.playerCount, 0);
+  assert.equal(h.transport.close(), true);
+  assert.equal(h.transport.close(), false);
+  assert.equal(h.cancelled.length, 1);
+});
