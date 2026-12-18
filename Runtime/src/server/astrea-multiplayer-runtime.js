@@ -36,6 +36,7 @@ export function createAstreaMultiplayerRuntime({
       if (!Number.isInteger(port) || port < 0 || port > 65535 || typeof host !== "string" || !host) {
         throw new TypeError("A valid host and TCP port are required");
       }
+      if (typeof characterProfiles.initialize === "function") await characterProfiles.initialize();
       await new Promise((resolve, reject) => {
         const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
         const onListening = () => { server.off("error", onErrorOnce); resolve(); };
@@ -49,12 +50,16 @@ export function createAstreaMultiplayerRuntime({
     },
     async stop() {
       simulation.stop();
-      if (!listening) return;
-      await new Promise((resolve, reject) => {
-        server.close(error => error ? reject(error) : resolve());
-        server.closeAllConnections?.();
-      });
-      listening = false;
+      if (listening) {
+        await new Promise((resolve, reject) => {
+          server.close(error => error ? reject(error) : resolve());
+          server.closeAllConnections?.();
+        });
+        listening = false;
+      }
+      if (typeof characterProfiles.flush === "function" && characterProfiles.initialized) {
+        await characterProfiles.flush();
+      }
     },
     get listening() { return listening; }
   });
