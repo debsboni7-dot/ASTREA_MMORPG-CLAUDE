@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - integration/prototype-v3.7
+      - feature/two-client-world-integration
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
