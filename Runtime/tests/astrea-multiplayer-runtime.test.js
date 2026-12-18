@@ -6,7 +6,10 @@ test("composed multiplayer runtime starts HTTP transport and fixed server simula
   const runtime = createAstreaMultiplayerRuntime({
     tickRateHz: 20,
     sessions: undefined,
-    onError(error) { throw error; },\n    resolveCharacterProfile(context) {\n      return { characterId: "char-01", name: "Kael", race: "human", sex: "male", level: 85, appearanceKey: "human-male-01", equipment: { weapon: "longsword" } };\n    }
+    onError(error) { throw error; },
+    resolveCharacterProfile(context) {
+      return { characterId: "char-01", name: "Kael", race: "human", sex: "male", level: 85, appearanceKey: "human-male-01", equipment: { weapon: "longsword" } };
+    }
   });
   try {
     const address = await runtime.start({ port: 0, host: "127.0.0.1" });
@@ -23,7 +26,9 @@ test("composed multiplayer runtime starts HTTP transport and fixed server simula
     });
     assert.equal(join.status, 200);
     const snapshot = await join.json();
-    assert.equal(snapshot.state.players[0].id, "boni");\n    assert.equal(snapshot.state.players[0].character.characterId, "char-01");\n    assert.equal(snapshot.state.players[0].character.equipment.weapon, "longsword");
+    assert.equal(snapshot.state.players[0].id, "boni");
+    assert.equal(snapshot.state.players[0].character.characterId, "char-01");
+    assert.equal(snapshot.state.players[0].character.equipment.weapon, "longsword");
     assert.equal(runtime.room.playerCount, 1);
   } finally {
     await runtime.stop();
