@@ -34,3 +34,10 @@ npm test
 ## Next modules
 
 Extend AUP with character controllers, material properties and ASTREA-specific systems; integrate AUBE actions and AUCO inventory deltas into server transactions; connect AUE progression to authoritative character persistence. All five engines and the protocol are initial foundations, not a complete MMORPG or live server. Next: connect the client adapter to the Three.js prototype scene and render remote player entities using the actual selected character model; then integrate a real authentication provider and production realtime hosting. Local HTTP transport is development-only.
+
+
+## Browser prototype integration safeguards
+
+The HTTP server accepts browser cross-origin requests only when the host passes an exact `allowedOrigins` list to `createAstreaMultiplayerRuntime` or `createAstreaHttpServer`. Wildcard origins are rejected. Preflight requests are limited to GET/POST and the Authorization/Content-Type headers. Configure the deployed prototype's origin explicitly; an empty list disables cross-origin browser access.
+
+The authoritative room also expires movement intent after 0.75 seconds without a refresh by default. The browser bridge refreshes active movement every 0.25 seconds. This fail-safe prevents a dropped client from leaving its character running indefinitely. The timeout can be configured with `movementInputTimeoutSeconds` when constructing `AuthoritativeWorldRoom`.
