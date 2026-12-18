@@ -49,7 +49,7 @@ function getSession(request, sessions) {
  * Dependency-free HTTP transport for local multiplayer integration.
  * Sessions must be created by a trusted external authentication flow.
  */
-export function createAstreaHttpServer({ sessions, room } = {}) {
+export function createAstreaHttpServer({ sessions, room, characterProfiles } = {}) {
   if (!sessions || typeof sessions.getAuthenticatedContext !== "function") {
     throw new TypeError("A session registry is required");
   }
@@ -89,6 +89,22 @@ export function createAstreaHttpServer({ sessions, room } = {}) {
           sprint: body.sprint ?? false,
           serverTick: room.serverTick + 1
         });
+        return json(response, 200, delta);
+      }
+      if (request.method === "POST" && url.pathname === "/world/character/select") {
+        if (!characterProfiles || typeof characterProfiles.selectCharacter !== "function" ||
+            typeof room.hasPlayer !== "function" || typeof room.refreshCharacterProfile !== "function") {
+          return json(response, 501, { error: "character_selection_unavailable" });
+        }
+        const body = await readJson(request);
+        if (Object.keys(body).length !== 1 || typeof body.characterId !== "string") {
+          return json(response, 400, { error: "body_must_contain_only_characterId" });
+        }
+        if (!room.hasPlayer(authenticated.context)) {
+          return json(response, 409, { error: "player_not_in_world" });
+        }
+        characterProfiles.selectCharacter(authenticated.context.playerId, body.characterId);
+        const delta = room.refreshCharacterProfile(authenticated.context);
         return json(response, 200, delta);
       }
       if (request.method === "POST" && url.pathname === "/world/leave") {
