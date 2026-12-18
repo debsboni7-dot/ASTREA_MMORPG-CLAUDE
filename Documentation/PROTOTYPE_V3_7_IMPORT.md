@@ -65,6 +65,8 @@ Les résultats de test présents dans l'archive sont des rapports historiques fo
 ## Statut
 
 - [x] Archive reçue et inventaire ZIP inspecté.
+- [x] Contrôle statique local de l'archive : 43/43 vérifications réussies.
+- [x] Vérification syntaxique Node.js des fichiers JS/MJS et compilation syntaxique Python réussies.
 - [x] Branche d'intégration isolée créée.
 - [x] Aucun fichier existant de `main` modifié.
 - [ ] Sources du prototype transférées.
