@@ -20,3 +20,21 @@ ASTREA est multijoueur uniquement. Aucun mode solo autonome ne sera livré. Un l
 
 ## Échelle
 Les objectifs de très grande population sont des objectifs long terme. Ils nécessitent partitionnement du monde, simulation agrégée des zones éloignées, tests de charge, stratégie de bases de données et exploitation dédiée. Ne pas promettre une capacité de joueurs avant mesure.
+
+## Protocole de commandes initial
+
+Le runtime contient un premier contrat versionné dans `Runtime/src/multiplayer/command-protocol.js` :
+
+- Version actuelle : `1`.
+- Enveloppe : `protocolVersion`, `requestId`, `sequence`, `type`, `payload`.
+- Aucun `playerId` fourni par le client : l'identité est dérivée de la session authentifiée côté serveur.
+- Commandes initialement admises : `player.move`, `player.interact`, `combat.attack`, `inventory.use`, `character.equip`, `character.unequip`.
+- Taille maximale : 4 Ko par commande.
+- Champs inconnus, types non pris en charge, payloads non JSON et valeurs hors limites sont rejetés.
+- `SessionSequenceGate` rejette les numéros de séquence dupliqués ou hors ordre pour chaque session.
+
+Ce contrat valide la forme des intentions, pas leur légitimité dans le monde. Le serveur doit encore vérifier portée, état du joueur, permissions, cooldowns, ressources, propriété, dégâts et transactions. Le transport réseau et le framework serveur restent à sélectionner ; le protocole est indépendant du transport.
+
+## Tests du contrat
+
+Les tests couvrent validation des mouvements/interactions/attaques/inventaire, version, taille, données exécutables et rejeu de séquence. Le protocole n'est pas encore branché à un socket ou à un serveur de production.
