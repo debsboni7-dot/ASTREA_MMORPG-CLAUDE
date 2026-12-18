@@ -12,7 +12,9 @@ const MAX_SESSION_TTL_MS = 60 * 60 * 1000;
 export function createVerifiedIdentitySessionIssuer({
   sessions,
   verifyIdentityToken,
-  ttlMs = 15 * 60 * 1000
+  ttlMs = 15 * 60 * 1000,
+  playerServerRoutes,
+  candidateServerId
 } = {}) {
   if (!sessions || typeof sessions.createFromVerifiedIdentity !== "function") {
     throw new TypeError("A trusted ASTREA session registry is required");
@@ -22,6 +24,10 @@ export function createVerifiedIdentitySessionIssuer({
   }
   if (!Number.isSafeInteger(ttlMs) || ttlMs < 1 || ttlMs > MAX_SESSION_TTL_MS) {
     throw new RangeError("Session TTL must be between 1 ms and 1 hour");
+  }
+
+  if (playerServerRoutes && (typeof playerServerRoutes.resolveLogin !== "function" || typeof candidateServerId !== "string")) {
+    throw new TypeError("Player routing requires a route store and stable candidateServerId");
   }
 
   return Object.freeze({
@@ -36,6 +42,9 @@ export function createVerifiedIdentitySessionIssuer({
           typeof identity.playerId !== "string" || !playerIdPattern.test(identity.playerId)) {
         throw new Error("Identity provider did not return a verified canonical playerId");
       }
+      const playerRoute = playerServerRoutes
+        ? await playerServerRoutes.resolveLogin({ playerId: identity.playerId, candidateServerId })
+        : null;
       const session = await sessions.createFromVerifiedIdentity({
         playerId: identity.playerId,
         ttlMs
@@ -43,7 +52,8 @@ export function createVerifiedIdentitySessionIssuer({
       return Object.freeze({
         sessionToken: session.sessionId,
         playerId: session.playerId,
-        expiresAtMs: session.expiresAtMs
+        expiresAtMs: session.expiresAtMs,
+        playerRoute
       });
     }
   });
