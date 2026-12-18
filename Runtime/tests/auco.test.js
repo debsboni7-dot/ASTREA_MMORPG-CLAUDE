@@ -50,7 +50,7 @@ test("AUCO rejects insufficient materials and invalid quantities", () => {
   assert.throws(() => creation.plan("iron-sword", { items: { "iron-ingot": -1, "wood-plank": 1 } }), /non-negative integer/);
 });
 
-test("AUCO rejects duplicate ingredients, executable data and stale plans", () => {
+test("AUCO rejects duplicate ingredients, executable data and forged plans", () => {
   const { creation } = createEngines();
   assert.throws(() => creation.registerRecipe({
     id: "bad", version: 1,
@@ -65,7 +65,7 @@ test("AUCO rejects duplicate ingredients, executable data and stale plans", () =
   }), /JSON-compatible data/);
 
   const plan = creation.plan("iron-sword", { items: { "iron-ingot": 3, "wood-plank": 1 } });
-  assert.throws(() => creation.materialize({ ...plan, recipeVersion: 99 }, "stale"), /stale or unknown/);
+  assert.throws(() => creation.materialize({ ...plan, recipeVersion: 99 }, "stale"), /not issued by this engine/);
 });
 
 test("AUCO rejects forged ingredient deltas before materialization", () => {
