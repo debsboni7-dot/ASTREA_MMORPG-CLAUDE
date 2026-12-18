@@ -6,9 +6,11 @@ export class GameObject {
     if (typeof id !== "string" || id.trim() === "") throw new TypeError("GameObject id is required");
     if (typeof type !== "string" || type.trim() === "") throw new TypeError("GameObject type is required");
     if (typeof createComponent !== "function") throw new TypeError("Validated component factory is required");
-    this.id = id;
-    this.type = type;
-    this.schemaVersion = 1;
+    Object.defineProperties(this, {
+      id: { value: id, enumerable: true },
+      type: { value: type, enumerable: true },
+      schemaVersion: { value: 1, enumerable: true }
+    });
     this.#createComponent = createComponent;
   }
 
