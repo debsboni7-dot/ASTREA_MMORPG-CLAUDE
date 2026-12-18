@@ -77,6 +77,8 @@ export function createAstreaServerRouter({
     return Object.freeze({ ...server, endpoint: normalizeEndpoint(server.endpoint) });
   }
 
+  function routeFromResponse(payload) { return payload && payload.route ? payload.route : payload; }
+
   async function connect(server, route, accessToken) {
     const connection = await connectToServer({
       endpoint: server.endpoint,
@@ -93,7 +95,7 @@ export function createAstreaServerRouter({
 
     async resolveOrigin() {
       const accessToken = await token();
-      const { route } = await request(currentEndpoint, ROUTE_PATH, { accessToken });
+      const route = routeFromResponse(await request(currentEndpoint, ROUTE_PATH, { accessToken }));
       if (!route?.originServerId) throw new Error("The player has no permanent origin server");
       const server = await resolveServer(currentEndpoint, route.originServerId);
       return Object.freeze({ route, server });
@@ -121,9 +123,9 @@ export function createAstreaServerRouter({
 
     async returnToOrigin() {
       const accessToken = await token();
-      const { route } = await request(currentEndpoint, "/player/transfer/return", {
+      const route = routeFromResponse(await request(currentEndpoint, "/player/transfer/return", {
         method: "POST", body: {}, accessToken
-      });
+      }));
       if (!route?.originServerId) throw new Error("The player has no permanent origin server");
       const server = await resolveServer(currentEndpoint, route.originServerId);
       return connect(server, route, accessToken);
