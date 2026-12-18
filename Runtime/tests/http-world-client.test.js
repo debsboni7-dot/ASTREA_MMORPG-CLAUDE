@@ -67,7 +67,7 @@ test("browser client validates lifecycle, authentication errors and delta orderi
   await assert.rejects(client.move({ x: 1, z: 0 }), /not connected/);
   const mock = mockFetch([
     { body: snapshot() },
-    { body: delta(0, 2, [{ type: "player.left", playerId: "boni" }]) }
+    { body: { type: "deltas", deltas: [delta(0, 2, [{ type: "player.left", playerId: "boni" }])] } }
   ]);
   const connected = createHttpWorldClient({ baseUrl: "http://localhost:3000", sessionToken: "session-1", fetchImpl: mock.fetchImpl });
   await connected.connect();
