@@ -5,7 +5,7 @@ import { AuthoritativeWorldRoom } from "../src/server/authoritative-world-room.j
 import { createAstreaHttpServer } from "../src/server/http-multiplayer-server.js";
 import { CharacterProfileStore } from "../src/server/character-profile-store.js";
 
-async function setup({ allowedOrigins = [] } = {}) {
+async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {} } = {}) {
   const sessions = new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
   const first = sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
   const second = sessions.createFromVerifiedIdentity({ playerId: "player-2", ttlMs: 60_000 });
@@ -14,7 +14,7 @@ async function setup({ allowedOrigins = [] } = {}) {
     resolveCharacterProfile: context => characterProfiles.getSelectedCharacter(context.playerId)
   });
   const characterProfiles = new CharacterProfileStore();
-  const server = createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins });
+  const server = createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins, assertWorldWriteAuthority });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const request = (path, session, options = {}) => fetch(base + path, {
@@ -195,4 +195,20 @@ test("HTTP transport awaits asynchronous shared session registries", async t => 
   });
   assert.equal(response.status, 200);
   assert.equal((await response.json()).state.players[0].id, "boni");
+});
+
+
+test("HTTP transport rejects world access when this process loses its shard lease", async t => {
+  const env = await setup({
+    assertWorldWriteAuthority() {
+      const error = new Error("world_shard_lease_lost");
+      error.code = "world_shard_lease_lost";
+      error.statusCode = 503;
+      throw error;
+    }
+  });
+  t.after(() => env.server.close());
+  const response = await env.request("/world/join", env.first, { method: "POST" });
+  assert.equal(response.status, 503);
+  assert.equal(env.room.playerCount, 0);
 });

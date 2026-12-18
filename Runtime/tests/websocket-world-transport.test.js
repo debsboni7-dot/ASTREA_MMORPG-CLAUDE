@@ -215,3 +215,23 @@ test("WebSocket transport awaits asynchronous session lookups for authentication
   assert.equal(h.runtime.room.playerCount, 0);
   h.transport.close();
 });
+
+
+test("WebSocket transport closes clients when the process loses its world shard lease", async () => {
+  const h = createHarness({
+    assertWorldWriteAuthority() {
+      const error = new Error("world_shard_lease_lost");
+      error.code = "world_shard_lease_lost";
+      error.statusCode = 503;
+      throw error;
+    }
+  });
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  h.socket.message({ type: "join" });
+  await flushMessages();
+  assert.equal(h.socket.closeCode.code, 1012);
+  assert.equal(h.runtime.room.playerCount, 0);
+  assert.equal(h.transport.clientCount, 0);
+  h.transport.close();
+});

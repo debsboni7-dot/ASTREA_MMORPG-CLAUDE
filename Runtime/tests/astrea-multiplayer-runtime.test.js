@@ -240,6 +240,7 @@ test("runtime initializes an injected PostgreSQL pool before opening its HTTP li
 });
 
 test("runtime rejects invalid or ambiguous PostgreSQL profile storage configuration", () => {
+  assert.throws(() => createAstreaMultiplayerRuntime({ worldShard: { shardId: "s1", worldId: "astrea", instanceId: "server-a" } }), /worldShard requires postgresPool/);
   assert.throws(() => createAstreaMultiplayerRuntime({ postgresPool: {} }), /PostgreSQL-compatible pool/);
   assert.throws(() => createAstreaMultiplayerRuntime({
     postgresPool: { query() {}, connect() {} },

@@ -50,10 +50,11 @@ async function getSession(request, sessions) {
  * Dependency-free HTTP transport for local multiplayer integration.
  * Sessions must be created by a trusted external authentication flow.
  */
-export function createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins = [] } = {}) {
+export function createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins = [], assertWorldWriteAuthority = () => {} } = {}) {
   if (!sessions || typeof sessions.getAuthenticatedContext !== "function") {
     throw new TypeError("A session registry is required");
   }
+  if (typeof assertWorldWriteAuthority !== "function") throw new TypeError("assertWorldWriteAuthority must be a function");
   if (!room || !["join", "move", "leave", "snapshot", "resume"].every(key => typeof room[key] === "function")) {
     throw new TypeError("An authoritative world room is required");
   }
@@ -100,6 +101,7 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
 
       const authenticated = await getSession(request, sessions);
       if (!authenticated) return send(401, { error: "unauthorized" });
+      if (url.pathname.startsWith("/world/")) assertWorldWriteAuthority();
 
       if (request.method === "POST" && url.pathname === "/world/join") {
         const selectedCharacter = typeof characterProfiles?.getSelectedCharacter === "function"
