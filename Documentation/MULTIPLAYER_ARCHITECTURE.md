@@ -59,3 +59,19 @@ Un premier dispatcher sans dépendance réseau existe dans `Runtime/src/server/c
 Un registre de sessions en mémoire et une passerelle existent désormais dans `Runtime/src/server/session-registry.js` et `Runtime/src/server/authenticated-command-gateway.js`. Le registre crée une session uniquement à partir d'une identité déjà vérifiée par un fournisseur d'authentification externe, applique une expiration, permet la révocation et fournit l'identité au dispatcher sans accepter de `playerId` du client. La passerelle refuse les sessions inconnues/expirées et efface la séquence anti-rejeu à la révocation.
 
 Cette couche ne réalise pas elle-même l'authentification : aucun fournisseur d'identité, stockage persistant des sessions, socket réseau, limitation de débit ou base de données n'est encore connecté. Le dispatcher et la passerelle restent des composants applicatifs testables, pas un serveur réseau de production. Le transport et le fournisseur d'authentification seront choisis après un prototype de latence et de charge.
+
+## Contrat de réplication du monde
+
+Le runtime contient désormais un contrat de réplication indépendant du transport dans `Runtime/src/multiplayer/replication-protocol.js` :
+
+- `world.snapshot` transmet un état initial complet, un identifiant de monde, une révision et un tick serveur.
+- `world.delta` transmet une suite d'événements entre une révision de base et une révision strictement supérieure.
+- `world.resume` permet au client d'indiquer sa dernière révision appliquée après une reconnexion.
+- Version de réplication : `1`.
+- Taille maximale d'un message de réplication : 256 Ko.
+- Les enveloppes, identifiants, révisions, ticks, types de données et tailles sont validés ; les messages acceptés sont clonés et gelés.
+- Les deltas doivent contenir au moins un événement et avancer la révision.
+
+Règle de synchronisation : un client ne doit appliquer un delta que si sa révision locale correspond à `baseRevision`. En cas d'écart, de delta manquant ou de révision inconnue, le serveur doit envoyer un snapshot complet plutôt que laisser le client dériver. La stratégie de rétention des deltas, les accusés de réception, la compression, le chiffrement et le transport restent à implémenter.
+
+Ce contrat ne constitue pas encore une réplication réseau active : aucun socket, serveur de jeu ou client connecté n'est créé par cette couche. Six tests dédiés valident snapshots, deltas, reprise, versions, champs invalides et limites de taille.
