@@ -72,12 +72,16 @@ Les résultats de test présents dans l'archive sont des rapports historiques fo
 - [x] Archive ZIP testée : aucun membre corrompu.
 - [x] SHA-256 de l'archive calculé et enregistré.
 - [x] Contrôles statiques exécutés localement : 43/43 réussis.
-- [ ] Sources et assets importés dans le dépôt GitHub.
+- [x] Sources et assets importés dans le dépôt GitHub sous Prototype/v3.7/. Les binaires utilisent Git LFS.
 - [ ] Tests Chromium réexécutés depuis le dépôt intégré.
 - [ ] Déploiement de démonstration validé.
 
-## Résultat de la tentative de transfert
+## Résultat de l'importation GitHub
 
-Le transfert des fichiers vers GitHub n'a pas pu être réalisé depuis cet environnement : le connecteur GitHub disponible sait créer des fichiers texte et des objets Git, mais ne fournit pas de mécanisme de téléversement direct depuis le système de fichiers local pour les 115 fichiers binaires et sources de cette archive. La connexion Git directe depuis le conteneur n'est pas disponible non plus. La branche contient donc uniquement le présent dossier d'intégration et le manifeste SHA-256, pas le prototype lui-même. Aucun faux import ni fichier binaire factice n'a été ajouté.
+L'importation a été effectuée dans la branche integration/prototype-v3.7 sous Prototype/v3.7/. Le code source, les scripts, les rapports et les assets de l'archive sont présents dans l'arborescence Git. Les modèles GLB et images sont stockés via Git LFS.
 
-Les 43 contrôles statiques ont été exécutés sur l'archive extraite localement avec Node.js 22.16.0. Les tests Playwright/Chromium n'ont pas été relancés dans cet environnement. Les rapports de tests fournis dans l'archive restent des résultats historiques, non une nouvelle validation.
+Contrôle LFS : le fichier femme_walk.glb possède un pointeur Git LFS dont l'objet réel a été téléchargé avec succès depuis media.githubusercontent.com. Taille reçue : 4 973 948 octets ; signature glTF valide ; SHA-256 de l'objet : 0eb22993128969b1f03f8af36325d75f26a8394767349ca26b135b772347db08.
+
+Les 43 contrôles statiques locaux de l'archive ont réussi. Les rapports historiques Chromium présents dans l'archive ne remplacent pas une nouvelle exécution. Le workflow GitHub Actions de vérification a été déclenché, mais son état observé est encore en attente/en cours ; aucun succès Chromium ne doit être annoncé avant son résultat final.
+
+La branche d'intégration contient désormais le prototype. La branche main reste inchangée. La fusion ne doit intervenir qu'après la validation des tests et une revue des différences.
