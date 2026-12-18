@@ -95,3 +95,26 @@ test("browser client preserves replicated character appearance and equipment acr
   assert.equal(state.players[0].character.race, "human");
   assert.equal(state.players[0].character.equipment.weapon, "longsword");
 });
+
+
+test("browser client sends only characterId and applies the authoritative appearance update", async () => {
+  const character = {
+    characterId: "char-elf", name: "Lyssia", race: "elf", sex: "female", level: 92,
+    appearanceKey: "elf-female-01", equipment: { weapon: "elven-staff" }
+  };
+  const mock = mockFetch([
+    { body: snapshot(1, [{ id: "boni", x: 0, z: 0, moving: false, character: {
+      characterId: "char-human", name: "Kael", race: "human", sex: "male", level: 85,
+      appearanceKey: "human-male-01", equipment: {}
+    } }]) },
+    { body: delta(1, 2, [{ type: "player.character-updated", player: {
+      id: "boni", x: 0, z: 0, moving: false, character
+    } }]) }
+  ]);
+  const client = createHttpWorldClient({ baseUrl: "http://localhost:3000", sessionToken: "session-1", fetchImpl: mock.fetchImpl });
+  await client.connect();
+  const state = await client.selectCharacter("char-elf");
+  assert.equal(state.players[0].character.race, "elf");
+  assert.equal(mock.calls[1].url, "http://localhost:3000/world/character/select");
+  assert.deepEqual(JSON.parse(mock.calls[1].options.body), { characterId: "char-elf" });
+});
