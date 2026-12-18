@@ -80,3 +80,10 @@
 }
 /* Le HUD n'a pas de transition continue : pas de couche composée inutile par-dessus la scène 3D */
 #screen-hud, #screen-hud.active { transition: none; filter: none; transform: none; opacity: 1; }
+
+/* Aperçu du personnage sélectionné : modèle GLB réel, superposé à l'emplacement du portrait. */
+#character-preview-canvas {
+  position: absolute; z-index: 2; left: 3.9%; top: 27.7%; width: 17.2%; height: 53.8%;
+  pointer-events: none; background: transparent; transition: left .22s ease;
+}
+#cards { z-index: 3; }
