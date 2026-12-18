@@ -72,9 +72,8 @@ test("rejects invalid state, oversized snapshots and unsupported schema versions
 test("rejects corrupt JSON and malformed envelopes", async () => {
   await withStore(async (store, filePath) => {
     const { writeFile } = await import("node:fs/promises");
-    await writeFile(filePath, "{broken", "utf8").catch(async error => {
-      if (error.code !== "ENOENT") throw error;
-    });
+    await store.save({ valid: true });
+    await writeFile(filePath, "{broken", "utf8");
     await assert.rejects(store.load(), /invalid JSON/);
   });
 });
