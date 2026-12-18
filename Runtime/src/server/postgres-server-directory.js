@@ -9,7 +9,10 @@ function validateEndpoint(value) {
   if (typeof value !== "string" || value.length > 512) throw new TypeError("A valid publicEndpoint is required");
   let url;
   try { url = new URL(value); } catch { throw new TypeError("publicEndpoint must be an absolute HTTP(S) URL"); }
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.hash) {
+  if (!["http:", "https:"].includes(url.protocol)) {
+    throw new TypeError("publicEndpoint must be an absolute HTTP(S) URL");
+  }
+  if (url.username || url.password || url.hash) {
     throw new TypeError("publicEndpoint must be a public HTTP(S) URL without credentials or fragment");
   }
   return url.toString().replace(/\/$/, "");
