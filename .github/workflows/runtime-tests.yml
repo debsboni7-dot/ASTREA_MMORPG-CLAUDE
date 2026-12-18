@@ -11,6 +11,7 @@ on:
       - feature/postgres-shared-sessions
       - feature/postgres-world-shard-leases
       - feature/world-shard-lease-enforcement
+      - feature/database-clock-shard-leases
       - feature/websocket-world-transport
     paths:
       - 'Runtime/**'
