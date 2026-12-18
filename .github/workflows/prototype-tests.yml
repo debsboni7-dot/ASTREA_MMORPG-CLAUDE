@@ -54,6 +54,13 @@ jobs:
         working-directory: Prototype/v3.7/quality-control
         run: npm run verify
 
+      - name: Export original character-selection background for visual cleanup
+        uses: actions/upload-artifact@v4
+        with:
+          name: astrea-selection-background-source
+          path: Prototype/v3.7/prototype/assets/ui/01_selection_personnages.jpg
+          retention-days: 7
+
       - name: Upload reports and screenshots
         if: always()
         uses: actions/upload-artifact@v4
