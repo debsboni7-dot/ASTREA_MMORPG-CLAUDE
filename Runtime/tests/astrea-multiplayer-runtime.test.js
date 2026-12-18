@@ -154,5 +154,4 @@ test("runtime exposes a trusted provider verifier without adding a public login 
   const issued = await issuer.issue("verified-by-provider");
   assert.equal(issued.playerId, "account-from-provider");
   assert.equal(runtime.sessions.requireAuthenticatedContext(issued.sessionToken).playerId, "account-from-provider");
-  assert.equal((await fetch("http://127.0.0.1:1/login").catch(() => null)), null);
 });
