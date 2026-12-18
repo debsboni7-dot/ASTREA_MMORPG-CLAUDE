@@ -1,0 +1,1 @@
+Temporary trigger for the verified v3.7 archive import workflow. The archive is checked against its original SHA-256 before extraction. Import target: Prototype/v3.7/. Main branch remains untouched.
