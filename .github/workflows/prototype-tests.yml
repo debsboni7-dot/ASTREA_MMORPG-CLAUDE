@@ -55,6 +55,7 @@ jobs:
         run: npm run verify
 
       - name: Export original character-selection background for visual cleanup
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: astrea-selection-background-source
