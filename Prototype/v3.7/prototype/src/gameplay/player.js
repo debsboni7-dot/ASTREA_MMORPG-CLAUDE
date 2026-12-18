@@ -18,6 +18,7 @@ ASTREA.Player = function (scene, world) {
   this.anim = null;
   this.modelReady = false;   // vrai quand le modèle et ses animations sont chargés, ou définitivement indisponibles
   this.networkAuthority = false;
+  this.authoritativeMoving = false;
   this.placeholder = this._makePlaceholder();
   this.root.add(this.placeholder);
   scene.add(this.root);
@@ -166,6 +167,7 @@ ASTREA.Player.prototype.applyAuthoritativeState = function (state) {
   if (!state || !Number.isFinite(state.x) || !Number.isFinite(state.z)) return false;
   this.position.x = state.x;
   this.position.z = state.z;
+  this.authoritativeMoving = state.moving === true;
   this.root.rotation.y = this.facing;
   return true;
 };
@@ -174,9 +176,10 @@ ASTREA.Player.prototype.update = function (dt, input) {
   const yaw = this._cam ? this._cam.yaw : 0;
   const mx = input.moveX, mz = input.moveZ;
   const props = (ASTREA.Props && ASTREA.Props.ready) ? ASTREA.Props : null;
-  const moving = !!(mx || mz);
+  const inputMoving = !!(mx || mz);
+  const moving = this.networkAuthority ? this.authoritativeMoving : inputMoving;
   let speed = input.run ? this.speedRun : this.speedWalk;
-  if (moving) {
+  if (inputMoving) {
     // Direction relative à la caméra.
     const wx = mx * Math.cos(yaw) + mz * Math.sin(yaw);
     const wz = -mx * Math.sin(yaw) + mz * Math.cos(yaw);
