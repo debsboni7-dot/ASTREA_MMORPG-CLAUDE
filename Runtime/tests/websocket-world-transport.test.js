@@ -117,7 +117,7 @@ test("WebSocket transport revalidates expired sessions and removes players on di
   assert.equal(h.runtime.room.playerCount, 1);
 
   h.runtime.sessions.revoke(h.session.sessionId);
-  h.pump();
+  await h.pump();
   assert.equal(h.socket.closeCode.code, 1008);
   assert.equal(h.runtime.room.playerCount, 0);
   assert.equal(h.transport.close(), true);
@@ -136,7 +136,7 @@ test("WebSocket resume uses the server's sent-revision watermark to avoid duplic
 
   h.socket.message({ type: "move", direction: { x: 1, z: 0 } });
   await flushMessages();
-  h.pump();
+  await h.pump();
   const pushed = h.socket.sent.at(-1);
   assert.equal(pushed.type, "world.deltas");
 
@@ -180,7 +180,7 @@ test("WebSocket transport disconnects slow consumers instead of buffering unboun
   await flushMessages();
   h.socket.bufferedAmount = 2048;
   h.runtime.room.move({ playerId: "player-1" }, { x: 1, z: 0 });
-  h.pump();
+  await h.pump();
   assert.equal(h.socket.closeCode.code, 1013);
   assert.equal(h.transport.clientCount, 0);
   assert.equal(h.runtime.room.playerCount, 0);
