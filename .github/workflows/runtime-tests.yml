@@ -5,6 +5,7 @@ on:
     branches:
       - integration/prototype-v3.7
       - feature/persistent-character-profiles
+      - feature/postgres-character-repository
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
