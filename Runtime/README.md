@@ -41,3 +41,10 @@ Extend AUP with character controllers, material properties and ASTREA-specific s
 The HTTP server accepts browser cross-origin requests only when the host passes an exact `allowedOrigins` list to `createAstreaMultiplayerRuntime` or `createAstreaHttpServer`. Wildcard origins are rejected. Preflight requests are limited to GET/POST and the Authorization/Content-Type headers. Configure the deployed prototype's origin explicitly; an empty list disables cross-origin browser access.
 
 The authoritative room also expires movement intent after 0.75 seconds without a refresh by default. The browser bridge refreshes active movement every 0.25 seconds. This fail-safe prevents a dropped client from leaving its character running indefinitely. The timeout can be configured with `movementInputTimeoutSeconds` when constructing `AuthoritativeWorldRoom`.
+
+
+## Real identity-provider integration
+
+The runtime now exposes `runtime.createIdentitySessionIssuer({ verifyIdentityToken, ttlMs })`. The trusted host application calls the returned `issue(identityToken)` method after receiving a token from its identity provider. The supplied verifier must cryptographically validate the token signature and validate issuer, audience, expiry, and any provider-specific nonce/token-use requirements, then return only a canonical `{ playerId }` for the ASTREA account.
+
+The issuer creates a short-lived ASTREA bearer session only after verification succeeds. It does not decode JWTs itself, accept a player ID from the browser, expose a public login route, or choose an identity vendor. Keep this call server-to-server and return the resulting short-lived session to the authenticated game client over HTTPS. The current session registry is in-memory, so production deployment still needs a shared durable session store/revocation strategy when running multiple server instances.
