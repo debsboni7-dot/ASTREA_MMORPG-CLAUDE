@@ -7,14 +7,13 @@
 Construire un jeu jouable par petites tranches verticales. À chaque étape, le dépôt doit rester dans un état compréhensible et vérifiable.
 
 Ordre obligatoire :
-1. auditer le dépôt et choisir un runtime adapté au smartphone ;
-2. obtenir une scène 3D web jouable et stable ;
-3. ajouter un personnage contrôlable et les interactions ;
-4. ajouter la première boucle de combat ;
-5. établir le serveur autoritaire et la persistance ;
-6. ajouter la progression et le contenu ;
-7. construire les systèmes universels et le monde vivant ;
-8. étendre les régions et la capacité après mesures.
+1. auditer le dépôt et prendre le prototype Three.js r128 v3.7 comme base actuelle ;
+2. stabiliser le runtime client, les assets et les contrôles mobiles ;
+3. construire le noyau AUC et l'adaptateur physique AUP minimal ;
+4. établir une première boucle gameplay avec interaction, inventaire, combat et magie ;
+5. connecter cette boucle à un serveur autoritaire et à une persistance minimale avant toute version jouable publique ;
+6. développer progressivement AUBE, AUCO, AUE et les systèmes du monde vivant ;
+7. étendre les régions et la capacité uniquement après mesures.
 
 Ne pas commencer les systèmes politiques, économiques, écologiques complexes ou les inventions libres avant d'avoir une boucle de jeu stable, une persistance fiable et des tests réseau.
 
@@ -34,13 +33,9 @@ Critère de sortie : l'équipe sait précisément ce qui existe déjà, ce qui f
 
 ## 3. Étape préalable — Sélection du moteur/runtime
 
-Le moteur est volontairement non décidé dans le dépôt. Ne pas prendre une décision sur la seule popularité d'un moteur.
+Le runtime actuel est Three.js r128, présent dans `Prototype/v3.7/prototype/`. Cette décision permet de continuer le travail sans recommencer le prototype. Ne pas remplacer ce runtime par Unreal ou un autre moteur sans preuve technique et validation explicite.
 
-Comparer au minimum :
-- Three.js ;
-- Babylon.js ;
-- PlayCanvas ;
-- toute autre solution web/cloud pertinente identifiée pendant l'audit.
+Le prototype v3.7 établit déjà Three.js r128 comme base. Une comparaison avec Babylon.js ou PlayCanvas ne sera rouverte que si des limites mesurées du prototype le justifient.
 
 Évaluer chaque candidat sur :
 1. jouabilité dans Chrome Android ;
@@ -54,7 +49,7 @@ Comparer au minimum :
 9. compatibilité avec un Blender exécuté uniquement dans un environnement cloud, si ce pipeline est disponible ;
 10. coût et facilité d'exploitation.
 
-Faire un prototype technique court avec le candidat le mieux noté : charger une scène, afficher un modèle GLB, déplacer une caméra, gérer une entrée tactile et ouvrir le build dans Chrome Android.
+Les capacités de base (scène, GLB, caméra et entrées tactiles) existent déjà dans v3.7. La validation restante porte sur la stabilité du build, les performances réelles Android, le streaming et l'intégration d'une physique dédiée.
 
 Livrable : Documentation/ENGINE_EVALUATION.md avec tableau comparatif, prototype, limites, coût estimé et recommandation motivée.
 
@@ -164,7 +159,7 @@ Critères :
 
 ## 9. Vertical slice 5 — Serveur et multijoueur
 
-Le multijoueur est une exigence fondamentale, mais doit être ajouté après validation de la boucle solo technique.
+ASTREA est multijoueur uniquement. Un mode local isolé peut être utilisé pour tester le rendu et les contrôles, mais la première tranche de gameplay complète doit fonctionner avec un serveur autoritaire et deux clients. Ne pas concevoir un mode solo autonome comme cible de sortie.
 
 Première version :
 - connexion de deux clients ;
@@ -280,8 +275,6 @@ Une tâche est terminée uniquement si :
 
 ## 15. Première tâche à exécuter après ce plan
 
-**Tâche 1 : audit complet du dépôt et inventaire des assets.**
+**Tâche suivante : consolider la nouvelle architecture autour du prototype existant.**
 
-Ne pas commencer par écrire le moteur du jeu. Lire le dépôt, produire REPOSITORY_AUDIT.md, identifier les assets déjà disponibles et vérifier les workflows. Puis préparer ENGINE_EVALUATION.md à partir des contraintes réelles et du prototype de comparaison.
-
-Cette première tâche ne doit supprimer ni déplacer aucun fichier existant.
+Mettre à jour les documents canoniques, créer la carte des modules AUC/AUP/AUBE/AUCO/AUE, corriger les contradictions et préparer la migration progressive du code v3.7 vers des modules séparés sans casser le prototype. Aucun fichier existant ne doit être supprimé ou déplacé pendant cette phase.
