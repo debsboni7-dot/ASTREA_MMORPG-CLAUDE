@@ -157,3 +157,14 @@ Créer un adaptateur de session entre l'écran de sélection, le joueur Three.js
 - rester désactivé si la configuration d'authentification et l'URL du serveur ne sont pas injectées par un hôte de confiance.
 
 Le mode local existant reste un outil de développement, jamais un mode solo autonome livré aux joueurs. Aucun avatar factice ni profil de démonstration ne doit être présenté comme un personnage connecté.
+
+
+## Pont client du prototype Three.js
+
+Le prototype `Prototype/v3.7/prototype/` charge maintenant `src/gameplay/multiplayer-session.js`, qui importe le client HTTP du Runtime et le relie au joueur local et à `ASTREA.MultiplayerView`.
+
+En mode réseau, le joueur local n'applique plus de déplacement horizontal prédit par le navigateur. Les commandes caméra-relatives sont envoyées comme intentions, et la position locale est corrigée depuis les états serveur. Le pont sérialise les opérations de mouvement et de réplication pour conserver l'ordre des révisions. La vue distante continue d'interpoler les personnages dont l'apparence est résolue par le manifeste local d'assets GLB.
+
+L'intégration est volontairement inactive sans `window.ASTREA_MULTIPLAYER_CONFIG` injecté par un hôte de confiance. Aucun jeton, fournisseur d'identité ou compte de démonstration n'est créé par le prototype. Voir `Prototype/v3.7/prototype/MULTIPLAYER_INTEGRATION.md` pour le contrat exact.
+
+Cette tranche raccorde les interfaces du prototype au runtime, mais ne valide pas encore une session de production : il faut encore un fournisseur d'authentification réel, un serveur déployé, des personnages réellement enregistrés et un test Chromium à deux clients. Le transport HTTP par polling reste un transport de développement.
