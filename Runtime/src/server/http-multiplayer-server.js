@@ -104,6 +104,7 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles } = {
           return json(response, 409, { error: "player_not_in_world" });
         }
         characterProfiles.selectCharacter(authenticated.context.playerId, body.characterId);
+        if (typeof characterProfiles.flush === "function") await characterProfiles.flush();
         const delta = room.refreshCharacterProfile(authenticated.context);
         return json(response, 200, delta);
       }
