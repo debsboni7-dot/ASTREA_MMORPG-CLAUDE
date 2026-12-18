@@ -14,7 +14,7 @@ Le créateur travaille depuis un téléphone et ne peut pas utiliser les logicie
 - Privilégier les environnements de développement web/cloud et les outils contrôlables depuis mobile.
 - Le prototype de référence utilise Three.js r128. Conserver ce runtime pour les évolutions immédiates ; ne proposer une migration que si des tests reproductibles montrent un avantage clair.
 - Garder le code gameplay indépendant de Three.js autant que possible, via des interfaces/adaptateurs.
-- Rapier.js est le candidat de travail pour la physique, mais il ne doit pas être présenté comme intégré avant ajout de dépendance et tests.
+- Rapier.js est le moteur physique retenu pour les corps rigides et collisions ; il ne doit pas être présenté comme intégré avant ajout de dépendance et tests.
 - Le jeu final est multijoueur uniquement. Un mode local sans serveur peut servir aux tests techniques, jamais comme mode de sortie.
 
 ## Règles de production
