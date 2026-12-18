@@ -31,13 +31,13 @@ Livrable : Documentation/REPOSITORY_AUDIT.md avec inventaire, preuves, risques e
 
 Critère de sortie : l'équipe sait précisément ce qui existe déjà, ce qui fonctionne, ce qui est incomplet et ce qui reste conceptuel.
 
-## 3. Étape préalable — Sélection du moteur/runtime
+## 3. Stabilisation du runtime client existant
 
 Le runtime actuel est Three.js r128, présent dans `Prototype/v3.7/prototype/`. Cette décision permet de continuer le travail sans recommencer le prototype. Ne pas remplacer ce runtime par Unreal ou un autre moteur sans preuve technique et validation explicite.
 
 Le prototype v3.7 établit déjà Three.js r128 comme base. Une comparaison avec Babylon.js ou PlayCanvas ne sera rouverte que si des limites mesurées du prototype le justifient.
 
-Évaluer chaque candidat sur :
+La sélection initiale est close pour la phase actuelle : Three.js r128 est la base de travail. Il ne faut pas relancer une comparaison théorique complète. Vérifier le runtime existant sur les critères suivants :
 1. jouabilité dans Chrome Android ;
 2. qualité 3D et gestion des scènes ;
 3. import GLB/glTF, armatures et animations ;
@@ -51,17 +51,15 @@ Le prototype v3.7 établit déjà Three.js r128 comme base. Une comparaison avec
 
 Les capacités de base (scène, GLB, caméra et entrées tactiles) existent déjà dans v3.7. La validation restante porte sur la stabilité du build, les performances réelles Android, le streaming et l'intégration d'une physique dédiée.
 
-Livrable : Documentation/ENGINE_EVALUATION.md avec tableau comparatif, prototype, limites, coût estimé et recommandation motivée.
-
-Critère de sortie : choix documenté après test réel. Le créateur conserve le dernier mot sur ce choix. Ne pas installer une dépendance lourde ni lancer un service payant sans accord.
+Livrable : rapport de stabilisation du prototype v3.7, résultats Chromium et mesures sur Android réel lorsqu'un appareil de test est disponible. Une migration ne sera étudiée qu'en présence d'une limite mesurée et d'une comparaison reproductible. Ne pas installer une dépendance lourde ni lancer un service payant sans accord.
 
 ## 4. Fondation du projet technique
 
-Une fois le runtime validé :
-- établir la structure de code conforme aux conventions du moteur ;
+Le runtime de référence étant Three.js r128 :
+- préserver le prototype v3.7 et préparer l'extraction progressive des modules AUC/AUP/AUBE/AUCO/AUE ;
 - fixer les versions des dépendances ;
 - définir les environnements développement, test et production ;
-- configurer le build web et son hébergement de prévisualisation ;
+- stabiliser le build web et son hébergement de prévisualisation ;
 - configurer les contrôles qualité et tests automatisés ;
 - ajouter une scène de démarrage minimale ;
 - documenter comment Claude modifie, lance, teste et publie le projet.
@@ -275,6 +273,6 @@ Une tâche est terminée uniquement si :
 
 ## 15. Première tâche à exécuter après ce plan
 
-**Tâche suivante : consolider la nouvelle architecture autour du prototype existant.**
+**Tâche suivante : terminer la synchronisation exhaustive de l'archive v3.7 et valider son fonctionnement.**
 
-Mettre à jour les documents canoniques, créer la carte des modules AUC/AUP/AUBE/AUCO/AUE, corriger les contradictions et préparer la migration progressive du code v3.7 vers des modules séparés sans casser le prototype. Aucun fichier existant ne doit être supprimé ou déplacé pendant cette phase.
+Restaurer les captures et rapports historiques exclus par le .gitignore, vérifier que les 115 fichiers de l'archive sont représentés dans GitHub, exécuter les tests statiques et Chromium, puis corriger les défauts bloquants. Après cette validation, commencer l'extraction du noyau AUC sans casser le prototype historique. Aucun fichier existant ne doit être supprimé ou déplacé pendant cette phase.
