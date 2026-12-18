@@ -144,17 +144,14 @@ Le test `Runtime/tests/two-client-world-integration.test.js` exerce maintenant l
 5. les deux clients récupèrent la position autoritaire via le flux de réplication ;
 6. le départ du premier client est observé par le second.
 
-Ce test valide l'interopérabilité du serveur, de la salle autoritaire, du transport HTTP et du client navigateur. Il ne valide pas encore le raccordement de `Prototype/v3.7/prototype/` à ce client, l'authentification réelle, les tests sur deux navigateurs/appareils, ni un transport temps réel de production.
+Ce test valide l'interopérabilité du serveur, de la salle autoritaire, du transport HTTP et du client navigateur. Le pont de session et les points de raccordement Three.js sont maintenant présents dans le prototype, mais ce test Runtime ne remplace pas une validation Chromium à deux clients authentifiés, ni une authentification réelle ou un transport temps réel de production.
 
-### Prochaine tranche obligatoire
+### Étapes suivantes obligatoires
 
-Créer un adaptateur de session entre l'écran de sélection, le joueur Three.js et `createHttpWorldClient`. Il devra :
-- obtenir une session courte depuis un fournisseur d'identité réel, sans endpoint de connexion de démonstration ;
-- transmettre uniquement l'identifiant du personnage sélectionné ; le profil complet reste résolu côté serveur ;
-- envoyer les intentions de déplacement et appliquer les positions autoritaires au joueur local ;
-- alimenter `ASTREA.MultiplayerView` avec les états répliqués des autres joueurs ;
-- arrêter proprement le polling et quitter la salle lors de la déconnexion ;
-- rester désactivé si la configuration d'authentification et l'URL du serveur ne sont pas injectées par un hôte de confiance.
+- Raccorder un fournisseur d'identité réel et un hôte qui injecte des sessions courtes après vérification.
+- Déployer le runtime avec les profils réels et une liste CORS stricte d'origines HTTPS.
+- Exécuter le contrôle qualité Chromium et un scénario à deux navigateurs avec deux sessions distinctes.
+- Vérifier les pertes réseau, reconnexions, limites de vitesse, collisions et autorité serveur avant toute mise en production.
 
 Le mode local existant reste un outil de développement, jamais un mode solo autonome livré aux joueurs. Aucun avatar factice ni profil de démonstration ne doit être présenté comme un personnage connecté.
 
