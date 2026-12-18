@@ -9,7 +9,7 @@ Base de travail : dépôt ASTREA_MMORPG-CLAUDE, branche integration/prototype-v3
 - Jeu : MMORPG médiéval-fantastique en monde ouvert, troisième personne, multijoueur uniquement et persistant.
 - Workflow : pilotage depuis smartphone et navigateur ; Claude orchestre le code et les vérifications ; GitHub versionne le projet.
 - Runtime client actuel : Three.js r128. Le prototype v3.7 est la base existante, il ne faut pas repartir de zéro.
-- Physique : AUP, indépendante du rendu Three.js. Rapier.js est le candidat de travail, mais son intégration et ses performances restent à valider.
+- Physique : AUP, indépendante du rendu Three.js. Rapier.js est le moteur physique retenu pour les corps rigides et collisions, mais son intégration et ses performances restent à valider.
 - Blender : usage dans l'environnement où il est déjà installé ou dans un environnement cloud contrôlé. Aucun achat de Blender Pro et aucune installation desktop imposée au créateur.
 - Serveur : serveur autoritaire séparé du client, initialement sous forme de monolithe modulaire. Langage, framework, hébergement et base de données restent à choisir après prototype.
 - Assets : formats GLB/glTF prioritaires, Git LFS pour les binaires lourds, registre unique dans Assets_Source/Asset_Registry.csv.
