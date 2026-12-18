@@ -119,21 +119,23 @@ The adapter is asynchronous, so HTTP and WebSocket boundaries await session vali
 
 When `postgresPool` is configured, the runtime also exposes `runtime.worldShards`, a `PostgresWorldShardRegistry`. Apply `Runtime/migrations/003_world_shard_leases.sql` before using it. The registry provides atomic shard acquisition, lease renewal, release, active-owner lookup and monotonically increasing fencing tokens. If a lease expires and another instance acquires the shard, it receives a higher fencing token; downstream writes and command handlers must reject stale tokens.
 
-Example orchestration:
+The runtime can enforce the lease automatically:
 
 ```js
-const lease = await runtime.worldShards.acquire({
-  shardId: "astrea-central-01",
-  worldId: "astrea",
-  instanceId: process.env.ASTREA_INSTANCE_ID,
-  leaseMs: 30_000
+const runtime = createAstreaMultiplayerRuntime({
+  postgresPool,
+  worldShard: {
+    shardId: "astrea-central-01",
+    worldId: "astrea",
+    instanceId: process.env.ASTREA_INSTANCE_ID,
+    leaseMs: 30_000,
+    renewEveryMs: 10_000
+  }
 });
-if (!lease) throw new Error("Shard is already owned by another server");
 
-// Renew well before expiry; stop accepting world writes if renewal returns null.
-// On graceful shutdown, release with the exact owner and fencing token.
-await runtime.worldShards.renew({ ...lease, leaseMs: 30_000 });
-await runtime.worldShards.release(lease);
+await runtime.start({ host: "0.0.0.0", port: 8124 });
 ```
 
-This registry is a coordination primitive, not an automatic distributed simulation. The current room, simulation and replication history remain process-local. Before routing live player commands through a cluster, the host must enforce the active fencing token at every write boundary, implement safe lease renewal/loss handling, and add cross-instance event fan-out or deterministic shard routing. The lease table alone does not synchronize player positions or make one in-memory room visible to every server.
+Startup acquires the lease before opening the HTTP listener. HTTP world endpoints and WebSocket world commands are gated by the active lease. The runtime renews it periodically; if renewal is rejected, the simulation stops, HTTP world access returns 503, and connected WebSocket clients are disconnected. Graceful shutdown releases the exact owner/fencing-token lease.
+
+This prevents two healthy runtime instances from simultaneously serving writes for the same shard, but it is not a distributed simulation. The current room, simulation and replication history remain process-local. The host still needs deterministic player-to-shard routing, cross-instance event fan-out, and downstream enforcement of fencing tokens in any external state store. The lease table alone does not synchronize player positions or make one in-memory room visible to every server.
