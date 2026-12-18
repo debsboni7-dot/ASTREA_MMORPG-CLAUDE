@@ -15,7 +15,7 @@ function createPool({ activeLease = true, maxPlayers = 2, currentPlayers = 1 } =
       if (sql.includes("UPDATE astrea_server_directory d")) return { rows: activeLease && values[2] <= maxPlayers ? [{ server_id: values[0] }] : [] };
       if (sql.includes("DELETE FROM astrea_server_directory")) return { rows: [{ server_id: values[0] }] };
       if (sql.includes("UPDATE astrea_server_directory SET status")) return { rows: [{ server_id: values[0] }] };
-      if (sql.includes("SELECT d.server_id, d.world_id")) return { rows: [{
+      if (sql.includes("SELECT d.server_id, d.world_id, d.public_endpoint")) return { rows: [{
         server_id: "shard-a", world_id: "world-1", public_endpoint: "https://game.example.test",
         max_players: maxPlayers, current_players: currentPlayers, reserved_players: 0,
         status: "ready", fencing_token: "8", heartbeat_at: new Date().toISOString()
@@ -75,6 +75,17 @@ test("server discovery returns only capacity-bearing rows and computes free slot
   assert.equal(server.serverId, "shard-a");
   assert.equal(server.availableSlots, 1);
   assert.equal(server.endpoint, "https://game.example.test");
+});
+
+
+test("server endpoint lookup rejects unavailable entries and returns a live server", async () => {
+  const pool = createPool();
+  const directory = new PostgresServerDirectory({ pool });
+  const server = await directory.getServer({ serverId: "shard-a" });
+  assert.equal(server.serverId, "shard-a");
+  assert.equal(server.endpoint, "https://game.example.test");
+  assert.equal(await directory.getServer({ serverId: "missing" }), null);
+  await assert.rejects(directory.getServer({ serverId: "../invalid" }), /serverId/);
 });
 
 test("capacity reservation is lease-aware, short-lived, and unique per player", async () => {
