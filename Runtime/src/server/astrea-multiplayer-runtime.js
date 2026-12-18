@@ -10,18 +10,21 @@ import { createWorldSimulationLoop } from "./world-simulation-loop.js";
  */
 export function createAstreaMultiplayerRuntime({
   sessions = new SessionRegistry(),
-  room = new AuthoritativeWorldRoom(),
+  room,
+  resolveCharacterProfile = () => null,
   tickRateHz = 20,
   onError = error => { throw error; }
 } = {}) {
-  const server = createAstreaHttpServer({ sessions, room });
-  const simulation = createWorldSimulationLoop({ room, tickRateHz, onError });
+  if (typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");
+  const worldRoom = room ?? new AuthoritativeWorldRoom({ resolveCharacterProfile });
+  const server = createAstreaHttpServer({ sessions, room: worldRoom });
+  const simulation = createWorldSimulationLoop({ room: worldRoom, tickRateHz, onError });
   let listening = false;
 
   return Object.freeze({
     server,
     sessions,
-    room,
+    room: worldRoom,
     simulation,
     async start({ port = 0, host = "127.0.0.1" } = {}) {
       if (listening) throw new Error("ASTREA multiplayer runtime is already listening");
