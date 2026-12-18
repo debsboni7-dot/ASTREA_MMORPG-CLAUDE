@@ -60,7 +60,7 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
 
   if (!Array.isArray(allowedOrigins) || allowedOrigins.some(origin => {
     if (typeof origin !== "string" || origin === "*") return true;
-    try { const parsed = new URL(origin); return parsed.origin !== origin || !["http:", "https:"].includes(parsed.protocol); }
+    try { const parsed = new URL(origin); return parsed.origin !== origin || !["http:", "https:"].includes(parsed.protocol) || (parsed.protocol === "http:" && !["localhost", "127.0.0.1"].includes(parsed.hostname)); }
     catch { return true; }
   })) {
     throw new TypeError("allowedOrigins must contain exact HTTP(S) origins; wildcard origins are forbidden");
