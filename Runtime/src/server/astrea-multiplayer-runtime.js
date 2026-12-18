@@ -33,7 +33,9 @@ export function createAstreaMultiplayerRuntime({
     : new CharacterProfileStore());
   if (!profileStore || typeof profileStore.getSelectedCharacter !== "function") throw new TypeError("A character profile store is required");
   if (resolveCharacterProfile !== undefined && typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");
-  const profileResolver = resolveCharacterProfile ?? (context => profileStore.getSelectedCharacter(context.playerId));
+  // Profile lookup is awaited by the HTTP boundary so both synchronous local
+  // stores and asynchronous shared-database repositories are supported.
+  const profileResolver = resolveCharacterProfile ?? (() => null);
   const worldRoom = room ?? new AuthoritativeWorldRoom({ resolveCharacterProfile: profileResolver });
   const server = createAstreaHttpServer({ sessions, room: worldRoom, characterProfiles: profileStore, allowedOrigins });
   const simulation = createWorldSimulationLoop({ room: worldRoom, tickRateHz, onError });
