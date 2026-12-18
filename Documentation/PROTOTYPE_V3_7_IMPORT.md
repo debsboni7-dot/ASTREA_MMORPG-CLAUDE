@@ -72,16 +72,16 @@ Les résultats de test présents dans l'archive sont des rapports historiques fo
 - [x] Archive ZIP testée : aucun membre corrompu.
 - [x] SHA-256 de l'archive calculé et enregistré.
 - [x] Contrôles statiques exécutés localement : 43/43 réussis.
-- [x] Sources et assets importés dans le dépôt GitHub sous Prototype/v3.7/. Les binaires utilisent Git LFS.
+- [ ] Import exhaustif des 115 fichiers de l'archive : le code et les assets sont présents, mais 19 captures/rapports historiques ont été ignorés par le .gitignore. Le workflow a été corrigé pour les restaurer avec git add -f.
 - [ ] Tests Chromium réexécutés depuis le dépôt intégré.
 - [ ] Déploiement de démonstration validé.
 
 ## Résultat de l'importation GitHub
 
-L'importation a été effectuée dans la branche integration/prototype-v3.7 sous Prototype/v3.7/. Le code source, les scripts, les rapports et les assets de l'archive sont présents dans l'arborescence Git. Les modèles GLB et images sont stockés via Git LFS.
+L'importation principale a été effectuée dans integration/prototype-v3.7 sous Prototype/v3.7/. Le contrôle de l'arborescence a révélé 96 fichiers suivis sur les 115 fichiers de l'archive : 19 captures d'écran et rapports historiques étaient exclus par le .gitignore du prototype. Le workflow a été corrigé pour les extraire à chaque exécution et les ajouter explicitement avec git add -f. L'import exhaustif n'est donc pas encore déclaré terminé avant la fin de cette synchronisation.
 
 Contrôle LFS : le fichier femme_walk.glb possède un pointeur Git LFS dont l'objet réel a été téléchargé avec succès depuis media.githubusercontent.com. Taille reçue : 4 973 948 octets ; signature glTF valide ; SHA-256 de l'objet : 0eb22993128969b1f03f8af36325d75f26a8394767349ca26b135b772347db08.
 
-Les 43 contrôles statiques locaux de l'archive ont réussi. Les rapports historiques Chromium présents dans l'archive ne remplacent pas une nouvelle exécution. Le workflow GitHub Actions de vérification a été déclenché, mais son état observé est encore en attente/en cours ; aucun succès Chromium ne doit être annoncé avant son résultat final.
+Les 43 contrôles statiques locaux de l'archive ont réussi. Les rapports historiques Chromium ne remplacent pas une nouvelle exécution. Le workflow GitHub Actions doit synchroniser les 19 fichiers manquants puis exécuter les contrôles Chromium ; aucun succès navigateur ne doit être annoncé avant son résultat final.
 
-La branche d'intégration contient désormais le prototype. La branche main reste inchangée. La fusion ne doit intervenir qu'après la validation des tests et une revue des différences.
+La branche main reste inchangée. La fusion ne doit intervenir qu'après import exhaustif, tests et revue des différences.
