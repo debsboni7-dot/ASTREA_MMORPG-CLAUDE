@@ -118,6 +118,14 @@ export function createAstreaHttpServer({
         const servers = await serverDirectory.listAvailable({ excludeServerId: serverId });
         return send(200, { servers });
       }
+      if (serverDirectory && request.method === "GET" && url.pathname.startsWith("/servers/")) {
+        let requestedServerId;
+        try { requestedServerId = decodeURIComponent(url.pathname.slice("/servers/".length)); }
+        catch { return send(400, { error: "invalid_server_id" }); }
+        if (!requestedServerId || requestedServerId.includes("/")) return send(400, { error: "invalid_server_id" });
+        const server = await serverDirectory.getServer({ serverId: requestedServerId });
+        return server ? send(200, { server }) : send(404, { error: "server_unavailable" });
+      }
       if (playerServerRoutes && request.method === "GET" && url.pathname === "/player/route") {
         const route = await playerServerRoutes.getOrAssignOrigin({
           playerId: authenticated.context.playerId,
