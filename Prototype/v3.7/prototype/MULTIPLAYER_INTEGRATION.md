@@ -9,6 +9,7 @@ Le prototype Three.js possède maintenant un pont client vers le transport HTTP 
 - les coordonnées locales sont appliquées depuis les états autoritaires du serveur ;
 - les autres joueurs sont rendus par `ASTREA.MultiplayerView`, uniquement si leur profil serveur correspond à une entrée d'assets GLB connue du manifeste ;
 - les commandes et la réplication sont sérialisées par le pont afin d'éviter les réponses HTTP concurrentes qui désordonnent les révisions ;
+- les intentions de déplacement actives sont rafraîchies périodiquement ; le serveur les expire après 0,75 seconde sans nouvelle commande afin qu'une perte réseau arrête le joueur ;
 - les animations locales restent pilotées par les entrées, tandis que les animations distantes suivent l'état répliqué.
 
 Le mode local du prototype reste disponible lorsqu'aucune configuration réseau n'est injectée. Il s'agit d'un mode de développement, pas d'une connexion MMORPG ni d'une identité de joueur.
