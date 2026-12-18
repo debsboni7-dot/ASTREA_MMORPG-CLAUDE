@@ -71,3 +71,33 @@ test("runtime resolves the selected owned character profile without accepting a 
     await runtime.stop();
   }
 });
+
+
+test("runtime HTTP character switching is ownership checked and updates the live room", async () => {
+  const runtime = createAstreaMultiplayerRuntime();
+  runtime.characterProfiles.registerCharacter("boni", {
+    characterId: "human-01", name: "Kael", race: "human", sex: "male", level: 20,
+    appearanceKey: "human-male-01", equipment: {}
+  });
+  runtime.characterProfiles.registerCharacter("boni", {
+    characterId: "angel-01", name: "Aelys", race: "angel", sex: "female", level: 40,
+    appearanceKey: "angel-female-01", equipment: { weapon: "light-blade" }
+  });
+  runtime.characterProfiles.selectCharacter("boni", "human-01");
+  const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
+  const address = await runtime.start({ port: 0, host: "127.0.0.1" });
+  try {
+    const base = `http://127.0.0.1:${address.port}`;
+    const headers = { authorization: `Bearer ${session.sessionId}`, "content-type": "application/json" };
+    await fetch(`${base}/world/join`, { method: "POST", headers, body: "{}" });
+    const response = await fetch(`${base}/world/character/select`, {
+      method: "POST", headers, body: JSON.stringify({ characterId: "angel-01" })
+    });
+    assert.equal(response.status, 200);
+    const delta = await response.json();
+    assert.equal(delta.events[0].player.character.race, "angel");
+    assert.equal(runtime.room.snapshot().state.players[0].character.characterId, "angel-01");
+  } finally {
+    await runtime.stop();
+  }
+});
