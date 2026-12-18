@@ -84,6 +84,7 @@ export function attachAstreaWebSocketTransport({
   cancel = clearInterval,
   scheduleTimeout = setTimeout,
   cancelTimeout = clearTimeout,
+  assertWorldWriteAuthority = () => {},
   onError = () => {}
 } = {}) {
   if (!webSocketServer || typeof webSocketServer.on !== "function" ||
@@ -110,7 +111,7 @@ export function attachAstreaWebSocketTransport({
   if (!Number.isFinite(tickRateHz) || tickRateHz < 1 || tickRateHz > 60 ||
       typeof schedule !== "function" || typeof cancel !== "function" ||
       typeof scheduleTimeout !== "function" || typeof cancelTimeout !== "function" ||
-      typeof onError !== "function") {
+      typeof assertWorldWriteAuthority !== "function" || typeof onError !== "function") {
     throw new TypeError("A valid tick rate, scheduler and error handler are required");
   }
 
@@ -173,6 +174,9 @@ export function attachAstreaWebSocketTransport({
     client.context = context;
 
     try {
+      if (["join", "move", "resume", "selectCharacter", "leave"].includes(message.type)) {
+        assertWorldWriteAuthority();
+      }
       if (message.type === "ping" && exactKeys(message, ["type"])) {
         sendClient(socket, { type: "pong" });
         return;
@@ -245,7 +249,8 @@ export function attachAstreaWebSocketTransport({
       reject(socket, client.joined ? "invalid_command" : "join_required");
     } catch (error) {
       reportError(error);
-      reject(socket, "request_rejected");
+      reject(socket, error.code ?? "request_rejected");
+      if (error.code === "world_shard_lease_lost") socket.close(1012, "shard lease lost");
     }
   }
 
@@ -290,6 +295,12 @@ export function attachAstreaWebSocketTransport({
     if (closed || replicationRunning) return;
     replicationRunning = true;
     try {
+      try { assertWorldWriteAuthority(); }
+      catch (error) {
+        reportError(error);
+        for (const socket of clients.keys()) socket.close(1012, "shard lease lost");
+        return;
+      }
       for (const [socket, client] of clients) {
         if (!client.joined || client.closed || socket.readyState !== OPEN) continue;
         try {
