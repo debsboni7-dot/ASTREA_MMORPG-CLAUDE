@@ -237,5 +237,37 @@ export class PostgresServerDirectory {
     return !!result.rows?.[0];
   }
 
+
+  async consumePlayerReservation({ playerId, serverId } = {}) {
+    validateId(playerId, "playerId");
+    validateId(serverId, "serverId");
+    const result = await this.#pool.query(
+      `UPDATE astrea_server_capacity_reservations r
+       SET consumed_at = clock_timestamp()
+       FROM astrea_server_directory d, astrea_world_shard_leases l
+       WHERE r.player_id = $1 AND r.server_id = $2
+         AND r.consumed_at IS NULL AND r.expires_at > clock_timestamp()
+         AND d.server_id = r.server_id AND d.status = 'ready'
+         AND d.fencing_token = l.fencing_token AND d.server_id = l.shard_id
+         AND d.world_id = l.world_id AND l.owner_instance_id IS NOT NULL
+         AND l.lease_expires_at_ms > floor(extract(epoch from clock_timestamp()) * 1000)::bigint
+       RETURNING r.reservation_id`,
+      [playerId, serverId]
+    );
+    return !!result.rows?.[0];
+  }
+
+  async releasePlayerReservation({ playerId, serverId } = {}) {
+    validateId(playerId, "playerId");
+    validateId(serverId, "serverId");
+    const result = await this.#pool.query(
+      `DELETE FROM astrea_server_capacity_reservations
+       WHERE player_id = $1 AND server_id = $2 AND consumed_at IS NULL
+       RETURNING reservation_id`,
+      [playerId, serverId]
+    );
+    return !!result.rows?.[0];
+  }
+
   get initialized() { return this.#initialized; }
 }
