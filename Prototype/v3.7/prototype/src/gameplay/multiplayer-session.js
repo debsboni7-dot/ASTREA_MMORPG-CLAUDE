@@ -184,6 +184,7 @@ ASTREA.MultiplayerSession = (function () {
 
   return Object.freeze({
     isConfigured: isConfigured,
+    ready: runtimeClientFactory,
     connect: connect,
     update: update,
     disconnect: disconnect,
