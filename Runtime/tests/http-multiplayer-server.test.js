@@ -5,8 +5,8 @@ import { AuthoritativeWorldRoom } from "../src/server/authoritative-world-room.j
 import { createAstreaHttpServer } from "../src/server/http-multiplayer-server.js";
 import { CharacterProfileStore } from "../src/server/character-profile-store.js";
 
-async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}, playerServerRoutes, serverId } = {}) {
-  const sessions = new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
+async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}, playerServerRoutes, serverId, sharedSessions } = {}) {
+  const sessions = sharedSessions ?? new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
   const first = sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
   const second = sessions.createFromVerifiedIdentity({ playerId: "player-2", ttlMs: 60_000 });
   const room = new AuthoritativeWorldRoom({
@@ -245,7 +245,7 @@ test("temporary server transfer changes active routing without changing origin a
     }
   };
   const home = await setup({ playerServerRoutes: routeStore, serverId: "server-home" });
-  const visit = await setup({ playerServerRoutes: routeStore, serverId: "server-friend" });
+  const visit = await setup({ playerServerRoutes: routeStore, serverId: "server-friend", sharedSessions: home.sessions });
   t.after(() => { home.server.close(); visit.server.close(); });
 
   const session = home.first;
