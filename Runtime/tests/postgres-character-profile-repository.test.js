@@ -15,6 +15,7 @@ function createFakePool() {
     statements,
     async query(sql, values = []) {
       statements.push({ sql, values });
+      if (sql.includes("SELECT 1 AS astrea_ready")) return { rowCount: 1, rows: [{ astrea_ready: 1 }] };
       if (sql.includes("INSERT INTO astrea_character_profiles")) {
         const [ownerId, characterId, serialized] = values;
         const existing = characters.get(characterId);
@@ -61,6 +62,15 @@ function createFakePool() {
     async connect() { throw new Error("This repository should not open manual transactions"); }
   };
 }
+
+test("PostgreSQL repository checks database connectivity once before use", async () => {
+  const pool = createFakePool();
+  const repository = new PostgresCharacterProfileRepository({ pool });
+  assert.equal(await repository.initialize(), repository);
+  await repository.initialize();
+  assert.equal(pool.statements.length, 1);
+  assert.match(pool.statements[0].sql, /SELECT 1/);
+});
 
 test("PostgreSQL repository validates profiles and persists ownership through parameterized SQL", async () => {
   const pool = createFakePool();
