@@ -254,3 +254,45 @@ test('catalogue de personnages : résout la race, le modèle et les équipements
   expect(result.bone).toBe('Head');
   expect(result.unknownIsNull).toBe(true);
 });
+
+
+test('aperçu de sélection charge le même GLB et les pièces d’équipement du profil', async ({ page }) => {
+  await waitForGame(page);
+  const loaded = await page.evaluate(async () => {
+    const urls = [];
+    const originalLoader = THREE.GLTFLoader;
+    THREE.GLTFLoader = function () {
+      this.load = (url, done) => {
+        urls.push(url);
+        const model = new THREE.Group();
+        const head = new THREE.Bone();
+        head.name = 'Head';
+        model.add(head);
+        done({ scene: model, animations: [] });
+      };
+    };
+    const canvas = document.createElement('canvas');
+    canvas.style.width = '240px';
+    canvas.style.height = '420px';
+    document.body.appendChild(canvas);
+    const preview = ASTREA.CharacterPreview(canvas);
+    const profile = {
+      characterId: 'preview-01', name: 'Kael', race: 'human', sex: 'male', level: 85,
+      appearanceKey: 'human-male-01',
+      equipment: { head: 'red-helm', chest: null, legs: null, feet: null, weapon: null, offhand: null }
+    };
+    const manifest = {
+      appearances: { 'human-male-01': { modelUrl: 'assets/models/human_male.glb', animations: {} } },
+      equipment: { 'red-helm': { modelUrl: 'assets/models/red_armor_helm.glb', boneName: 'Head' } }
+    };
+    const accepted = preview.setCharacter(profile, manifest);
+    await new Promise(resolve => setTimeout(resolve, 40));
+    preview.dispose();
+    canvas.remove();
+    THREE.GLTFLoader = originalLoader;
+    return { accepted, urls };
+  });
+  expect(loaded.accepted).toBe(true);
+  expect(loaded.urls).toContain('assets/models/human_male.glb');
+  expect(loaded.urls).toContain('assets/models/red_armor_helm.glb');
+});
