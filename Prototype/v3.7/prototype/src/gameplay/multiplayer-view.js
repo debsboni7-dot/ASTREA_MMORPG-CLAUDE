@@ -56,7 +56,7 @@ ASTREA.MultiplayerView = function (scene, options) {
     const entry = {
       root: root, mixer: null, actions: {}, animation: null,
       x: player.x, z: player.z, targetX: player.x, targetZ: player.z,
-      facing: 0, moving: !!player.moving, loading: true
+      facing: 0, moving: !!player.moving, loading: true, profileSignature: JSON.stringify(player.character || null)
     };
     remote.set(player.id, entry);
     scene.add(root);
@@ -117,6 +117,11 @@ ASTREA.MultiplayerView = function (scene, options) {
       if (!player || typeof player.id !== 'string' || player.id === localPlayerId) return;
       present.add(player.id);
       let entry = remote.get(player.id);
+      const profileSignature = JSON.stringify(player.character || null);
+      if (entry && entry.profileSignature !== profileSignature) {
+        removePlayer(player.id);
+        entry = null;
+      }
       if (!entry) {
         let appearance = null;
         try { appearance = resolveAppearance ? resolveAppearance(player) : null; }
