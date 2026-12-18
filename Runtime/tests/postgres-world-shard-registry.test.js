@@ -63,12 +63,14 @@ test("PostgreSQL shard leases provide exclusive ownership and monotonic fencing 
   let now = 10_000;
   const pool = createPool();
   const registry = new PostgresWorldShardRegistry({ pool, now: () => now });
+  const competingProcess = new PostgresWorldShardRegistry({ pool, now: () => now });
   await registry.initialize();
+  await competingProcess.initialize();
 
   const first = await registry.acquire({ shardId: "astrea-01", worldId: "astrea", instanceId: "server-a", leaseMs: 5_000 });
   assert.equal(first.instanceId, "server-a");
   assert.equal(first.fencingToken, "1");
-  assert.equal(await registry.acquire({ shardId: "astrea-01", worldId: "astrea", instanceId: "server-b", leaseMs: 5_000 }), null);
+  assert.equal(await competingProcess.acquire({ shardId: "astrea-01", worldId: "astrea", instanceId: "server-b", leaseMs: 5_000 }), null);
   assert.equal((await registry.getActiveLease("astrea-01")).instanceId, "server-a");
 
   const renewed = await registry.renew({ ...first, leaseMs: 8_000 });
@@ -76,7 +78,7 @@ test("PostgreSQL shard leases provide exclusive ownership and monotonic fencing 
   assert.equal(await registry.release({ ...first, instanceId: "server-b" }), false);
 
   now = 18_000;
-  const second = await registry.acquire({ shardId: "astrea-01", worldId: "astrea", instanceId: "server-b", leaseMs: 5_000 });
+  const second = await competingProcess.acquire({ shardId: "astrea-01", worldId: "astrea", instanceId: "server-b", leaseMs: 5_000 });
   assert.equal(second.instanceId, "server-b");
   assert.equal(second.fencingToken, "2");
   assert.equal(await registry.renew({ ...first, leaseMs: 5_000 }), null);
