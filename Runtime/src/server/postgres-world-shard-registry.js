@@ -80,9 +80,6 @@ export class PostgresWorldShardRegistry {
     if (!Number.isSafeInteger(leaseMs) || leaseMs < 1_000 || leaseMs > MAX_LEASE_MS) {
       throw new RangeError("leaseMs must be between 1 second and 5 minutes");
     }
-    const nowMs = this.#nowMs();
-    const expiresAt = nowMs + leaseMs;
-    if (!Number.isSafeInteger(expiresAt)) throw new RangeError("Shard lease expiry exceeds safe integer range");
     const result = await this.#pool.query(
       `UPDATE astrea_world_shard_leases
        SET lease_expires_at_ms = floor(extract(epoch from clock_timestamp()) * 1000)::bigint + $5,
