@@ -8,6 +8,7 @@ on:
     paths:
       - 'Prototype/v3.7/**'
       - '.github/workflows/prototype-tests.yml'
+      - '.github/workflows/astrea-pages-preview.yml'
   pull_request:
     branches:
       - main
