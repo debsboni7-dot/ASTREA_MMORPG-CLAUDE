@@ -65,7 +65,7 @@ export function createHttpWorldClient({
       throw new RangeError("World delta is out of sequence or belongs to another world");
     }
     for (const event of delta.events) {
-      if (event.type === "player.joined" || event.type === "player.moved") {
+      if (event.type === "player.joined" || event.type === "player.moved" || event.type === "player.character-updated") {
         const player = event.player;
         if (!player || typeof player.id !== "string") throw new TypeError("Invalid player replication event");
         players.set(player.id, { ...(players.get(player.id) ?? {}), ...player });
@@ -89,6 +89,15 @@ export function createHttpWorldClient({
     async move(direction, { sprint = false } = {}) {
       if (!connected) throw new Error("Client is not connected to a world");
       const delta = await request("/world/move", { method: "POST", body: { direction, sprint } });
+      applyDelta(delta);
+      return state();
+    },
+    async selectCharacter(characterId) {
+      if (!connected) throw new Error("Client is not connected to a world");
+      if (typeof characterId !== "string" || characterId.length < 1 || characterId.length > 96) {
+        throw new TypeError("A valid characterId is required");
+      }
+      const delta = await request("/world/character/select", { method: "POST", body: { characterId } });
       applyDelta(delta);
       return state();
     },
