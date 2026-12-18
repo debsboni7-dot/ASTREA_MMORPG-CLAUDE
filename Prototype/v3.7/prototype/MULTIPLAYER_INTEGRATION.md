@@ -69,3 +69,5 @@ Le backend hôte doit vérifier le jeton du fournisseur d'identité, puis appele
 ## Protections du transport WebSocket
 
 L'adaptateur temps réel applique aussi des limites locales : 256 connexions simultanées par défaut, délai d'authentification de 10 secondes, taille maximale de message de 8 Kio et fermeture des clients dont la file de sortie dépasse 256 Kio. Ces limites réduisent les risques de saturation d'un processus, mais ne remplacent pas les limites réseau, le rate limiting distribué ni la supervision d'une infrastructure de production. L'hôte doit conserver `maxPayload: 8 * 1024` sur son WebSocketServer et fermer l'adaptateur avant l'arrêt du runtime.
+
+Le serveur WebSocket revalide également les sessions pendant la diffusion périodique. Une session révoquée est immédiatement déconnectée et le joueur est retiré du monde. Les commandes entrantes sont traitées en série afin d'éviter les courses entre authentification, sélection de personnage, entrée dans le monde et déconnexion.
