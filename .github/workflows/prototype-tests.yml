@@ -20,8 +20,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: astrea-v37-browser-v3-${{ github.ref }}
-  cancel-in-progress: false
+  group: astrea-v37-browser-v4-${{ github.sha }}
+  cancel-in-progress: true
 
 jobs:
   browser-tests:
