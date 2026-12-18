@@ -49,6 +49,86 @@ test('pont multijoueur chargé et désactivé sans session authentifiée', async
   expect(ready.networkAuthority).toBe(false);
 });
 
+test('deux clients Chromium partagent les déplacements autoritaires et les départs', async ({ page, browser }) => {
+  const sessionFor = async playerId => {
+    const response = await fetch('http://localhost:8123/__test__/session?playerId=' + encodeURIComponent(playerId));
+    expect(response.status).toBe(200);
+    return response.json();
+  };
+  const firstSession = await sessionFor('qc-player-1');
+  const secondSession = await sessionFor('qc-player-2');
+  const manifest = {
+    appearances: {
+      'qc-human': {
+        modelUrl: 'assets/models/femme_meshy.glb',
+        animations: {
+          Idle: 'assets/models/femme_idle.glb',
+          Walk: 'assets/models/femme_walk.glb'
+        }
+      }
+    },
+    equipment: {}
+  };
+  const injectPlayer = async (targetPage, session, name, characterId) => {
+    await targetPage.addInitScript(({ sessionConfig, playerName, id, appearanceManifest }) => {
+      window.ASTREA_MULTIPLAYER_CONFIG = {
+        enabled: true,
+        baseUrl: sessionConfig.baseUrl,
+        sessionToken: sessionConfig.sessionToken,
+        localPlayerId: sessionConfig.playerId
+      };
+      window.ASTREA_CHARACTER_ROSTER = [{
+        characterId: id,
+        name: playerName,
+        level: 1,
+        cls: 'Humain',
+        race: 'human',
+        sex: 'male',
+        appearanceKey: 'qc-human',
+        equipment: {}
+      }];
+      window.ASTREA_CHARACTER_APPEARANCE_MANIFEST = appearanceManifest;
+    }, { sessionConfig: session, playerName: name, id: characterId, appearanceManifest: manifest });
+  };
+
+  const secondContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const secondPage = await secondContext.newPage();
+  const secondErrors = collectErrors(secondPage);
+  try {
+    await injectPlayer(page, firstSession, 'Test Kael', 'qc-character-1');
+    await injectPlayer(secondPage, secondSession, 'Test Lyssia', 'qc-character-2');
+    await routeCdn(secondPage);
+
+    await waitForGame(page);
+    await waitForGame(secondPage);
+    await page.waitForFunction(() => ASTREA.MultiplayerSession.connected);
+    await secondPage.waitForFunction(() => ASTREA.MultiplayerSession.connected);
+
+    await page.waitForFunction(() => ASTREA.debug.multiplayerView.remotePlayerCount === 1, null, { timeout: 15000 });
+    await secondPage.waitForFunction(() => ASTREA.debug.multiplayerView.remotePlayerCount === 1, null, { timeout: 15000 });
+
+    const firstStartZ = await page.evaluate(() => ASTREA.debug.player.position.z);
+    await page.keyboard.down('KeyW');
+    await page.waitForFunction(z => ASTREA.debug.player.position.z < z - 0.25, firstStartZ, { timeout: 15000 });
+    await page.keyboard.up('KeyW');
+
+    await secondPage.waitForFunction(playerId => {
+      const remote = ASTREA.debug.scene.getObjectByName('remote-player:' + playerId);
+      return !!remote && remote.position.z < -0.2;
+    }, 'qc-player-1', { timeout: 15000 });
+
+    await page.evaluate(() => ASTREA.MultiplayerSession.disconnect());
+    await secondPage.waitForFunction(() =>
+      ASTREA.debug.scene.getObjectByName('remote-player:qc-player-1') === undefined,
+      null,
+      { timeout: 15000 }
+    );
+    expect(secondErrors.filter(error => error.startsWith('pageerror:'))).toEqual([]);
+  } finally {
+    await secondContext.close();
+  }
+});
+
 test('moteur 3D initialisé avec WebGL', async ({ page }) => {
   await waitForGame(page);
   const info = await page.evaluate(() => {
