@@ -115,7 +115,7 @@ Les identifiants doivent être stables. Les données importantes sont versionné
 Ces modules sont des frontières de responsabilité. Ils ne sont pas obligatoirement des serveurs indépendants.
 
 ### 5.1 Noyau de simulation et temps du monde
-Gère horloge, événements, règles communes, unités, états, identifiants et version de simulation. Le temps de jeu doit être configurable par région ou monde. Les changements de temps ne doivent pas faire avancer artificiellement les actions critiques hors ligne.
+Gère horloge, événements, règles communes, unités, états, identifiants et version de simulation. Une journée complète dans le monde ASTREA dure 12 heures réelles. Les cycles jour/nuit et saisons doivent rester cohérents et synchronisés pour tous les joueurs d'un même monde ; les règles de fuseaux et d'horloge ne doivent pas faire avancer artificiellement les actions critiques hors ligne.
 
 ### 5.2 Physique universelle simplifiée
 Propriétés : masse, densité, résistance, élasticité, fragilité, température, conductivité, friction et durabilité. Phénomènes prioritaires : gravité, collisions, empilement, poussée, chute, feu, eau, pression, vent, chaleur, électricité et réactions de matériaux.
