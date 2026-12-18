@@ -1,4 +1,6 @@
-# ASTREA MMORPG — Audit du dépôt
+ # ASTREA MMORPG — Audit du dépôt
+
+> **AVERTISSEMENT : AUDIT HISTORIQUE.** Ce document décrit exclusivement la branche `main` au commit `478898e74743da0f0d033eabec74a27f225ebb89`, avant l'import du prototype v3.7. Ses constats « aucun runtime », « aucun asset » et « aucun test » ne décrivent plus la branche `integration/prototype-v3.7`. Pour l'état actuel, consulter `MASTER_ARCHITECTURE.md`, `ARCHITECTURE_CONSOLIDATED.md` et `PROTOTYPE_V3_7_IMPORT.md`.
 
 - **Dépôt :** `debsboni7-dot/ASTREA_MMORPG-CLAUDE`
 - **Branche auditée :** `main`
@@ -7,7 +9,7 @@
 - **Méthode :** inspection de l'arborescence Git complète (170 entrées, sans troncature) et lecture des fichiers de référence et des documents techniques disponibles.
 - **Portée :** audit statique du contenu versionné. Aucun lancement du jeu, build, test navigateur ou test sur appareil n'a été effectué.
 
-## 1. Résumé exécutif
+## 1. Résumé exécutif — photographie historique de main
 
 **État constaté : fondations documentaires et organisationnelles présentes ; runtime et contenu jouable non présents dans ce dépôt à ce commit.**
 
@@ -50,9 +52,9 @@ Conséquence : le dépôt sert actuellement de socle de conception, de documenta
 
 La structure est cohérente pour classer les futurs contenus, mais la présence d'un dossier ne prouve pas que son système ou ses ressources existent.
 
-## 4. Runtime et moteur
+## 4. Runtime et moteur — état historique au commit audité
 
-**UNKNOWN / NON SÉLECTIONNÉ.**
+**UNKNOWN / NON SÉLECTIONNÉ sur le commit main audité uniquement.**
 
 Le README, `CLAUDE.md`, `SETUP.md` et `TECHNICAL_DECISIONS.md` indiquent que le moteur/runtime doit être comparé puis choisi selon les contraintes smartphone, navigateur, cloud, rendu 3D et multijoueur.
 
@@ -91,9 +93,11 @@ Il est donc impossible de confirmer une connexion multijoueur, une sauvegarde, u
 3. **État des dossiers :** les catégories sont nombreuses et bien structurées, mais elles peuvent donner une impression d'avancement supérieure à l'état réel. Les rapports futurs doivent distinguer clairement organisation, concept, fichier généré, intégration et validation en jeu.
 4. **Tests et CI :** une stratégie de tests est définie, mais aucun moyen automatisé de l'exécuter n'est encore versionné.
 
-## 8. Prochaines actions recommandées
+## 8. Recommandations de l'audit initial — désormais historiques
 
-Ordre conseillé, sans suppression ni déplacement de fichiers existants :
+Ces recommandations ont été dépassées par l'import v3.7 et la consolidation de l'architecture. Elles sont conservées pour expliquer l'historique des décisions, et ne constituent plus le plan d'action actuel.
+
+Ordre conseillé à la date de l'audit initial :
 
 1. Corriger la consigne Unreal résiduelle dans `CONTRIBUTING.md` lorsque le créateur autorise cette petite mise à jour documentaire.
 2. Réaliser l'évaluation comparative des moteurs/runtime compatibles avec le workflow réel : édition depuis smartphone, environnement cloud, import GLB, contrôles tactiles, performances Android, hébergement et multijoueur.
@@ -109,4 +113,4 @@ Cet audit confirme l'état du contenu versionné sur la branche `main` au commit
 
 Aucun test d'exécution n'a été possible à partir du dépôt audité : il n'y a pas de runtime à lancer ni de build à ouvrir. L'audit ne prétend donc pas qu'un prototype a été exécuté.
 
-**Verdict :** ASTREA possède un socle documentaire et une organisation de production. La prochaine étape technique n'est pas encore de construire les systèmes MMORPG complets : c'est de sélectionner et prouver un runtime mobile/cloud par un petit prototype jouable, puis d'y intégrer progressivement les premiers assets.
+**Verdict historique :** au commit audité, ASTREA possédait un socle documentaire sans prototype versionné. Depuis, le prototype Three.js r128 v3.7 a été importé dans la branche d'intégration et l'architecture cible a été consolidée. Ce verdict ne doit pas être utilisé pour décrire l'état actuel du projet.
