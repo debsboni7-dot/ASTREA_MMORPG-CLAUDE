@@ -15,11 +15,18 @@ export class AuthoritativeWorldRoom {
   #revision = 0;
   #serverTick = 0;
   #history;
+  #walkSpeed;
+  #sprintMultiplier;
 
-  constructor({ worldId = "astrea-starter", historyCapacity = 128, spawn = { x: 0, z: 0 } } = {}) {
+  constructor({ worldId = "astrea-starter", historyCapacity = 128, spawn = { x: 0, z: 0 }, walkSpeed = 5, sprintMultiplier = 1.6 } = {}) {
     if (!finiteCoordinate(spawn?.x) || !finiteCoordinate(spawn?.z)) {
       throw new TypeError("A finite, bounded spawn position is required");
     }
+    if (!Number.isFinite(walkSpeed) || walkSpeed <= 0 || !Number.isFinite(sprintMultiplier) || sprintMultiplier < 1) {
+      throw new TypeError("Movement speeds must be positive and sprint multiplier must be at least 1");
+    }
+    this.#walkSpeed = walkSpeed;
+    this.#sprintMultiplier = sprintMultiplier;
     this.#worldId = worldId;
     this.#history = new ReplicationHistory({ worldId, capacity: historyCapacity });
     this.spawn = Object.freeze({ x: spawn.x, z: spawn.z });
@@ -51,7 +58,7 @@ export class AuthoritativeWorldRoom {
   join(context) {
     const playerId = this.#requireContext(context);
     if (this.#players.has(playerId)) return this.snapshot();
-    const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false };
+    const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false, direction: { x: 0, z: 0 }, sprint: false };
     this.#players.set(playerId, player);
     this.#commit([{ type: "player.joined", player: copyPlayer(player) }]);
     return this.snapshot();
@@ -68,16 +75,47 @@ export class AuthoritativeWorldRoom {
     if (typeof sprint !== "boolean") throw new TypeError("sprint must be boolean");
     const length = Math.hypot(direction.x, direction.z);
     const scale = length > 1 ? 1 / length : 1;
-    // The room records normalized intent. Actual displacement belongs to the
-    // authoritative simulation tick, not to client-provided coordinates.
-    player.moving = length > 0;
+    const normalized = { x: direction.x * scale, z: direction.z * scale };
     const delta = this.#commit([{
-      type: "player.movement-intent",
-      playerId,
-      direction: { x: direction.x * scale, z: direction.z * scale },
-      sprint
+      type: "player.movement-intent", playerId, direction: normalized, sprint
     }], serverTick);
+    // Only server-validated intent is retained. Clients never submit positions.
+    player.direction = normalized;
+    player.sprint = sprint;
+    player.moving = length > 0;
     return delta;
+  }
+
+  /** Advance one authoritative simulation step. deltaSeconds is server-owned. */
+  advanceTick({ deltaSeconds = 1 / 20, serverTick = this.#serverTick + 1 } = {}) {
+    if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0 || deltaSeconds > 0.25) {
+      throw new RangeError("deltaSeconds must be within (0, 0.25]");
+    }
+    if (!Number.isSafeInteger(serverTick) || serverTick <= this.#serverTick) {
+      throw new RangeError("serverTick must increase for each simulation step");
+    }
+    const events = [];
+    for (const player of this.#players.values()) {
+      if (!player.moving) continue;
+      const speed = this.#walkSpeed * (player.sprint ? this.#sprintMultiplier : 1);
+      const nextX = player.x + player.direction.x * speed * deltaSeconds;
+      const nextZ = player.z + player.direction.z * speed * deltaSeconds;
+      if (!finiteCoordinate(nextX) || !finiteCoordinate(nextZ)) {
+        player.moving = false;
+        player.direction = { x: 0, z: 0 };
+        player.sprint = false;
+        events.push({ type: "player.movement-blocked", playerId: player.id, reason: "world-boundary" });
+        continue;
+      }
+      player.x = nextX;
+      player.z = nextZ;
+      events.push({ type: "player.moved", player: copyPlayer(player) });
+    }
+    if (events.length === 0) {
+      this.#serverTick = serverTick;
+      return null;
+    }
+    return this.#commit(events, serverTick);
   }
 
   leave(context) {
