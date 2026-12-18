@@ -11,7 +11,7 @@ Principes non négociables :
 - Claude orchestre la conception, le code, la documentation et les vérifications. GitHub conserve le code, les décisions et l'historique.
 - Higgsfield sert aux références et concepts visuels. Meshy sert à générer des modèles 3D lorsque le service est disponible. Blender peut être utilisé dans un environnement cloud contrôlé par Claude si cet environnement existe et est vérifié ; aucune installation locale chez le créateur n'est requise.
 - Le runtime client de référence est Three.js r128, déjà utilisé par le prototype v3.7. Il reste le socle de développement actuel ; une migration ne peut être décidée qu'après comparaison et tests reproductibles.
-- La physique doit rester indépendante du rendu. Rapier.js est le candidat retenu pour l'adaptateur physique, mais son intégration reste à réaliser et à mesurer.
+- La physique doit rester indépendante du rendu. Rapier.js est le moteur physique retenu pour l'adaptateur AUP ; son intégration reste à réaliser et à mesurer.
 - Le serveur de jeu commence comme un monolithe modulaire autoritaire distinct du client. Son langage, son framework et la base de données restent à sélectionner après un prototype multijoueur mesuré.
 - Prévoir le multijoueur, l'autorité serveur, la persistance et la sécurité dès les fondations.
 - Aucune voix off, narration vocale, dialogue parlé, cinématique ou vidéo pré-rendue. Les animations sont réservées au gameplay temps réel.
@@ -124,7 +124,7 @@ Règles de réalisation :
 - utiliser des niveaux de fidélité : simulation détaillée près des joueurs, simplifiée à distance, agrégée pour les régions inactives ;
 - privilégier les interactions utiles au gameplay plutôt qu'une simulation scientifique exhaustive ;
 - imposer budgets CPU, fréquence et nombre d'objets simulés ;
-- isoler la physique derrière un adaptateur ; Rapier.js est le candidat de travail pour les collisions et corps rigides, à intégrer dans un prototype dédié avant validation.
+- isoler la physique derrière un adaptateur ; Rapier.js est retenu pour les corps rigides et collisions ; l'intégration dans AUP reste à faire et à valider.
 - ne pas confondre le moteur de rendu Three.js avec le moteur physique : ils ont des responsabilités et des cycles de mise à jour distincts.
 
 ### 5.3 Système universel de matériaux
