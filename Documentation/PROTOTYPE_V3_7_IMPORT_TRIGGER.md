@@ -1,1 +1,1 @@
-Temporary trigger for the verified v3.7 archive import workflow. The archive is checked against its original SHA-256 before extraction. Import target: Prototype/v3.7/. Main branch remains untouched.
+Trigger for final browser verification of the imported ASTREA prototype v3.7. The archive was verified against its original SHA-256 and imported into Prototype/v3.7/. Main remains untouched.
