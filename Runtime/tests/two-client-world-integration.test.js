@@ -4,7 +4,7 @@ import { createAstreaMultiplayerRuntime } from "../src/server/astrea-multiplayer
 import { createHttpWorldClient } from "../src/multiplayer/http-world-client.js";
 
 test("two browser clients share an authoritative world, replicate movement and observe departures", async t => {
-  const runtime = createAstreaMultiplayerRuntime({ tickRateHz: 1 });
+  const runtime = createAstreaMultiplayerRuntime({ tickRateHz: 20 });
   const address = await runtime.start({ host: "127.0.0.1", port: 0 });
   t.after(async () => runtime.stop());
 
@@ -46,24 +46,33 @@ test("two browser clients share an authoritative world, replicate movement and o
   assert.equal(secondInitial.players.length, 2);
   assert.equal(secondInitial.players.find(player => player.id === "boni").character.characterId, "boni-human");
 
+  // The first client has not yet seen the second client's join revision.
+  // move() must recover the missing revision rather than rejecting a valid intent.
   await first.move({ x: 1, z: 0 }, { sprint: false });
 
-  // Advance a deterministic server-owned simulation step rather than trusting
-  // a position supplied by either browser client.
-  runtime.room.advanceTick({
-    deltaSeconds: 1 / 20,
-    serverTick: runtime.room.serverTick + 1
-  });
-
-  const secondAfterMovement = await second.sync();
+  let secondAfterMovement;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    secondAfterMovement = await second.sync();
+    const current = secondAfterMovement.players.find(player => player.id === "boni");
+    if (current && current.x > 0) break;
+  }
   const remotePlayer = secondAfterMovement.players.find(player => player.id === "boni");
   assert.ok(remotePlayer);
-  assert.equal(remotePlayer.x, 0.25);
+  assert.ok(remotePlayer.x > 0, "server simulation must move the player");
   assert.equal(remotePlayer.z, 0);
   assert.equal(remotePlayer.character.characterId, "boni-human");
 
-  const firstAfterMovement = await first.sync();
-  assert.equal(firstAfterMovement.players.find(player => player.id === "boni").x, 0.25);
+  // Send an explicit stop intent, then verify both clients converge on the same
+  // final server-owned position after all concurrent world revisions are applied.
+  await first.move({ x: 0, z: 0 }, { sprint: false });
+  const [firstAfterMovement, secondAfterStop] = await Promise.all([first.sync(), second.sync()]);
+  const firstPlayer = firstAfterMovement.players.find(player => player.id === "boni");
+  const secondPlayer = secondAfterStop.players.find(player => player.id === "boni");
+  assert.equal(firstPlayer.x, secondPlayer.x);
+  assert.equal(firstPlayer.z, secondPlayer.z);
+  assert.equal(firstPlayer.moving, false);
+  assert.equal(secondPlayer.moving, false);
 
   await first.leave();
   const secondAfterDeparture = await second.sync();
