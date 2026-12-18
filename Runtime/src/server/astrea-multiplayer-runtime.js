@@ -1,5 +1,6 @@
 import { AuthoritativeWorldRoom } from "./authoritative-world-room.js";
 import { CharacterProfileStore } from "./character-profile-store.js";
+import { PersistentCharacterProfileStore } from "./persistent-character-profile-store.js";
 import { createAstreaHttpServer } from "./http-multiplayer-server.js";
 import { SessionRegistry } from "./session-registry.js";
 import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
@@ -13,24 +14,35 @@ import { createWorldSimulationLoop } from "./world-simulation-loop.js";
 export function createAstreaMultiplayerRuntime({
   sessions = new SessionRegistry(),
   room,
-  characterProfiles = new CharacterProfileStore(),
+  characterProfiles,
+  characterProfileFilePath,
   resolveCharacterProfile,
   allowedOrigins = [],
   tickRateHz = 20,
   onError = error => { throw error; }
 } = {}) {
-  if (!characterProfiles || typeof characterProfiles.getSelectedCharacter !== "function") throw new TypeError("A character profile store is required");
+  if (characterProfiles !== undefined && characterProfileFilePath !== undefined) {
+    throw new TypeError("Provide either characterProfiles or characterProfileFilePath, not both");
+  }
+  if (characterProfileFilePath !== undefined &&
+      (typeof characterProfileFilePath !== "string" || !characterProfileFilePath.trim())) {
+    throw new TypeError("characterProfileFilePath must be a non-empty path");
+  }
+  const profileStore = characterProfiles ?? (characterProfileFilePath
+    ? new PersistentCharacterProfileStore({ filePath: characterProfileFilePath })
+    : new CharacterProfileStore());
+  if (!profileStore || typeof profileStore.getSelectedCharacter !== "function") throw new TypeError("A character profile store is required");
   if (resolveCharacterProfile !== undefined && typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");
-  const profileResolver = resolveCharacterProfile ?? (context => characterProfiles.getSelectedCharacter(context.playerId));
+  const profileResolver = resolveCharacterProfile ?? (context => profileStore.getSelectedCharacter(context.playerId));
   const worldRoom = room ?? new AuthoritativeWorldRoom({ resolveCharacterProfile: profileResolver });
-  const server = createAstreaHttpServer({ sessions, room: worldRoom, characterProfiles, allowedOrigins });
+  const server = createAstreaHttpServer({ sessions, room: worldRoom, characterProfiles: profileStore, allowedOrigins });
   const simulation = createWorldSimulationLoop({ room: worldRoom, tickRateHz, onError });
   let listening = false;
 
   return Object.freeze({
     server,
     sessions,
-    characterProfiles,
+    characterProfiles: profileStore,
     createIdentitySessionIssuer({ verifyIdentityToken, ttlMs } = {}) {
       return createVerifiedIdentitySessionIssuer({ sessions, verifyIdentityToken, ttlMs });
     },
@@ -41,7 +53,7 @@ export function createAstreaMultiplayerRuntime({
       if (!Number.isInteger(port) || port < 0 || port > 65535 || typeof host !== "string" || !host) {
         throw new TypeError("A valid host and TCP port are required");
       }
-      if (typeof characterProfiles.initialize === "function") await characterProfiles.initialize();
+      if (typeof profileStore.initialize === "function") await profileStore.initialize();
       await new Promise((resolve, reject) => {
         const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
         const onListening = () => { server.off("error", onErrorOnce); resolve(); };
@@ -62,8 +74,8 @@ export function createAstreaMultiplayerRuntime({
         });
         listening = false;
       }
-      if (typeof characterProfiles.flush === "function" && characterProfiles.initialized) {
-        await characterProfiles.flush();
+      if (typeof profileStore.flush === "function" && profileStore.initialized) {
+        await profileStore.flush();
       }
     },
     get listening() { return listening; }
