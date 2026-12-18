@@ -13,7 +13,8 @@ on:
       - feature/world-shard-lease-enforcement
       - feature/websocket-world-transport
       - feature/database-clock-shard-leases
-      - feature/permanent-origin-server-routing\n      - feature/server-directory-capacity
+      - feature/permanent-origin-server-routing
+      - feature/server-directory-capacity
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
@@ -21,7 +22,8 @@ on:
     branches:
       - main
       - integration/prototype-v3.7
-      - feature/two-client-world-integration\n      - feature/permanent-origin-server-routing
+      - feature/two-client-world-integration
+      - feature/permanent-origin-server-routing
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
