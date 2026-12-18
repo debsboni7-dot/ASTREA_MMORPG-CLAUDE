@@ -160,7 +160,7 @@ test("runtime rejects ambiguous or empty durable character store configuration",
   assert.throws(() => createAstreaMultiplayerRuntime({
     characterProfiles: store,
     characterProfileFilePath: "/tmp/astrea-characters.json"
-  }), /either characterProfiles or characterProfileFilePath/);
+  }), /only one of characterProfiles, characterProfileFilePath, or postgresPool/);
   assert.throws(() => createAstreaMultiplayerRuntime({
     characterProfileFilePath: "   "
   }), /non-empty path/);
@@ -211,4 +211,34 @@ test("runtime awaits asynchronous character repositories for join and character 
   } finally {
     await runtime.stop();
   }
+});
+
+
+test("runtime initializes an injected PostgreSQL pool before opening its HTTP listener", async () => {
+  const statements = [];
+  const pool = {
+    async query(sql, values = []) {
+      statements.push({ sql, values });
+      return { rowCount: 1, rows: [{ astrea_ready: 1 }] };
+    },
+    async connect() { throw new Error("No manual transaction expected during startup"); }
+  };
+  const runtime = createAstreaMultiplayerRuntime({ postgresPool: pool });
+  assert.equal(typeof runtime.characterProfiles.getSelectedCharacter, "function");
+  const address = await runtime.start({ port: 0, host: "127.0.0.1" });
+  try {
+    assert.ok(address.port > 0);
+    assert.equal(statements.length, 1);
+    assert.match(statements[0].sql, /SELECT 1 AS astrea_ready/);
+  } finally {
+    await runtime.stop();
+  }
+});
+
+test("runtime rejects invalid or ambiguous PostgreSQL profile storage configuration", () => {
+  assert.throws(() => createAstreaMultiplayerRuntime({ postgresPool: {} }), /PostgreSQL-compatible pool/);
+  assert.throws(() => createAstreaMultiplayerRuntime({
+    postgresPool: { query() {}, connect() {} },
+    characterProfileFilePath: "/tmp/characters.json"
+  }), /only one of characterProfiles, characterProfileFilePath, or postgresPool/);
 });
