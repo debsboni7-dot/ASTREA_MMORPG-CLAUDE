@@ -1,89 +1,94 @@
-# ASTREA prototype v3.7 - dossier d'intégration
+# ASTREA prototype v3.7 — dossier d'intégration
 
-Date de réception : 2026-12-18  
-Archive source : `ASTREA_prototype_v3_7.zip`  
-Branche de préparation : `integration/prototype-v3.7`
+Date : 2026-12-18  
+Dépôt : `debsboni7-dot/ASTREA_MMORPG-CLAUDE`  
+Branche : `integration/prototype-v3.7`  
+Chemin : `Prototype/v3.7/`
 
-## Décision d'intégration
+## Source vérifiée
 
-Le prototype v3.7 est conservé comme base technique de référence pour la prochaine tranche ASTREA. Il utilise Three.js r128 et contient une application web jouable, des scripts de production Blender, des modèles GLB, des contrôles qualité Playwright et un workflow GitHub Actions.
+- Archive : `ASTREA_prototype_v3_7.zip`
+- Taille : 19 232 556 octets
+- SHA-256 : `dd6dcda51a0892a48f8f099e47b7dfabc8a9cec248319e0eb6ea6986274cd7ae`
+- Test ZIP : aucun membre corrompu
+- Inventaire : 136 entrées ZIP, dont exactement 115 fichiers
+- Taille décompressée annoncée : 20 989 434 octets
 
-L'intégration est préparée dans une branche distincte. Aucun fichier de `main` n'a été remplacé ou supprimé.
+## Résultat de l'import GitHub
 
-## Inventaire vérifié de l'archive
+<badge>Import complet vérifié</badge>
 
-L'archive contient 136 entrées ZIP, dont 115 fichiers et des entrées de dossiers. Taille totale décompressée annoncée par l'archive : 20 989 434 octets.
+Les 115 fichiers de l'archive sont présents sous `Prototype/v3.7/`. La comparaison automatisée entre le contenu ZIP et l'arborescence GitHub a confirmé :
 
-| Zone | Contenu |
-|---|---|
-| `prototype/` | Application web Three.js r128, code du monde, caméra, entrées, joueur, interactions, décors, UI, CSS, images de référence et modèles GLB |
-| `quality-control/` | Scripts de vérification, tests Playwright, configuration Chromium, rapports JSON/Markdown et captures |
-| `Tools/blender/` | Scripts Python de génération de modèles et textures sources |
-| `.github/workflows/pages.yml` | Vérification automatisée et déploiement GitHub Pages |
-| `INTEGRATION_LOT1.md` | Note d'intégration et limites connues du lot 1 |
+- 115 fichiers attendus ;
+- 115 fichiers suivis ;
+- 0 fichier manquant ;
+- 0 fichier supplémentaire dans le dossier importé.
 
-### Modèles GLB présents
+Les 19 rapports et captures auparavant exclus par le `.gitignore` ont été restaurés explicitement. La synchronisation a été exécutée par le workflow GitHub Actions `Synchronize ASTREA v3.7 archive`, run [50295728497](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50295728497), terminé avec succès.
 
-- `femme_walk.glb`
-- `femme_idle.glb`
-- `femme_meshy.glb`
-- `human_base_male_01.glb`
-- `house_medieval_01.glb`
-- `bridge_stone_01.glb`
-- `door_wood_01.glb`
-- `chest_wood_01.glb`
-- `rock_small_01.glb`
-- `rock_medium_01.glb`
-- `rock_large_01.glb`
+## Contenu importé
 
-## Vérifications documentaires
+- Application web Three.js r128 : monde, caméra, contrôles, personnage, interactions et interface.
+- 11 modèles GLB.
+- 26 textures JPG.
+- 7 références visuelles JPG.
+- 2 maquettes UI JPG.
+- Scripts Blender Python et outils de build.
+- 44 tests Playwright, scripts de contrôle, rapports et captures.
+- Workflow Pages conservé dans le dossier du prototype ; il n'a pas remplacé le workflow racine du dépôt.
 
-Le README du prototype indique explicitement que le runtime est Three.js r128, que les commandes tactiles et clavier sont prévues, et que la validation existante concerne Chromium headless, avec mobile émulé. Il précise que les performances réelles Android et iOS ne sont pas mesurées.
+Les 46 ressources visuelles sont inscrites dans `Assets_Source/Asset_Registry.csv`. Les provenances, licences et attributions inconnues restent marquées « à vérifier » : l'import dans Git ne constitue pas une validation des droits de redistribution.
 
-Le rapport `INTEGRATION_LOT1.md` décrit les interactions, collisions et animations validées dans une copie de travail. Il précise également les limites : mannequin provisoire, collisions simplifiées, état des portes/coffres non persistant, absence de combat et absence de test sur téléphone réel.
+## Vérification Git LFS
 
-Les résultats de test présents dans l'archive sont des rapports historiques fournis avec celle-ci. Ils ne sont pas présentés comme une nouvelle exécution effectuée pendant cette importation.
+Les fichiers binaires sont stockés par Git LFS. Trois objets représentatifs ont été téléchargés depuis GitHub et vérifiés comme vrais fichiers, pas seulement comme pointeurs LFS :
 
-## Politique de conservation et limites du transfert
+| Fichier | Taille reçue | Signature |
+|---|---:|---|
+| `femme_walk.glb` | 4 973 948 octets | `glTF` |
+| `ref01.jpg` | 178 555 octets | JPEG |
+| `stone_wall_albedo.jpg` | 30 858 octets | JPEG |
 
-- L'archive originale est conservée comme source immuable.
-- Les chemins du prototype seront isolés sous `Prototype/v3.7/` afin d'éviter les collisions avec les dossiers documentaires et d'assets déjà présents sur `main`.
-- Le workflow fourni restera d'abord un fichier de référence dans le dossier isolé. Il ne sera pas activé automatiquement depuis son emplacement imbriqué.
-- Aucun workflow GitHub Pages existant ne sera remplacé.
-- Les gros fichiers binaires (GLB, JPG et PNG) doivent être transférés sans conversion ni corruption. L'interface GitHub disponible dans cette session ne fournit pas de transfert direct de fichiers locaux binaires : ce commit ne prétend donc pas contenir ces fichiers ni l'application exécutable.
-- Aucun fichier du dépôt principal n'est écrasé à cette étape.
+SHA-256 de `femme_walk.glb` : `0eb22993128969b1f03f8af36325d75f26a8394767349ca26b135b772347db08`.
 
-## Étapes suivantes
+## Contrôles qualité
 
-1. Transférer les sources textuelles du prototype dans `Prototype/v3.7/`.
-2. Transférer les modèles GLB et images binaires à l'identique, en vérifiant leurs tailles et empreintes SHA-256.
-3. Ajouter un point d'entrée de démonstration sans modifier le déploiement existant.
-4. Exécuter les contrôles statiques et Playwright sur le contenu effectivement importé.
-5. Tester sur un véritable appareil Android avant toute affirmation de performance mobile.
-6. Après validation, ouvrir une Pull Request vers `main`.
+- Contrôles statiques Node : **43/43 réussis**.
+- Syntaxe JS/MJS et Python : vérifiée dans le contrôle initial.
+- Tests Chromium/Playwright : une exécution GitHub Actions est encore en cours ; aucun verdict final n'est annoncé.
+- Les rapports de test contenus dans l'archive sont des résultats historiques et ne remplacent pas une nouvelle exécution.
+- Aucune validation sur appareil Android physique n'a été effectuée.
 
-## Statut
+Le run de validation principal est consultable dans [GitHub Actions](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions). La synchronisation des fichiers est terminée, mais la validation navigateur reste un point bloquant avant fusion.
 
-- [x] Archive reçue et inventaire ZIP inspecté.
-- [x] Contrôle statique local de l'archive : 43/43 vérifications réussies.
-- [x] Vérification syntaxique Node.js des fichiers JS/MJS et compilation syntaxique Python réussies.
-- [x] Branche d'intégration isolée créée.
-- [x] Aucun fichier existant de `main` modifié.
-- [x] Archive ZIP testée : aucun membre corrompu.
-- [x] SHA-256 de l'archive calculé et enregistré.
-- [x] Contrôles statiques exécutés localement : 43/43 réussis.
-- [ ] Import exhaustif des 115 fichiers de l'archive : le code et les assets sont présents, mais 19 captures/rapports historiques ont été ignorés par le .gitignore. Le workflow a été corrigé pour les restaurer avec git add -f.
-- [ ] Tests Chromium réexécutés depuis le dépôt intégré.
-- [ ] Déploiement de démonstration validé.
+## Limites fonctionnelles connues du lot v3.7
 
-## Résultat de l'importation GitHub
+Le prototype constitue une base technique web, pas un MMORPG complet. Il reste notamment à développer ou valider :
 
-L'importation principale a été effectuée dans integration/prototype-v3.7 sous Prototype/v3.7/. Le contrôle de l'arborescence a révélé 96 fichiers suivis sur les 115 fichiers de l'archive : 19 captures d'écran et rapports historiques étaient exclus par le .gitignore du prototype. Le workflow a été corrigé pour les extraire à chaque exécution et les ajouter explicitement avec git add -f. L'import exhaustif n'est donc pas encore déclaré terminé avant la fin de cette synchronisation.
+- serveur autoritaire et connexion multijoueur ;
+- comptes, personnages persistants et sauvegardes ;
+- combat et magie complets ;
+- persistance des portes, coffres et états du monde ;
+- simulation universelle AUC/AUP/AUBE/AUCO/AUE ;
+- performances sur appareil Android réel.
 
-Contrôle LFS : le fichier femme_walk.glb possède un pointeur Git LFS dont l'objet réel a été téléchargé avec succès depuis media.githubusercontent.com. Taille reçue : 4 973 948 octets ; signature glTF valide ; SHA-256 de l'objet : 0eb22993128969b1f03f8af36325d75f26a8394767349ca26b135b772347db08.
+Le mannequin actuel est provisoire et les collisions sont simplifiées. Ces limites sont conservées comme tâches de développement, pas masquées par l'import.
 
-Le registre `Assets_Source/Asset_Registry.csv` contient maintenant 46 entrées pour les modèles GLB, références visuelles, maquettes UI et textures de l'archive. Les licences, attributions et outils sources sont explicitement marqués « à vérifier » : leur présence dans l'archive ne vaut pas validation de droits. Trois objets LFS ont été téléchargés et contrôlés par signature : GLB `femme_walk.glb` (4 973 948 octets), image `ref01.jpg` (178 555 octets) et texture `stone_wall_albedo.jpg` (30 858 octets).
+## Protection de main
 
-Les 43 contrôles statiques locaux de l'archive ont réussi. Les rapports historiques Chromium ne remplacent pas une nouvelle exécution. Le workflow GitHub Actions doit synchroniser les 19 fichiers manquants puis exécuter les contrôles Chromium ; aucun succès navigateur ne doit être annoncé avant son résultat final.
+La branche `main` n'a été ni modifiée ni fusionnée. Le prototype et les documents consolidés restent sur `integration/prototype-v3.7`. Aucune Pull Request n'est fusionnée à ce stade.
 
-La branche main reste inchangée. La fusion ne doit intervenir qu'après import exhaustif, tests et revue des différences.
+## Checklist
+
+- [x] Archive originale vérifiée par SHA-256.
+- [x] 115/115 fichiers importés et comparés.
+- [x] 19 rapports/captures restaurés.
+- [x] Modèles et textures stockés via Git LFS.
+- [x] Trois objets LFS réels téléchargés et vérifiés.
+- [x] 46 ressources visuelles inscrites au registre.
+- [x] Contrôles statiques : 43/43.
+- [ ] Tests Chromium/Playwright terminés avec un résultat exploitable.
+- [ ] Défauts navigateur éventuels corrigés et retestés.
+- [ ] Validation sur appareil Android physique.
+- [ ] Revue finale puis Pull Request vers `main`.
