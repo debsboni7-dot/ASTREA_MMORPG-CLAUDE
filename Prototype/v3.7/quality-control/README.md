@@ -29,3 +29,6 @@ Le workflow `.github/workflows/pages.yml` exécute ces vérifications sur chaque
 
 ## Hook pré-commit (optionnel)
 `scripts/pre-commit.sh` lance les vérifications statiques avant chaque commit. Sur téléphone, ce hook n'est pas applicable : la vérification se fait alors via GitHub Actions.
+
+
+Le serveur local de contrôle qualité expose aussi le dossier `Runtime/` sous `/Runtime/`, en lecture seule, afin que le module du prototype puisse importer le client HTTP partagé sans dupliquer son implémentation. Les fichiers du prototype et du runtime restent servis depuis leurs dossiers du dépôt respectifs.
