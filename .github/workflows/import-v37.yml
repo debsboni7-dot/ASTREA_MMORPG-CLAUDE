@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/import-v37.yml'
       - 'Documentation/PROTOTYPE_V3_7_IMPORT.md'
+      - 'Documentation/PROTOTYPE_V3_7_IMPORT_TRIGGER.md'
 
 permissions:
   contents: write
@@ -16,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  import-prototype:
+  import-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout integration branch
@@ -24,6 +25,7 @@ jobs:
         with:
           ref: integration/prototype-v3.7
           fetch-depth: 0
+          lfs: true
 
       - name: Download and verify original archive
         shell: bash
@@ -35,27 +37,30 @@ jobs:
           echo 'dd6dcda51a0892a48f8f099e47b7dfabc8a9cec248319e0eb6ea6986274cd7ae  /tmp/ASTREA_prototype_v3_7.zip' | sha256sum --check
           unzip -t /tmp/ASTREA_prototype_v3_7.zip
 
-      - name: Import without overwriting existing project files
+      - name: Import prototype if not already present
         shell: bash
         run: |
           set -euo pipefail
-          test ! -e Prototype/v3.7
-          mkdir -p /tmp/astrea-v37
-          unzip -q /tmp/ASTREA_prototype_v3_7.zip -d /tmp/astrea-v37
-          mkdir -p Prototype/v3.7
-          cp -a /tmp/astrea-v37/. Prototype/v3.7/
-          find Prototype/v3.7 -type f | sort
+          if [ ! -e Prototype/v3.7 ]; then
+            mkdir -p /tmp/astrea-v37 Prototype/v3.7
+            unzip -q /tmp/ASTREA_prototype_v3_7.zip -d /tmp/astrea-v37
+            cp -a /tmp/astrea-v37/. Prototype/v3.7/
+            git add Prototype/v3.7
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Import original ASTREA prototype v3.7'
+            git push origin HEAD:integration/prototype-v3.7
+          else
+            echo 'Prototype v3.7 already imported; running verification only.'
+          fi
 
-      - name: Run static validation
+      - name: Install Node dependencies
         working-directory: Prototype/v3.7/quality-control
-        run: node scripts/static-check.mjs
+        run: npm ci
 
-      - name: Commit imported prototype
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add Prototype/v3.7
-          git commit -m 'Import original ASTREA prototype v3.7'
-          git push origin HEAD:integration/prototype-v3.7
+      - name: Install Chromium
+        run: npx --prefix Prototype/v3.7/quality-control playwright install --with-deps chromium
+
+      - name: Run static and browser verification
+        working-directory: Prototype/v3.7/quality-control
+        run: npm run verify
