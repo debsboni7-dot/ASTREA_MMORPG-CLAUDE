@@ -36,7 +36,7 @@ export function createVerifiedIdentitySessionIssuer({
           typeof identity.playerId !== "string" || !playerIdPattern.test(identity.playerId)) {
         throw new Error("Identity provider did not return a verified canonical playerId");
       }
-      const session = sessions.createFromVerifiedIdentity({
+      const session = await sessions.createFromVerifiedIdentity({
         playerId: identity.playerId,
         ttlMs
       });
