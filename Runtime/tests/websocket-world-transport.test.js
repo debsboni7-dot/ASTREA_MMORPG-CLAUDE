@@ -8,6 +8,7 @@ class FakeSocket extends EventEmitter {
   readyState = 1;
   sent = [];
   closeCode = null;
+  bufferedAmount = 0;
   send(value) { this.sent.push(JSON.parse(value)); }
   close(code, reason) {
     this.closeCode = { code, reason };
@@ -23,7 +24,7 @@ async function flushMessages() {
   await new Promise(resolve => setImmediate(resolve));
 }
 
-function createHarness() {
+function createHarness(options = {}) {
   const runtime = createAstreaMultiplayerRuntime();
   runtime.characterProfiles.registerCharacter("player-1", {
     characterId: "char-1", name: "Kael", race: "human", sex: "male",
@@ -40,6 +41,7 @@ function createHarness() {
     room: runtime.room,
     characterProfiles: runtime.characterProfiles,
     allowedOrigins: ["https://game.astrea.example"],
+    ...options,
     schedule(callback, interval) {
       assert.equal(interval, 50);
       pump = callback;
@@ -140,5 +142,44 @@ test("WebSocket resume uses the server's sent-revision watermark to avoid duplic
   const resumed = h.socket.sent.at(-1);
   assert.equal(resumed.type, "world.resume");
   assert.equal(resumed.plan.type, "up-to-date");
+  h.transport.close();
+});
+
+
+test("WebSocket transport caps unauthenticated connections and expires authentication attempts", async () => {
+  let timeoutCallback;
+  const h = createHarness({
+    maxClients: 1,
+    authenticationTimeoutMs: 500,
+    scheduleTimeout(callback, delay) {
+      assert.equal(delay, 500);
+      timeoutCallback = callback;
+      return "auth-timeout";
+    },
+    cancelTimeout() {}
+  });
+  const overflow = new FakeSocket();
+  h.webSocketServer.emit("connection", overflow, { headers: { origin: "https://game.astrea.example" } });
+  assert.equal(overflow.closeCode.code, 1013);
+  assert.equal(h.transport.clientCount, 1);
+
+  timeoutCallback();
+  assert.equal(h.socket.closeCode.code, 1008);
+  assert.equal(h.transport.clientCount, 0);
+  h.transport.close();
+});
+
+test("WebSocket transport disconnects slow consumers instead of buffering unbounded world deltas", async () => {
+  const h = createHarness({ maxBufferedBytes: 1024 });
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  h.socket.message({ type: "join" });
+  await flushMessages();
+  h.socket.bufferedAmount = 2048;
+  h.runtime.room.move({ playerId: "player-1" }, { x: 1, z: 0 });
+  h.pump();
+  assert.equal(h.socket.closeCode.code, 1013);
+  assert.equal(h.transport.clientCount, 0);
+  assert.equal(h.runtime.room.playerCount, 0);
   h.transport.close();
 });
