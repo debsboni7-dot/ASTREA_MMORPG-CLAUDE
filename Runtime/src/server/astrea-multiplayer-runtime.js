@@ -57,7 +57,7 @@ export function createAstreaMultiplayerRuntime({
   if (worldShard !== undefined && (!worldShards || !worldShard || typeof worldShard !== "object" || Array.isArray(worldShard))) {
     throw new TypeError("worldShard requires postgresPool and a shard configuration object");
   }
-  const profileStore = characterProfiles ?? (postgresPool
+  if (worldShard?.publicEndpoint !== undefined && typeof worldShard.getCurrentPlayerCount !== "undefined" && typeof worldShard.getCurrentPlayerCount !== "function") {\n    throw new TypeError("worldShard.getCurrentPlayerCount must be a function");\n  }\n  const profileStore = characterProfiles ?? (postgresPool
     ? new PostgresCharacterProfileRepository({ pool: postgresPool })
     : characterProfileFilePath
       ? new PersistentCharacterProfileStore({ filePath: characterProfileFilePath })
@@ -92,7 +92,7 @@ export function createAstreaMultiplayerRuntime({
   });
   const server = createAstreaHttpServer({
     sessions: sessionStore, room: worldRoom, characterProfiles: profileStore,
-    allowedOrigins, assertWorldWriteAuthority, playerServerRoutes, serverId
+    allowedOrigins, assertWorldWriteAuthority, playerServerRoutes, serverDirectory, serverId
   });
   let listening = false;
   let directoryHeartbeat = null;
