@@ -114,7 +114,11 @@ export function createAstreaHttpServer({
       if (!authenticated) return send(401, { error: "unauthorized" });
       if (url.pathname.startsWith("/world/")) assertWorldWriteAuthority();
 
-      if (serverDirectory && request.method === "GET" && url.pathname === "/servers") {\n        const servers = await serverDirectory.listAvailable({ excludeServerId: serverId });\n        return send(200, { servers });\n      }\n      if (playerServerRoutes && request.method === "GET" && url.pathname === "/player/route") {
+      if (serverDirectory && request.method === "GET" && url.pathname === "/servers") {
+        const servers = await serverDirectory.listAvailable({ excludeServerId: serverId });
+        return send(200, { servers });
+      }
+      if (playerServerRoutes && request.method === "GET" && url.pathname === "/player/route") {
         const route = await playerServerRoutes.getOrAssignOrigin({
           playerId: authenticated.context.playerId,
           candidateServerId: serverId
