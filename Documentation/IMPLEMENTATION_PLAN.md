@@ -277,6 +277,6 @@ Une tâche est terminée uniquement si :
 
 ## 12. Première tâche à exécuter après ce plan
 
-**Tâche suivante : terminer la synchronisation exhaustive de l'archive v3.7 et valider son fonctionnement.**
+**Tâche suivante : terminer la validation Chromium et consolider le premier AUC.**
 
-Restaurer les captures et rapports historiques exclus par le .gitignore, vérifier que les 115 fichiers de l'archive sont représentés dans GitHub, exécuter les tests statiques et Chromium, puis corriger les défauts bloquants. Après cette validation, commencer l'extraction du noyau AUC sans casser le prototype historique. Aucun fichier existant ne doit être supprimé ou déplacé pendant cette phase.
+L'archive v3.7 est maintenant importée à 115/115 fichiers et le premier noyau AUC est présent sous `Runtime/` avec 5 tests Node réussis. Terminer la campagne Chromium, diagnostiquer les échecs éventuels, puis enrichir AUC avec les composants de domaine et leurs tests. Préserver le prototype historique et ne pas introduire de dépendance réseau ou de persistance avant d'avoir défini les contrats serveur.
