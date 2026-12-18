@@ -62,7 +62,7 @@ test("registration requires a valid lease-backed fencing token and endpoint", as
     serverId: "shard-a", worldId: "world-1", endpoint: "https://game.example.test",
     maxPlayers: 20, currentPlayers: 3, fencingToken: "8"
   }), true);
-  assert.throws(() => directory.register({
+  await assert.rejects(directory.register({
     serverId: "shard-a", worldId: "world-1", endpoint: "file:///tmp/game",
     maxPlayers: 20, fencingToken: "8"
   }), /HTTP\(S\)/);

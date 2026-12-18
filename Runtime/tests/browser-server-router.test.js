@@ -70,7 +70,7 @@ test("return-to-origin resolves and reconnects to the permanent server", async (
     fetchImpl: async (url, options) => {
       calls.push({ url, options });
       if (url.endsWith("/player/transfer/return")) return response(200, {
-        originServerId: "home-a", currentServerId: "home-a", transferStatus: "home"
+        route: { originServerId: "home-a", currentServerId: "home-a", transferStatus: "home" }
       });
       if (url.endsWith("/servers/home-a")) return response(200, {
         server: { serverId: "home-a", endpoint: "https://home.example.test", status: "ready" }
