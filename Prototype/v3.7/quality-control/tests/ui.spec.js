@@ -28,6 +28,11 @@ test('démarrage : l\'écran de sélection est affiché, pas le HUD', async ({ p
   expect(await isActive(page, 'screen-hud')).toBe(false);
   expect(await page.locator('#cards .card').count()).toBe(0);
   await expect(page.locator('#character-preview-canvas')).toBeVisible();
+  const playHitTarget = await page.locator('#btn-play').evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.id;
+  });
+  expect(playHitTarget, 'le canvas 3D ne doit pas intercepter le bouton Jouer').toBe('btn-play');
   expect(await page.evaluate(() => ASTREA.Game.started())).toBe(false);
   expect(errors.filter(e => e.startsWith('pageerror')), 'erreurs bloquantes').toEqual([]);
 });
