@@ -107,6 +107,7 @@ export function createAstreaMultiplayerRuntime({
     characterProfiles: profileStore,
     worldShards,
     playerServerRoutes,
+    serverDirectory,
     serverId,
     worldShardGuard,
     attachWebSocketTransport(options = {}) {
@@ -143,6 +144,18 @@ export function createAstreaMultiplayerRuntime({
           await worldShardGuard.acquire();
           leaseAcquired = true;
         }
+        if (serverDirectory) {
+          if (!Number.isSafeInteger(worldShard.maxPlayers) || worldShard.maxPlayers < 1) {
+            throw new TypeError("worldShard.maxPlayers is required when publicEndpoint enables server discovery");
+          }
+          await serverDirectory.register({
+            serverId, worldId: worldShard.worldId, endpoint: worldShard.publicEndpoint,
+            maxPlayers: worldShard.maxPlayers,
+            currentPlayers: worldShard.getCurrentPlayerCount ? worldShard.getCurrentPlayerCount() : 0,
+            fencingToken: worldShardGuard.lease.fencingToken
+          });
+          directoryRegistered = true;
+        }
         await new Promise((resolve, reject) => {
           const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
           const onListening = () => { server.off("error", onErrorOnce); resolve(); };
@@ -152,12 +165,26 @@ export function createAstreaMultiplayerRuntime({
         });
         listening = true;
         worldShardGuard?.startRenewal();
+        if (serverDirectory) {
+          directoryHeartbeat = setInterval(async () => {
+            try {
+              const currentPlayers = worldShard.getCurrentPlayerCount ? worldShard.getCurrentPlayerCount() : 0;
+              const alive = await serverDirectory.heartbeat({ serverId, fencingToken: worldShardGuard.lease?.fencingToken, currentPlayers });
+              if (!alive) { clearInterval(directoryHeartbeat); directoryHeartbeat = null; }
+            } catch (error) { try { onError(error); } catch { /* stale heartbeats expire and the server disappears */ } }
+          }, Math.max(1000, Math.floor(serverDirectory.heartbeatMaxAgeMs / 3)));
+          directoryHeartbeat.unref?.();
+        }
         simulation.start();
         return server.address();
       } catch (error) {
         if (listening) {
           await new Promise(resolve => server.close(() => resolve()));
           listening = false;
+        }
+        if (directoryRegistered) {
+          try { await serverDirectory.unregister({ serverId, fencingToken: worldShardGuard.lease.fencingToken }); } catch { /* preserve startup error */ }
+          directoryRegistered = false;
         }
         if (leaseAcquired) await worldShardGuard.release();
         throw error;
@@ -166,6 +193,13 @@ export function createAstreaMultiplayerRuntime({
     async stop() {
       simulation.stop();
       worldShardGuard?.stopRenewal();
+      if (directoryHeartbeat) { clearInterval(directoryHeartbeat); directoryHeartbeat = null; }
+      if (directoryRegistered) {
+        const fencingToken = worldShardGuard.lease?.fencingToken;
+        await serverDirectory.markDraining({ serverId, fencingToken });
+        await serverDirectory.unregister({ serverId, fencingToken });
+        directoryRegistered = false;
+      }
       if (listening) {
         await new Promise((resolve, reject) => {
           server.close(error => error ? reject(error) : resolve());
