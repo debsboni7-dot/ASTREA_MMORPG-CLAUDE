@@ -2,6 +2,7 @@ import { AuthoritativeWorldRoom } from "./authoritative-world-room.js";
 import { CharacterProfileStore } from "./character-profile-store.js";
 import { createAstreaHttpServer } from "./http-multiplayer-server.js";
 import { SessionRegistry } from "./session-registry.js";
+import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
 import { createWorldSimulationLoop } from "./world-simulation-loop.js";
 
 /**
@@ -30,6 +31,9 @@ export function createAstreaMultiplayerRuntime({
     server,
     sessions,
     characterProfiles,
+    createIdentitySessionIssuer({ verifyIdentityToken, ttlMs } = {}) {
+      return createVerifiedIdentitySessionIssuer({ sessions, verifyIdentityToken, ttlMs });
+    },
     room: worldRoom,
     simulation,
     async start({ port = 0, host = "127.0.0.1" } = {}) {
