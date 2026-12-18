@@ -280,10 +280,10 @@ Une tâche est terminée uniquement si :
 **Statut des prérequis :** archive v3.7 importée à 115/115 fichiers ; 43/43 contrôles statiques ; 44/44 tests Chromium réussis sans test ignoré ; cinq fondations AUC/AUP/AUBE/AUCO/AUE présentes sous `Runtime/`, avec 33 tests Node réussis.
 
 **Travail suivant :**
-1. définir les schémas versionnés de commandes, événements et snapshots réseau, indépendants du transport ;
-2. définir la frontière entre intentions client et résultats validés par le serveur ;
-3. sélectionner le transport et le framework serveur après un prototype de latence et de reprise, sans service payant ni engagement cloud non approuvé ;
-4. exécuter AUC, AUP et AUBE côté autoritaire ; AUCO et AUE doivent produire des plans/deltas que le serveur valide et persiste ;
+1. compléter le protocole versionné déjà présent (commandes, événements, snapshots, reconnexion) sans le lier au transport ;
+2. choisir un transport et un framework serveur après un prototype de latence et de reprise, sans service payant ni engagement cloud non approuvé ;
+3. ajouter sessions authentifiées et dériver l'identité joueur côté serveur ;
+4. créer un dispatcher autoritaire qui exécute AUC/AUP/AUBE côté serveur et valide les plans/deltas AUCO/AUE ;
 5. connecter deux clients à un même monde et valider déplacement, interaction et inventaire avec reconnexion ;
 6. conserver les tests locaux comme outils de développement, jamais comme mode solo livrable.
 
