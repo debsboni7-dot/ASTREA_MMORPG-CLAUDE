@@ -40,5 +40,14 @@ Ce dépôt est conçu pour être piloté depuis un smartphone avec des outils ac
 - `Tests/` : plans et résultats de tests.
 - `ThirdParty/` : dépendances tierces autorisées.
 
+## Architecture et documents canoniques
+- `Documentation/MASTER_ARCHITECTURE.md` : architecture maître et règles de conception.
+- `Documentation/ARCHITECTURE_CONSOLIDATED.md` : carte consolidée des systèmes AUC, AUP, AUBE, AUCO et AUE, dépendances et ordre d'implémentation.
+- `Documentation/IMPLEMENTATION_PLAN.md` : ordre de développement et critères de validation.
+- `Documentation/TECHNICAL_DECISIONS.md` : décisions techniques actuelles.
+- `Documentation/MULTIPLAYER_ARCHITECTURE.md` : principes du serveur autoritaire.
+- `Documentation/PROTOTYPE_V3_7_IMPORT.md` : preuve et statut de l'import du prototype.
+- `Documentation/REPOSITORY_AUDIT.md` : audit historique de main avant import v3.7 ; ne pas l'utiliser comme état courant.
+
 ## État actuel
-Le dépôt contient une architecture documentaire, le prototype web Three.js r128 v3.7 et un premier lot d'assets. Le prototype est une base technique locale de validation, pas encore un MMORPG : combat, serveur autoritaire, comptes et persistance ne sont pas implémentés. La version livrable reste multijoueur uniquement.
+Le dépôt contient une architecture documentaire consolidée et le prototype web Three.js r128 v3.7 dans `Prototype/v3.7/`. Le prototype est une base technique locale de validation, pas encore un MMORPG : combat complet, serveur autoritaire, comptes et persistance ne sont pas implémentés. La version livrable reste multijoueur uniquement.
