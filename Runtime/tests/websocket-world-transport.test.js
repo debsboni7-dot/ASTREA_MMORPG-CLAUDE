@@ -119,3 +119,26 @@ test("WebSocket transport revalidates expired sessions and removes players on di
   assert.equal(h.transport.close(), false);
   assert.equal(h.cancelled.length, 1);
 });
+
+
+test("WebSocket resume uses the server's sent-revision watermark to avoid duplicate deltas", async () => {
+  const h = createHarness();
+  h.socket.message({ type: "authenticate", sessionToken: h.session.sessionId });
+  await flushMessages();
+  h.socket.message({ type: "join" });
+  await flushMessages();
+  const joinedRevision = h.socket.sent.at(-1).snapshot.revision;
+
+  h.socket.message({ type: "move", direction: { x: 1, z: 0 } });
+  await flushMessages();
+  h.pump();
+  const pushed = h.socket.sent.at(-1);
+  assert.equal(pushed.type, "world.deltas");
+
+  h.socket.message({ type: "resume", revision: joinedRevision });
+  await flushMessages();
+  const resumed = h.socket.sent.at(-1);
+  assert.equal(resumed.type, "world.resume");
+  assert.equal(resumed.plan.type, "up-to-date");
+  h.transport.close();
+});
