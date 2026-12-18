@@ -1,0 +1,61 @@
+name: Import ASTREA prototype v3.7
+
+on:
+  push:
+    branches:
+      - integration/prototype-v3.7
+    paths:
+      - '.github/workflows/import-v37.yml'
+      - 'Documentation/PROTOTYPE_V3_7_IMPORT.md'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astrea-v37-import
+  cancel-in-progress: false
+
+jobs:
+  import-prototype:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: integration/prototype-v3.7
+          fetch-depth: 0
+
+      - name: Download and verify original archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            'https://d2ol7oe51mr4n9.cloudfront.net/user_3N0qzMZ8Pg97BaYNFFMQEMbaNIg/68756a59-4843-4356-a6d1-6d13ee1720c5.zip' \
+            --output /tmp/ASTREA_prototype_v3_7.zip
+          echo 'dd6dcda51a0892a48f8f099e47b7dfabc8a9cec248319e0eb6ea6986274cd7ae  /tmp/ASTREA_prototype_v3_7.zip' | sha256sum --check
+          unzip -t /tmp/ASTREA_prototype_v3_7.zip
+
+      - name: Import without overwriting existing project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e Prototype/v3.7
+          mkdir -p /tmp/astrea-v37
+          unzip -q /tmp/ASTREA_prototype_v3_7.zip -d /tmp/astrea-v37
+          mkdir -p Prototype/v3.7
+          cp -a /tmp/astrea-v37/. Prototype/v3.7/
+          find Prototype/v3.7 -type f | sort
+
+      - name: Run static validation
+        working-directory: Prototype/v3.7/quality-control
+        run: node scripts/static-check.mjs
+
+      - name: Commit imported prototype
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Prototype/v3.7
+          git commit -m 'Import original ASTREA prototype v3.7'
+          git push origin HEAD:integration/prototype-v3.7
