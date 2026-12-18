@@ -56,7 +56,9 @@ SHA-256 de `femme_walk.glb` : `0eb22993128969b1f03f8af36325d75f26a8394767349ca26
 
 - Contrôles statiques Node : **43/43 réussis**.
 - Syntaxe JS/MJS et Python : vérifiée dans le contrôle initial.
-- Première exécution Chromium/Playwright sur GitHub Actions : 34/44 tests réussis, 10 échoués. Les échecs provenaient de deux causes identifiées : assertion de colliders décoratifs obsolète (10 attendus contre 119 générés) et tests UI qui contournaient le menu principal. Les tests ont été corrigés et une nouvelle campagne est déclenchée par le workflow dédié `ASTREA v3.7 Browser Verification`.
+- Première exécution Chromium/Playwright : 34/44 tests réussis. Les 10 échecs venaient de deux tests obsolètes : l'assertion des colliders du décor (10 attendus contre 119 générés) et des tests UI qui contournaient le menu principal. Les tests ont été corrigés.
+- Nouvelle exécution GitHub Actions [50297389021](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50297389021) : **44/44 tests Chromium réussis, aucun test sauté**, en 7,1 minutes. Les contrôles statiques sont également à **43/43**.
+- [Rapports et captures de cette exécution](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50297389021/artifacts/17227112760).
 - Les rapports de test contenus dans l'archive sont des résultats historiques et ne remplacent pas une nouvelle exécution.
 - Aucune validation sur appareil Android physique n'a été effectuée.
 
@@ -88,7 +90,7 @@ La branche `main` n'a été ni modifiée ni fusionnée. Le prototype et les docu
 - [x] Trois objets LFS réels téléchargés et vérifiés.
 - [x] 46 ressources visuelles inscrites au registre.
 - [x] Contrôles statiques : 43/43.
-- [ ] Nouvelle campagne Chromium/Playwright terminée après correction des tests UI et décor.
-- [ ] Défauts navigateur éventuels corrigés et retestés.
+- [x] Nouvelle campagne Chromium/Playwright : 44/44 réussis, 0 ignoré.
+- [x] Deux causes de tests obsolètes corrigées et retestées.
 - [ ] Validation sur appareil Android physique.
 - [ ] Revue finale puis Pull Request vers `main`.
