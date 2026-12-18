@@ -90,5 +90,5 @@
 #cards .card { pointer-events: auto; }
 #character-preview-canvas { left: 32%; top: 12%; width: 36%; height: 74%; z-index: 2; pointer-events: none; }
 @media (orientation: portrait) {
-  body.playing::after { content: 'ASTREA se joue en mode paysage.\A Tournez votre téléphone pour continuer.'; white-space: pre-line; position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 12%; text-align: center; color: #fff; font: 600 20px/1.5 system-ui, sans-serif; background: rgba(7, 6, 18, .97); }
+  body.playing::after { content: 'ASTREA se joue en mode paysage.\A Tournez votre téléphone pour continuer.'; white-space: pre-line; position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 12%; text-align: center; color: #fff; font: 600 20px/1.5 system-ui, sans-serif; background: rgba(7, 6, 18, .97); pointer-events: none; }
 }
