@@ -277,6 +277,6 @@ Une tâche est terminée uniquement si :
 
 ## 12. Première tâche à exécuter après ce plan
 
-**Tâche suivante : terminer la validation Chromium et consolider le premier AUC.**
+**Tâche suivante : terminer la validation Chromium et consolider AUC/AUP.**
 
-L'archive v3.7 est maintenant importée à 115/115 fichiers et le premier noyau AUC est présent sous `Runtime/` avec 5 tests Node réussis. Terminer la campagne Chromium, diagnostiquer les échecs éventuels, puis enrichir AUC avec les composants de domaine et leurs tests. Préserver le prototype historique et ne pas introduire de dépendance réseau ou de persistance avant d'avoir défini les contrats serveur.
+L'archive v3.7 est importée à 115/115 fichiers. AUC et un premier adaptateur AUP/Rapier 0.21.0 sont présents sous `Runtime/`, avec 9 tests Node réussis. Terminer la campagne Chromium, diagnostiquer les échecs éventuels, puis définir le contrôleur de personnage et les contrats de simulation avant d'étendre AUP. Préserver le prototype historique et ne pas ajouter de persistance ni d'autorité réseau au runtime client.
