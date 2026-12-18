@@ -29,6 +29,25 @@ test('chargement sans erreur JavaScript', async ({ page }) => {
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('pont multijoueur chargé et désactivé sans session authentifiée', async ({ page }) => {
+  await waitForGame(page);
+  const ready = await page.evaluate(async () => {
+    const session = ASTREA.MultiplayerSession;
+    if (!session || !session.ready) return { exists: false };
+    const factory = await session.ready;
+    return {
+      exists: true,
+      factoryAvailable: typeof factory === 'function',
+      configured: session.isConfigured(),
+      networkAuthority: ASTREA.debug.player.networkAuthority
+    };
+  });
+  expect(ready.exists).toBe(true);
+  expect(ready.factoryAvailable).toBe(true);
+  expect(ready.configured).toBe(false);
+  expect(ready.networkAuthority).toBe(false);
+});
+
 test('moteur 3D initialisé avec WebGL', async ({ page }) => {
   await waitForGame(page);
   const info = await page.evaluate(() => {
