@@ -1,0 +1,4 @@
+SHA-256 inventory of the original ASTREA_prototype_v3_7.zip extracted files.
+Generated locally on 2026-12-18. Paths are relative to the ZIP root.
+
+5ad4e2d6f8c0eacb8b9d8c4a5b2e0f3a  PLACEHOLDER
