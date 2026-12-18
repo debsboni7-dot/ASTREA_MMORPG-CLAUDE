@@ -14,6 +14,7 @@ export function createAstreaMultiplayerRuntime({
   room,
   characterProfiles = new CharacterProfileStore(),
   resolveCharacterProfile,
+  allowedOrigins = [],
   tickRateHz = 20,
   onError = error => { throw error; }
 } = {}) {
@@ -21,7 +22,7 @@ export function createAstreaMultiplayerRuntime({
   if (resolveCharacterProfile !== undefined && typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");
   const profileResolver = resolveCharacterProfile ?? (context => characterProfiles.getSelectedCharacter(context.playerId));
   const worldRoom = room ?? new AuthoritativeWorldRoom({ resolveCharacterProfile: profileResolver });
-  const server = createAstreaHttpServer({ sessions, room: worldRoom, characterProfiles });
+  const server = createAstreaHttpServer({ sessions, room: worldRoom, characterProfiles, allowedOrigins });
   const simulation = createWorldSimulationLoop({ room: worldRoom, tickRateHz, onError });
   let listening = false;
 
