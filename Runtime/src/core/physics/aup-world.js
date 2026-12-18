@@ -165,7 +165,7 @@ export async function createAUPWorld({
 } = {}) {
   const g = ensureFiniteVector(gravity, "gravity");
   ensurePositive(fixedTimestep, "fixedTimestep");
-  ensurePositive(solverIterations, "solverIterations");
+  if (!Number.isInteger(solverIterations) || solverIterations < 1) throw new RangeError("solverIterations must be a positive integer");
   ensurePositive(lengthUnit, "lengthUnit");
 
   rapierInitialization ??= initRapier();
