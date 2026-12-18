@@ -46,12 +46,12 @@ Les anciennes propositions de systèmes universels sont conservées comme exigen
 Ces bonus et restrictions doivent être des données de règles validées côté serveur, et non des restrictions purement visuelles.
 
 ### Combat, magie et progression
-- Troisième personne, combat d'action, expérience multijoueur.
+- Troisième personne, combat d'action multijoueur ; la maîtrise de l'arme et la force contribuent au résultat. Aucune arme d'hast.
 - Cinq emplacements de techniques.
 - Écoles : feu, eau, vent, terre, glace, foudre, nature, lumière et ténèbres/démoniaque.
 - Les compétences progressent par leur utilisation.
 - La mort ne retire pas l'expérience acquise.
-- Niveau maximum visé : 9999. La courbe, les statistiques, les plafonds et les récompenses doivent rester configurables et testés. Le niveau maximal n'oblige pas à créer 9999 sets d'assets.
+- Niveau maximum visé : 9999 ; plafond de statistiques visé à long terme : 10 milliards. La courbe, les statistiques, les plafonds et les récompenses doivent rester configurables et testés. Le niveau maximal n'oblige pas à créer 9999 sets d'assets.
 
 ### Direction artistique
 Neo Fantasy : environnements monumentaux et lumineux, atmosphères distinctes selon les régions, palette adaptable avec accents violet/magenta/bleu, ciels étoilés, forêts, châteaux, eau réfléchissante, magie spectaculaire mais lisible. Personnages anime semi-réalistes avec proportions relativement réalistes. Lisibilité et performances mobiles priment sur les effets coûteux.
@@ -221,7 +221,9 @@ Le système ne promet pas la possibilité de réaliser littéralement toute acti
 
 ## 7. Simulation à grande échelle et performance
 
-Objectif : conserver un monde cohérent sans simuler chaque détail partout et tout le temps.
+Objectif : conserver un monde cohérent et persistant, sans réinitialisation périodique des progrès, sans simuler chaque détail partout et tout le temps.
+
+Les objectifs de conception long terme sont un continent Astrea d'environ 6,9 millions de km² et jusqu'à un million de joueurs enregistrés par serveur. « Enregistrés » ne signifie pas « connectés simultanément ». Ces objectifs ne sont ni des capacités actuelles ni des promesses de charge : ils exigent partitionnement, simulation agrégée et tests de charge avant toute validation.
 
 Niveaux de simulation :
 - **Niveau 0 — proximité** : objets et acteurs visibles, interactions détaillées.
