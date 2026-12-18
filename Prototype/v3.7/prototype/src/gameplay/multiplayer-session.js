@@ -17,6 +17,7 @@ ASTREA.MultiplayerSession = (function () {
   let requestInFlight = false;
   let requestPromise = null;
   let disconnecting = false;
+  let connecting = false;
   let lastCommand = null;
   let lastState = null;
   let disposed = false;
@@ -70,6 +71,7 @@ ASTREA.MultiplayerSession = (function () {
     view = options.multiplayerView;
     localPlayerId = config.localPlayerId;
     disconnecting = false;
+    connecting = true;
     try {
       const createHttpWorldClient = await runtimeClientFactory;
       client = createHttpWorldClient({
@@ -101,6 +103,7 @@ ASTREA.MultiplayerSession = (function () {
       syncAccumulator = 0;
       heartbeatAccumulator = 0;
       lastCommand = null;
+      connecting = false;
       return true;
     } catch (error) {
       try { await view.disconnect({ leave: true }); } catch (_) {}
@@ -109,6 +112,7 @@ ASTREA.MultiplayerSession = (function () {
       player.setNetworkAuthority(false);
       player = null;
       localPlayerId = null;
+      connecting = false;
       throw error;
     }
   }
@@ -125,7 +129,7 @@ ASTREA.MultiplayerSession = (function () {
   }
 
   function update(dt, input, yaw) {
-    if (!client || !view || disposed || disconnecting) return;
+    if (!client || !view || disposed || disconnecting || connecting) return;
     const elapsed = Math.max(0, Math.min(Number(dt) || 0, 0.1));
     sendAccumulator += elapsed;
     syncAccumulator += elapsed;
@@ -175,6 +179,7 @@ ASTREA.MultiplayerSession = (function () {
     view = null;
     player = null;
     localPlayerId = null;
+    connecting = false;
     lastState = null;
     lastCommand = null;
     heartbeatAccumulator = 0;
