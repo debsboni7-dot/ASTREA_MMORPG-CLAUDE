@@ -15,7 +15,8 @@ ASTREA.MultiplayerView = function (scene, options) {
 
   function validAppearance(value) {
     return value && typeof value.modelUrl === 'string' && value.modelUrl.length > 0 &&
-      (!value.animations || typeof value.animations === 'object');
+      (!value.animations || typeof value.animations === 'object') &&
+      (!value.equipment || Array.isArray(value.equipment));
   }
 
   function disposeObject(root) {
@@ -72,6 +73,30 @@ ASTREA.MultiplayerView = function (scene, options) {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
       });
       entry.mixer = new THREERef.AnimationMixer(gltf.scene);
+      (appearance.equipment || []).forEach(function (attachment) {
+        if (!attachment || typeof attachment.modelUrl !== 'string' || typeof attachment.boneName !== 'string') return;
+        loader.load(attachment.modelUrl, function (asset) {
+          if (disposed || remote.get(player.id) !== entry) {
+            disposeObject(asset.scene);
+            return;
+          }
+          const bone = gltf.scene.getObjectByName(attachment.boneName);
+          if (!bone || !bone.isBone) {
+            console.warn('[ASTREA multiplayer] Os d’équipement introuvable :', attachment.boneName);
+            disposeObject(asset.scene);
+            return;
+          }
+          if (Array.isArray(attachment.position)) asset.scene.position.fromArray(attachment.position);
+          if (Array.isArray(attachment.rotation)) asset.scene.rotation.set(attachment.rotation[0], attachment.rotation[1], attachment.rotation[2]);
+          if (Array.isArray(attachment.scale)) asset.scene.scale.fromArray(attachment.scale);
+          asset.scene.traverse(function (node) {
+            if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+          });
+          bone.add(asset.scene);
+        }, undefined, function (error) {
+          console.warn('[ASTREA multiplayer] Équipement indisponible :', attachment.slot, error);
+        });
+      });
       const animations = appearance.animations || {};
       const names = Object.keys(animations);
       if (!names.length) { entry.loading = false; return; }
