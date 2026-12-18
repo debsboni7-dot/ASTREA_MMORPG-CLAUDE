@@ -64,3 +64,12 @@ await runtime.start({ host: "127.0.0.1", port: 8124 });
 ```
 
 This adapter uses atomic, versioned local JSON snapshots and is intended for development or a single server process. It is not a multi-instance database: production clusters still need a transactional shared database and coordinated ownership/selection writes. Keep the file outside the public web root and restrict filesystem permissions.
+
+
+## PostgreSQL character repository foundation
+
+PostgresCharacterProfileRepository is the first shared-database adapter for character ownership and selection. It accepts a node-postgres-compatible pool by dependency injection, so the runtime package does not bundle credentials or a database driver. Apply Runtime/migrations/001_character_profiles.sql through the deployment's migration process before using it.
+
+The repository exposes asynchronous operations for registration, ownership-checked selection, profile lookup, listing, and removal. SQL values are parameterized, character IDs are globally unique, and the selection table has a composite foreign key that prevents selecting another player's character. The current multiplayer HTTP runtime still uses its synchronous in-memory or JSON profile-store contract; this PostgreSQL repository is deliberately not wired into that runtime until its request path is converted to await asynchronous storage operations.
+
+Production rollout still requires a managed PostgreSQL instance, TLS and restricted network access, least-privilege database credentials, automated backups and restore drills, migration execution, connection-pool sizing, and integration tests against a real PostgreSQL service. The repository's unit tests use a query-contract fake and do not claim to replace database integration tests.
