@@ -71,3 +71,24 @@ Le backend hôte doit vérifier le jeton du fournisseur d'identité, puis appele
 L'adaptateur temps réel applique aussi des limites locales : 256 connexions simultanées par défaut, délai d'authentification de 10 secondes, taille maximale de message de 8 Kio et fermeture des clients dont la file de sortie dépasse 256 Kio. Ces limites réduisent les risques de saturation d'un processus, mais ne remplacent pas les limites réseau, le rate limiting distribué ni la supervision d'une infrastructure de production. L'hôte doit conserver `maxPayload: 8 * 1024` sur son WebSocketServer et fermer l'adaptateur avant l'arrêt du runtime.
 
 Le serveur WebSocket revalide également les sessions pendant la diffusion périodique. Une session révoquée est immédiatement déconnectée et le joueur est retiré du monde. Les commandes entrantes sont traitées en série afin d'éviter les courses entre authentification, sélection de personnage, entrée dans le monde et déconnexion.
+
+
+## Hébergement d'un shard protégé par bail PostgreSQL
+
+Pour un serveur de production qui utilise PostgreSQL, le runtime peut acquérir et renouveler automatiquement le bail d'un shard avant d'ouvrir son port HTTP :
+
+```js
+const runtime = createAstreaMultiplayerRuntime({
+  postgresPool,
+  worldShard: {
+    shardId: "astrea-central-01",
+    worldId: "astrea",
+    instanceId: process.env.ASTREA_INSTANCE_ID,
+    leaseMs: 30_000,
+    renewEveryMs: 10_000
+  }
+});
+await runtime.start({ host: "0.0.0.0", port: 8124 });
+```
+
+Le bail doit être migré avec `Runtime/migrations/003_world_shard_leases.sql`. Si le serveur ne peut plus renouveler son bail, il cesse la simulation, refuse les accès HTTP au monde et ferme les connexions WebSocket. Le garde-fou utilise une échéance locale monotone pour ne pas prolonger un bail à cause d'un changement de l'horloge système. Cette protection garantit un seul propriétaire actif dans le runtime, mais la distribution des joueurs entre shards et la diffusion inter-serveurs restent à construire.
