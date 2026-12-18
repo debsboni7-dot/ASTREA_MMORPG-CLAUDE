@@ -188,7 +188,7 @@ export class PostgresServerDirectory {
       if (!row) return null;
       const count = await client.query(
         `SELECT count(*)::int AS reserved FROM astrea_server_capacity_reservations
-         WHERE server_id = $1 AND consumed_at IS NULL AND expires_at > clock_timestamp()`,
+         WHERE server_id = $1 AND expires_at > clock_timestamp()`,
         [serverId]
       );
       if (Number(row.current_players) + Number(count.rows?.[0]?.reserved ?? 0) >= Number(row.max_players)) return null;
