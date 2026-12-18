@@ -93,3 +93,32 @@ test("authoritative simulation rejects unsafe time steps without changing the wo
   assert.equal(room.snapshot().revision, before.revision);
   assert.equal(room.snapshot().state.players[0].x, 0);
 });
+
+test("room resolves character profile from trusted server context and replicates it on join", () => {
+  const trustedProfile = {
+    characterId: "char-01", name: "Kael", race: "human", sex: "male", level: 85,
+    appearanceKey: "human-male-01",
+    equipment: { head: "iron-helm", chest: "starter-chest", weapon: "longsword" }
+  };
+  const room = new AuthoritativeWorldRoom({
+    resolveCharacterProfile(context) {
+      assert.equal(context.playerId, "boni");
+      return trustedProfile;
+    }
+  });
+  const snapshot = room.join(player("boni"));
+  assert.equal(snapshot.state.players[0].character.characterId, "char-01");
+  assert.equal(snapshot.state.players[0].character.equipment.weapon, "longsword");
+  assert.equal(snapshot.state.players[0].character.equipment.feet, null);
+});
+
+test("room rejects an invalid profile returned by its trusted profile resolver", () => {
+  const room = new AuthoritativeWorldRoom({
+    resolveCharacterProfile: () => ({
+      characterId: "char-01", name: "Kael", race: "human", sex: "male", level: 85,
+      appearanceKey: "https://untrusted.example/avatar.glb"
+    })
+  });
+  assert.throws(() => room.join(player("boni")), /asset key/);
+  assert.equal(room.playerCount, 0);
+});
