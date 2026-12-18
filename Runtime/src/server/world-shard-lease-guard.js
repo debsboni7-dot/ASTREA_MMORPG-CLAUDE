@@ -22,6 +22,7 @@ export class WorldShardLeaseGuard {
   #cancel;
   #onLeaseLost;
   #lease = null;
+  #leaseDeadline = null;
   #lost = false;
   #timer = null;
   #renewing = false;
@@ -33,7 +34,7 @@ export class WorldShardLeaseGuard {
     instanceId,
     leaseMs = 30_000,
     renewEveryMs = Math.floor(leaseMs / 3),
-    now = () => Date.now(),
+    now = () => performance.now(),
     schedule = setInterval,
     cancel = clearInterval,
     onLeaseLost = () => {}
@@ -66,8 +67,15 @@ export class WorldShardLeaseGuard {
     this.#onLeaseLost = onLeaseLost;
   }
 
+  #nowMs() {
+    const value = this.#now();
+    if (!Number.isFinite(value) || value < 0) throw new RangeError("Lease clock must return a non-negative finite number");
+    return value;
+  }
+
   async acquire() {
     if (this.#lease && !this.#lost) throw new Error("World shard lease is already held");
+    const startedAt = this.#nowMs();
     const lease = await this.#registry.acquire({
       shardId: this.#shardId,
       worldId: this.#worldId,
@@ -75,15 +83,20 @@ export class WorldShardLeaseGuard {
       leaseMs: this.#leaseMs
     });
     if (!lease) throw new Error("World shard is already owned by another instance");
+    const deadline = startedAt + this.#leaseMs;
+    if (this.#nowMs() >= deadline) {
+      await this.#registry.release(lease);
+      throw new Error("World shard lease expired before acquisition completed");
+    }
     this.#lease = lease;
+    this.#leaseDeadline = deadline;
     this.#lost = false;
     return lease;
   }
 
   assertWritable() {
-    const now = this.#now();
-    if (!this.#lease || this.#lost || !Number.isSafeInteger(now) || now < 0 ||
-        now >= this.#lease.leaseExpiresAtMs) {
+    const now = this.#nowMs();
+    if (!this.#lease || this.#lost || this.#leaseDeadline === null || now >= this.#leaseDeadline) {
       const error = new Error("world_shard_lease_lost");
       error.code = "world_shard_lease_lost";
       error.statusCode = 503;
@@ -96,13 +109,25 @@ export class WorldShardLeaseGuard {
   async renew() {
     if (!this.#lease || this.#lost || this.#renewing) return false;
     this.#renewing = true;
+    const startedAt = this.#nowMs();
+    if (this.#leaseDeadline === null || startedAt >= this.#leaseDeadline) {
+      this.#markLost();
+      this.#renewing = false;
+      return false;
+    }
     try {
       const renewed = await this.#registry.renew({ ...this.#lease, leaseMs: this.#leaseMs });
       if (!renewed) {
         this.#markLost();
         return false;
       }
+      const deadline = startedAt + this.#leaseMs;
+      if (this.#nowMs() >= deadline) {
+        this.#markLost();
+        return false;
+      }
       this.#lease = renewed;
+      this.#leaseDeadline = deadline;
       return true;
     } catch (error) {
       this.#markLost(error);
@@ -140,6 +165,7 @@ export class WorldShardLeaseGuard {
     if (!this.#lease) return false;
     const lease = this.#lease;
     this.#lease = null;
+    this.#leaseDeadline = null;
     this.#lost = true;
     return this.#registry.release(lease);
   }
@@ -147,7 +173,7 @@ export class WorldShardLeaseGuard {
   get lease() { return this.#lease; }
   get lost() { return this.#lost; }
   get active() {
-    const now = this.#now();
-    return !!this.#lease && !this.#lost && Number.isSafeInteger(now) && now >= 0 && now < this.#lease.leaseExpiresAtMs;
+    const now = this.#nowMs();
+    return !!this.#lease && !this.#lost && this.#leaseDeadline !== null && now < this.#leaseDeadline;
   }
 }
