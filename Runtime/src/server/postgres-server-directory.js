@@ -142,6 +142,25 @@ export class PostgresServerDirectory {
     return !!result.rows?.[0];
   }
 
+
+  async getServer({ serverId } = {}) {
+    validateId(serverId, "serverId");
+    const result = await this.#pool.query(
+      `SELECT d.server_id, d.world_id, d.public_endpoint, d.max_players, d.current_players,
+              d.status, d.fencing_token, d.heartbeat_at, 0::int AS reserved_players
+       FROM astrea_server_directory d
+       JOIN astrea_world_shard_leases l
+         ON l.shard_id = d.server_id AND l.world_id = d.world_id
+        AND l.fencing_token = d.fencing_token AND l.owner_instance_id IS NOT NULL
+        AND l.lease_expires_at_ms > floor(extract(epoch from clock_timestamp()) * 1000)::bigint
+       WHERE d.server_id = $1 AND d.status = 'ready'
+         AND d.heartbeat_at > clock_timestamp() - ($2 * interval '1 millisecond')
+       LIMIT 1`,
+      [serverId, this.heartbeatMaxAgeMs]
+    );
+    return normalizeServer(result.rows?.[0] ?? null);
+  }
+
   async listAvailable({ worldId, excludeServerId } = {}) {
     if (worldId !== undefined) validateId(worldId, "worldId");
     if (excludeServerId !== undefined) validateId(excludeServerId, "excludeServerId");
