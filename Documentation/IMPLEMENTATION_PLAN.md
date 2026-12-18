@@ -277,13 +277,13 @@ Une tâche est terminée uniquement si :
 
 ## 12. Prochaine phase — première tranche multijoueur autoritaire
 
-**Statut des prérequis :** archive v3.7 importée à 115/115 fichiers ; 43/43 contrôles statiques ; 44/44 tests Chromium réussis sans test ignoré ; cinq fondations AUC/AUP/AUBE/AUCO/AUE présentes sous `Runtime/`, avec 38 tests Node réussis.
+**Statut des prérequis :** archive v3.7 importée à 115/115 fichiers ; 43/43 contrôles statiques ; 44/44 tests Chromium réussis sans test ignoré ; cinq fondations AUC/AUP/AUBE/AUCO/AUE, un protocole versionné et un dispatcher applicatif présents sous `Runtime/`, avec 38 tests Node réussis.
 
 **Travail suivant :**
 1. compléter le protocole versionné déjà présent (commandes, événements, snapshots, reconnexion) sans le lier au transport ;
 2. choisir un transport et un framework serveur après un prototype de latence et de reprise, sans service payant ni engagement cloud non approuvé ;
 3. ajouter sessions authentifiées et dériver l'identité joueur côté serveur ;
-4. créer un dispatcher autoritaire qui exécute AUC/AUP/AUBE côté serveur et valide les plans/deltas AUCO/AUE ;
+4. brancher le dispatcher existant aux sessions authentifiées et aux handlers autoritaires AUC/AUP/AUBE ; valider les plans/deltas AUCO/AUE dans des transactions serveur ;
 5. connecter deux clients à un même monde et valider déplacement, interaction et inventaire avec reconnexion ;
 6. conserver les tests locaux comme outils de développement, jamais comme mode solo livrable.
 
