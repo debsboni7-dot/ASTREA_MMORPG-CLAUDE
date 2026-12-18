@@ -56,16 +56,17 @@ test("AUC rejects unknown components and duplicate object IDs", () => {
   assert.throws(() => auc.createObject({ id: "obj-001", type: "resource" }), /Duplicate object id/);
 });
 
-test("AUC returns component queries without exposing mutable registry internals", () => {
+test("AUC returns component queries and immutable data", () => {
   const auc = createCore();
   const object = auc.createObject({
     id: "obj-001",
     type: "resource",
-    components: { Identity: { label: "Oak log" } }
+    components: { Identity: { label: "Oak log", metadata: { source: "forest" } } }
   });
   assert.equal(object.hasComponent("Identity"), true);
   assert.deepEqual(auc.objects.findByComponent("Identity").map(item => item.id), ["obj-001"]);
   assert.equal(auc.objects.findByComponent("Physical").length, 0);
+  assert.equal(Object.isFrozen(object.getComponent("Identity").data.metadata), true);
 });
 
 test("AUC rejects non-JSON data before it can enter persistent state", () => {
