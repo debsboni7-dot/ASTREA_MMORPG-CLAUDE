@@ -7,13 +7,15 @@ This folder is the clean, modular runtime track. The existing Three.js r128 prot
 - **AUC — ASTREA Universal Core:** initial data-only component registry, composable game objects, stable object IDs and serialization.
 - **AUP — ASTREA Universal Physics:** initial Rapier 3D adapter with fixed-step simulation, fixed/dynamic box bodies, state snapshots and safe disposal.
 - **AUBE — ASTREA Universal Behavior Engine:** bounded data-only graph validator and deterministic evaluator with trusted condition/action registries; cycles, unreachable nodes, unknown actions and executable payloads are rejected.
+- **AUCO — ASTREA Universal Creation Engine:** versioned recipe registration, ingredient planning and AUC object materialization; inventory is not mutated by the client-side plan.
+- **AUE — ASTREA Universal Evolution Engine:** configurable character/skill experience curves, use-based skill progression, death XP retention and a 10-billion stat cap.
 - Rapier is pinned to `@dimforge/rapier3d-compat` 0.21.0. AUP returns plain data and has no Three.js dependency.
 - No network, database, or server authority is implemented here yet.
 - Component payloads are JSON-compatible data only. Arbitrary player-supplied code is never executed.
 
 ## Verification
 
-The initial AUC, AUP and AUBE implementations currently have 16/16 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
+The initial AUC, AUP and AUBE implementations currently have 26/26 Node unit tests passing in the cloud sandbox. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
 
 ## Run tests
 
@@ -25,4 +27,4 @@ npm test
 
 ## Next modules
 
-Extend AUP with character controllers, material properties and simplified ASTREA-specific systems; then connect AUBE to trusted server-side game actions. AUCO and AUE remain to be implemented. The first public gameplay slice must connect two clients to an authoritative server; local runtime tests are development-only.
+Extend AUP with character controllers, material properties and ASTREA-specific systems; integrate AUBE actions and AUCO inventory deltas into server transactions; connect AUE progression to authoritative character persistence. All five engines are initial foundations, not complete MMORPG systems. The first public gameplay slice must connect two clients to an authoritative server; local runtime tests are development-only.
