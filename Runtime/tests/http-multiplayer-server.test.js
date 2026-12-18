@@ -3,13 +3,18 @@ import assert from "node:assert/strict";
 import { SessionRegistry } from "../src/server/session-registry.js";
 import { AuthoritativeWorldRoom } from "../src/server/authoritative-world-room.js";
 import { createAstreaHttpServer } from "../src/server/http-multiplayer-server.js";
+import { CharacterProfileStore } from "../src/server/character-profile-store.js";
 
 async function setup() {
   const sessions = new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
   const first = sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
   const second = sessions.createFromVerifiedIdentity({ playerId: "player-2", ttlMs: 60_000 });
-  const room = new AuthoritativeWorldRoom({ worldId: "astrea-starter" });
-  const server = createAstreaHttpServer({ sessions, room });
+  const room = new AuthoritativeWorldRoom({
+    worldId: "astrea-starter",
+    resolveCharacterProfile: context => characterProfiles.getSelectedCharacter(context.playerId)
+  });
+  const characterProfiles = new CharacterProfileStore();
+  const server = createAstreaHttpServer({ sessions, room, characterProfiles });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const request = (path, session, options = {}) => fetch(base + path, {
@@ -88,4 +93,45 @@ test("leave removes the authenticated player from the shared world", async t => 
   const response = await env.request("/world/leave", env.first, { method: "POST" });
   assert.equal(response.status, 200);
   assert.equal(env.room.playerCount, 0);
+});
+
+
+test("character selection accepts only an owned character ID and replicates the new profile", async t => {
+  const env = await setup(); t.after(() => env.server.close());
+  env.characterProfiles.registerCharacter("boni", {
+    characterId: "boni-human", name: "Kael", race: "human", sex: "male", level: 10,
+    appearanceKey: "human-male-01", equipment: { weapon: "iron-sword" }
+  });
+  env.characterProfiles.registerCharacter("boni", {
+    characterId: "boni-elf", name: "Lyssia", race: "elf", sex: "female", level: 25,
+    appearanceKey: "elf-female-01", equipment: { weapon: "elven-staff" }
+  });
+  env.characterProfiles.selectCharacter("boni", "boni-human");
+  await env.request("/world/join", env.first, { method: "POST" });
+  const response = await env.request("/world/character/select", env.first, {
+    method: "POST", body: JSON.stringify({ characterId: "boni-elf" })
+  });
+  assert.equal(response.status, 200);
+  const delta = await response.json();
+  assert.equal(delta.events[0].type, "player.character-updated");
+  assert.equal(delta.events[0].player.character.race, "elf");
+  assert.equal(env.room.snapshot().state.players[0].character.characterId, "boni-elf");
+});
+
+test("character selection rejects forged profiles, extra fields and characters owned by another player", async t => {
+  const env = await setup(); t.after(() => env.server.close());
+  env.characterProfiles.registerCharacter("player-2", {
+    characterId: "other-owner-char", name: "Darian", race: "dwarf", sex: "male", level: 5,
+    appearanceKey: "dwarf-male-01", equipment: {}
+  });
+  await env.request("/world/join", env.first, { method: "POST" });
+  const forged = await env.request("/world/character/select", env.first, {
+    method: "POST", body: JSON.stringify({ characterId: "other-owner-char", race: "demon" })
+  });
+  assert.equal(forged.status, 400);
+  const foreign = await env.request("/world/character/select", env.first, {
+    method: "POST", body: JSON.stringify({ characterId: "other-owner-char" })
+  });
+  assert.equal(foreign.status, 409);
+  assert.equal(env.room.snapshot().state.players[0].character, null);
 });
