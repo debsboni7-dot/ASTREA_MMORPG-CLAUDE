@@ -18,7 +18,7 @@ This folder is the clean, modular runtime track. The existing Three.js r128 prot
 
 ## Verification
 
-The initial AUC/AUP/AUBE/AUCO/AUE foundations, protocol, dispatcher, session registry and authenticated gateway are covered by 45 Node unit tests; the latest CI run is in progress. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
+The initial AUC/AUP/AUBE/AUCO/AUE foundations, protocol, dispatcher, session registry and authenticated gateway are covered by 45 Node unit tests; the latest CI run passed (45/45): https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions/runs/50303089461. The `.github/workflows/runtime-tests.yml` workflow runs these tests on future Runtime changes.
 
 ## Run tests
 
