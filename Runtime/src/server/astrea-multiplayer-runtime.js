@@ -8,6 +8,7 @@ import { SessionRegistry } from "./session-registry.js";
 import { PostgresSessionRegistry } from "./postgres-session-registry.js";
 import { PostgresWorldShardRegistry } from "./postgres-world-shard-registry.js";
 import { PostgresPlayerServerRouteStore } from "./postgres-player-server-route-store.js";
+import { PostgresServerDirectory } from "./postgres-server-directory.js";
 import { WorldShardLeaseGuard } from "./world-shard-lease-guard.js";
 import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
 import { createWorldSimulationLoop } from "./world-simulation-loop.js";
@@ -50,6 +51,8 @@ export function createAstreaMultiplayerRuntime({
   }
   const worldShards = postgresPool ? new PostgresWorldShardRegistry({ pool: postgresPool }) : null;
   const playerServerRoutes = postgresPool && worldShard ? new PostgresPlayerServerRouteStore({ pool: postgresPool }) : null;
+  const serverDirectory = postgresPool && worldShard?.publicEndpoint
+    ? new PostgresServerDirectory({ pool: postgresPool, ...worldShard.directoryOptions }) : null;
   const serverId = worldShard?.shardId ?? null;
   if (worldShard !== undefined && (!worldShards || !worldShard || typeof worldShard !== "object" || Array.isArray(worldShard))) {
     throw new TypeError("worldShard requires postgresPool and a shard configuration object");
@@ -92,6 +95,8 @@ export function createAstreaMultiplayerRuntime({
     allowedOrigins, assertWorldWriteAuthority, playerServerRoutes, serverId
   });
   let listening = false;
+  let directoryHeartbeat = null;
+  let directoryRegistered = false;
 
   return Object.freeze({
     server,
@@ -128,6 +133,7 @@ export function createAstreaMultiplayerRuntime({
       if (typeof sessionStore.initialize === "function") await sessionStore.initialize();
       if (typeof worldShards?.initialize === "function") await worldShards.initialize();
       if (typeof playerServerRoutes?.initialize === "function") await playerServerRoutes.initialize();
+      if (typeof serverDirectory?.initialize === "function") await serverDirectory.initialize();
       let leaseAcquired = false;
       try {
         if (worldShardGuard) {
