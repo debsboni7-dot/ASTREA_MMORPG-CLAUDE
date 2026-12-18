@@ -5,14 +5,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, '../../prototype');
+const prototypeRoot = path.resolve(here, '../../prototype');
+const repositoryRoot = path.resolve(here, '../../../../');
 const port = Number(process.env.PORT || 8123);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.md': 'text/markdown', '.png': 'image/png', '.json': 'application/json' };
 
 http.createServer((req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  let file = path.join(root, urlPath === '/' ? 'index.html' : urlPath);
-  if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+  const servingRuntime = urlPath.startsWith('/Runtime/');
+  const root = servingRuntime ? repositoryRoot : prototypeRoot;
+  const relativePath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\\//, '');
+  const file = path.resolve(root, servingRuntime ? relativePath : path.join(root, relativePath));
+  if (file !== root && !file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404).end('Not found'); return; }
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
