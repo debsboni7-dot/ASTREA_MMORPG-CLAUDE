@@ -3,7 +3,7 @@ name: ASTREA prototype preview
 on:
   push:
     branches:
-      - feature/astrea-suno-theme-player
+      - main
   workflow_dispatch:
 
 permissions:
