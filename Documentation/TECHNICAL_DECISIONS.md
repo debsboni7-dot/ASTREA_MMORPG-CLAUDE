@@ -13,7 +13,7 @@
 | Orchestration | Claude | Prévu |
 | Références visuelles | Higgsfield | Prévu |
 | Génération 3D | Meshy | Prévu |
-| Multijoueur | Serveur autoritaire + persistance | À concevoir |
+| Multijoueur | Serveur autoritaire + persistance, aucun mode solo final | Architecture décidée ; serveur et protocole à implémenter |
 | Voix et cinématiques | Exclues | Contrainte validée |
 
-Le prototype v3.7 est une base de départ, pas la preuve que le multijoueur, la persistance ou la physique serveur sont déjà implémentés. Toute migration majeure du runtime ou décision majeure de game design doit être motivée et validée. Les choix d'implémentation réversibles peuvent avancer sans bloquer le travail.
+Le prototype v3.7 est une base client locale, pas la preuve que le multijoueur, la persistance ou la physique serveur sont déjà implémentés. Le jeu final est multijoueur uniquement ; la première tranche complète doit fonctionner avec deux clients et un serveur autoritaire. Toute migration majeure du runtime ou décision majeure de game design doit être motivée et validée. Les choix d'implémentation réversibles peuvent avancer sans bloquer le travail.
