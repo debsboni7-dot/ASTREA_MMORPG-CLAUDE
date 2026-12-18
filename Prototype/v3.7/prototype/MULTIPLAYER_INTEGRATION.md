@@ -72,6 +72,27 @@ L'adaptateur temps réel applique aussi des limites locales : 256 connexions sim
 
 Le serveur WebSocket revalide également les sessions pendant la diffusion périodique. Une session révoquée est immédiatement déconnectée et le joueur est retiré du monde. Les commandes entrantes sont traitées en série afin d'éviter les courses entre authentification, sélection de personnage, entrée dans le monde et déconnexion.
 
+
+## Hébergement d'un shard protégé par bail PostgreSQL
+
+Pour un serveur de production qui utilise PostgreSQL, le runtime peut acquérir et renouveler automatiquement le bail d'un shard avant d'ouvrir son port HTTP :
+
+```js
+const runtime = createAstreaMultiplayerRuntime({
+  postgresPool,
+  worldShard: {
+    shardId: "astrea-central-01",
+    worldId: "astrea",
+    instanceId: process.env.ASTREA_INSTANCE_ID,
+    leaseMs: 30_000,
+    renewEveryMs: 10_000
+  }
+});
+await runtime.start({ host: "0.0.0.0", port: 8124 });
+```
+
+Le bail doit être migré avec `Runtime/migrations/003_world_shard_leases.sql`. Si le serveur ne peut plus renouveler son bail, il cesse la simulation, refuse les accès HTTP au monde et ferme les connexions WebSocket. Le garde-fou utilise une échéance locale monotone pour ne pas prolonger un bail à cause d'un changement de l'horloge système. Cette protection garantit un seul propriétaire actif dans le runtime, mais la distribution des joueurs entre shards et la diffusion inter-serveurs restent à construire.
+
 ## Transport WebSocket temps réel
 
 Le prototype conserve HTTP comme transport par défaut pour les tests locaux et la compatibilité. Un hôte authentifié peut activer le transport temps réel en injectant avant le chargement du jeu une configuration avec `transport: "websocket"`, `baseUrl` en HTTPS et `realtimeUrl` en WSS. En développement local uniquement, HTTP et WS sur localhost restent autorisés. Le client WebSocket réutilise le même jeton ASTREA de courte durée et ne transmet que des intentions de déplacement; les positions restent exclusivement calculées par le serveur.

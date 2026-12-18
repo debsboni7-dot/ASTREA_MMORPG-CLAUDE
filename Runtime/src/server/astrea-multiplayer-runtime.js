@@ -64,8 +64,8 @@ export function createAstreaMultiplayerRuntime({
   const worldRoom = room ?? new AuthoritativeWorldRoom({ resolveCharacterProfile: profileResolver });
   const simulation = createWorldSimulationLoop({ room: worldRoom, tickRateHz, onError });
   const worldShardGuard = worldShard ? new WorldShardLeaseGuard({
-    registry: worldShards,
     ...worldShard,
+    registry: worldShards,
     onLeaseLost: error => {
       simulation.stop();
       try { onError(error); } catch { /* lease loss always fails closed */ }

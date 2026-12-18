@@ -247,3 +247,41 @@ test("runtime rejects invalid or ambiguous PostgreSQL profile storage configurat
     characterProfileFilePath: "/tmp/characters.json"
   }), /only one of characterProfiles, characterProfileFilePath, or postgresPool/);
 });
+
+
+test("runtime never accepts a caller-supplied registry in worldShard configuration", async () => {
+  const statements = [];
+  let injectedRegistryCalls = 0;
+  const pool = {
+    async query(sql, values = []) {
+      statements.push(sql);
+      if (/INSERT INTO astrea_world_shard_leases/.test(sql)) {
+        return { rowCount: 1, rows: [{
+          shard_id: values[0], world_id: values[1], owner_instance_id: values[2],
+          lease_expires_at_ms: values[3], fencing_token: "1"
+        }] };
+      }
+      return { rowCount: 1, rows: [] };
+    },
+    async connect() { throw new Error("No transaction expected"); }
+  };
+  const runtime = createAstreaMultiplayerRuntime({
+    postgresPool: pool,
+    worldShard: {
+      shardId: "astrea-01", worldId: "astrea", instanceId: "server-a",
+      registry: {
+        async acquire() { injectedRegistryCalls++; return { leaseExpiresAtMs: Date.now() + 30_000 }; },
+        async renew() { injectedRegistryCalls++; return null; },
+        async release() { injectedRegistryCalls++; return true; }
+      }
+    }
+  });
+  await runtime.start({ port: 0, host: "127.0.0.1" });
+  try {
+    assert.equal(injectedRegistryCalls, 0);
+    assert.ok(statements.some(sql => /INSERT INTO astrea_world_shard_leases/.test(sql)));
+    assert.equal(runtime.worldShardGuard.active, true);
+  } finally {
+    await runtime.stop();
+  }
+});
