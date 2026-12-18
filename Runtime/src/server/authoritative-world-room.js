@@ -19,16 +19,21 @@ export class AuthoritativeWorldRoom {
   #history;
   #walkSpeed;
   #sprintMultiplier;
+  #movementInputTimeoutSeconds;
   #resolveCharacterProfile;
 
-  constructor({ worldId = "astrea-starter", historyCapacity = 128, spawn = { x: 0, z: 0 }, walkSpeed = 5, sprintMultiplier = 1.6, resolveCharacterProfile = () => null } = {}) {
+  constructor({ worldId = "astrea-starter", historyCapacity = 128, spawn = { x: 0, z: 0 }, walkSpeed = 5, sprintMultiplier = 1.6, movementInputTimeoutSeconds = 0.75, resolveCharacterProfile = () => null } = {}) {
     if (!finiteCoordinate(spawn?.x) || !finiteCoordinate(spawn?.z)) {
       throw new TypeError("A finite, bounded spawn position is required");
     }
     if (!Number.isFinite(walkSpeed) || walkSpeed <= 0 || !Number.isFinite(sprintMultiplier) || sprintMultiplier < 1) {
       throw new TypeError("Movement speeds must be positive and sprint multiplier must be at least 1");
     }
+    if (!Number.isFinite(movementInputTimeoutSeconds) || movementInputTimeoutSeconds <= 0 || movementInputTimeoutSeconds > 10) {
+      throw new RangeError("movementInputTimeoutSeconds must be within (0, 10]");
+    }
     if (typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");
+    this.#movementInputTimeoutSeconds = movementInputTimeoutSeconds;
     this.#resolveCharacterProfile = resolveCharacterProfile;
     this.#walkSpeed = walkSpeed;
     this.#sprintMultiplier = sprintMultiplier;
@@ -64,7 +69,7 @@ export class AuthoritativeWorldRoom {
     const playerId = this.#requireContext(context);
     if (this.#players.has(playerId)) return this.snapshot();
     const character = normalizeCharacterProfile(this.#resolveCharacterProfile(context));
-    const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false, direction: { x: 0, z: 0 }, sprint: false, character };
+    const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false, direction: { x: 0, z: 0 }, sprint: false, movementInputAge: 0, character };
     this.#players.set(playerId, player);
     this.#commit([{ type: "player.joined", player: copyPlayer(player) }]);
     return this.snapshot();
@@ -89,6 +94,7 @@ export class AuthoritativeWorldRoom {
     player.direction = normalized;
     player.sprint = sprint;
     player.moving = length > 0;
+    player.movementInputAge = 0;
     return delta;
   }
 
@@ -102,6 +108,17 @@ export class AuthoritativeWorldRoom {
     }
     const events = [];
     for (const player of this.#players.values()) {
+      if (player.moving) {
+        player.movementInputAge += deltaSeconds;
+        if (player.movementInputAge >= this.#movementInputTimeoutSeconds) {
+          player.moving = false;
+          player.direction = { x: 0, z: 0 };
+          player.sprint = false;
+          player.movementInputAge = 0;
+          events.push({ type: "player.movement-blocked", playerId: player.id, reason: "input-timeout" });
+          continue;
+        }
+      }
       if (!player.moving) continue;
       const speed = this.#walkSpeed * (player.sprint ? this.#sprintMultiplier : 1);
       const nextX = player.x + player.direction.x * speed * deltaSeconds;
