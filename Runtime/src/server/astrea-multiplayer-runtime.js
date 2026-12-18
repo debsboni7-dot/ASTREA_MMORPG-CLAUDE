@@ -1,6 +1,7 @@
 import { AuthoritativeWorldRoom } from "./authoritative-world-room.js";
 import { CharacterProfileStore } from "./character-profile-store.js";
 import { PersistentCharacterProfileStore } from "./persistent-character-profile-store.js";
+import { PostgresCharacterProfileRepository } from "./persistence/postgres-character-profile-repository.js";
 import { createAstreaHttpServer } from "./http-multiplayer-server.js";
 import { SessionRegistry } from "./session-registry.js";
 import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
@@ -16,21 +17,29 @@ export function createAstreaMultiplayerRuntime({
   room,
   characterProfiles,
   characterProfileFilePath,
+  postgresPool,
   resolveCharacterProfile,
   allowedOrigins = [],
   tickRateHz = 20,
   onError = error => { throw error; }
 } = {}) {
-  if (characterProfiles !== undefined && characterProfileFilePath !== undefined) {
-    throw new TypeError("Provide either characterProfiles or characterProfileFilePath, not both");
+  const configuredProfileStores = [characterProfiles, characterProfileFilePath, postgresPool]
+    .filter(value => value !== undefined).length;
+  if (configuredProfileStores > 1) {
+    throw new TypeError("Provide only one of characterProfiles, characterProfileFilePath, or postgresPool");
+  }
+  if (postgresPool !== undefined && (!postgresPool || typeof postgresPool.query !== "function" || typeof postgresPool.connect !== "function")) {
+    throw new TypeError("postgresPool must be a PostgreSQL-compatible pool");
   }
   if (characterProfileFilePath !== undefined &&
       (typeof characterProfileFilePath !== "string" || !characterProfileFilePath.trim())) {
     throw new TypeError("characterProfileFilePath must be a non-empty path");
   }
-  const profileStore = characterProfiles ?? (characterProfileFilePath
-    ? new PersistentCharacterProfileStore({ filePath: characterProfileFilePath })
-    : new CharacterProfileStore());
+  const profileStore = characterProfiles ?? (postgresPool
+    ? new PostgresCharacterProfileRepository({ pool: postgresPool })
+    : characterProfileFilePath
+      ? new PersistentCharacterProfileStore({ filePath: characterProfileFilePath })
+      : new CharacterProfileStore());
   if (!profileStore || typeof profileStore.getSelectedCharacter !== "function") throw new TypeError("A character profile store is required");
   if (resolveCharacterProfile !== undefined && typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");
   // Profile lookup is awaited by the HTTP boundary so both synchronous local
