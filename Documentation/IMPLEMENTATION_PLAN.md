@@ -56,7 +56,7 @@ Livrable : rapport de stabilisation du prototype v3.7, résultats Chromium et me
 ## 4. Fondation du projet technique
 
 Le runtime de référence étant Three.js r128 :
-- préserver le prototype v3.7 et préparer l'extraction progressive des modules AUC/AUP/AUBE/AUCO/AUE ;
+- préserver le prototype v3.7 comme référence et intégrer progressivement les fondations AUC/AUP/AUBE/AUCO/AUE par adaptateurs testés ;
 - fixer les versions des dépendances ;
 - définir les environnements développement, test et production ;
 - stabiliser le build web et son hébergement de prévisualisation ;
