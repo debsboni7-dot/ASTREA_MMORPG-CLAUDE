@@ -10,6 +10,7 @@ on:
       - feature/async-character-repository-runtime
       - feature/postgres-shared-sessions
       - feature/postgres-world-shard-leases
+      - feature/world-shard-lease-enforcement
       - feature/websocket-world-transport
     paths:
       - 'Runtime/**'
