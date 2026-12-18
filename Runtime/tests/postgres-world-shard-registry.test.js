@@ -4,11 +4,14 @@ import { PostgresWorldShardRegistry } from "../src/server/postgres-world-shard-r
 
 function createPool() {
   const shards = new Map();
+  const calls = [];
   let databaseNow = 10_000;
   return {
     shards,
+    calls,
     setNow(value) { databaseNow = value; },
     async query(sql, values = []) {
+      calls.push({ sql, values });
       const query = sql.trim();
       if (query.startsWith("SELECT 1 AS astrea_shards_ready")) {
         return { rowCount: 1, rows: [{ astrea_shards_ready: 1 }] };
@@ -88,6 +91,8 @@ test("PostgreSQL shard leases provide exclusive ownership and monotonic fencing 
   assert.equal(await registry.release({ ...first }), false);
   assert.equal(await registry.release({ ...second }), true);
   assert.equal(await registry.getActiveLease("astrea-01"), null);
+  assert.ok(pool.calls.filter(call => call.sql.includes("astrea_world_shard_leases"))
+    .every(call => call.sql.includes("clock_timestamp()")));
 });
 
 test("PostgreSQL shard lease registry validates lease identity and duration", async () => {
