@@ -66,8 +66,17 @@ ASTREA.UI = (function () {
         });
       };
 
-      if (ASTREA.MultiplayerSession && ASTREA.MultiplayerSession.isConfigured()) {
+      const networkRequested = window.ASTREA_MULTIPLAYER_CONFIG && window.ASTREA_MULTIPLAYER_CONFIG.enabled === true;
+      if (networkRequested) {
         const message = document.getElementById('select-msg');
+        if (!ASTREA.MultiplayerSession) {
+          if (message) message.textContent = 'Initialisation du réseau… réessayez dans un instant.';
+          return;
+        }
+        if (!ASTREA.MultiplayerSession.isConfigured()) {
+          if (message) message.textContent = 'Configuration multijoueur invalide.';
+          return;
+        }
         if (!profile || typeof profile.characterId !== 'string' || !profile.characterId) {
           if (message) message.textContent = 'Connexion impossible : aucun personnage serveur sélectionné.';
           return;
