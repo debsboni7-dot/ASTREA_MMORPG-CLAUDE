@@ -50,11 +50,21 @@ async function getSession(request, sessions) {
  * Dependency-free HTTP transport for local multiplayer integration.
  * Sessions must be created by a trusted external authentication flow.
  */
-export function createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins = [], assertWorldWriteAuthority = () => {} } = {}) {
+export function createAstreaHttpServer({
+  sessions, room, characterProfiles, playerServerRoutes, serverId,
+  allowedOrigins = [], assertWorldWriteAuthority = () => {}
+} = {}) {
   if (!sessions || typeof sessions.getAuthenticatedContext !== "function") {
     throw new TypeError("A session registry is required");
   }
   if (typeof assertWorldWriteAuthority !== "function") throw new TypeError("assertWorldWriteAuthority must be a function");
+  if (playerServerRoutes !== undefined &&
+      (!playerServerRoutes || !["getOrAssignOrigin", "getRoute", "beginTemporaryTransfer", "completeTemporaryTransfer", "returnToOrigin"].every(key => typeof playerServerRoutes[key] === "function"))) {
+    throw new TypeError("A compatible durable player-server route store is required");
+  }
+  if (playerServerRoutes && (typeof serverId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$/.test(serverId))) {
+    throw new TypeError("A valid stable serverId is required when player routing is enabled");
+  }
   if (!room || !["join", "move", "leave", "snapshot", "resume"].every(key => typeof room[key] === "function")) {
     throw new TypeError("An authoritative world room is required");
   }
@@ -102,6 +112,42 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
       const authenticated = await getSession(request, sessions);
       if (!authenticated) return send(401, { error: "unauthorized" });
       if (url.pathname.startsWith("/world/")) assertWorldWriteAuthority();
+
+      if (playerServerRoutes && request.method === "GET" && url.pathname === "/player/route") {
+        const route = await playerServerRoutes.getOrAssignOrigin({
+          playerId: authenticated.context.playerId,
+          candidateServerId: serverId
+        });
+        return send(200, route);
+      }
+      if (playerServerRoutes && request.method === "POST" && url.pathname === "/player/transfer/request") {
+        const body = await readJson(request);
+        if (Object.keys(body).length !== 1 || typeof body.targetServerId !== "string") {
+          return send(400, { error: "body_must_contain_only_targetServerId" });
+        }
+        const route = await playerServerRoutes.beginTemporaryTransfer({
+          playerId: authenticated.context.playerId,
+          targetServerId: body.targetServerId
+        });
+        return route ? send(200, route) : send(409, { error: "transfer_not_available" });
+      }
+      if (playerServerRoutes && request.method === "POST" && url.pathname === "/player/transfer/accept") {
+        const route = await playerServerRoutes.completeTemporaryTransfer({
+          playerId: authenticated.context.playerId,
+          targetServerId: serverId
+        });
+        return route ? send(200, route) : send(409, { error: "transfer_not_pending_for_this_server" });
+      }
+      if (playerServerRoutes && request.method === "POST" && url.pathname === "/player/transfer/return") {
+        const route = await playerServerRoutes.returnToOrigin({ playerId: authenticated.context.playerId });
+        return route ? send(200, route) : send(409, { error: "no_temporary_transfer" });
+      }
+      if (playerServerRoutes && url.pathname.startsWith("/world/")) {
+        const route = await playerServerRoutes.getRoute(authenticated.context.playerId);
+        if (!route || route.currentServerId !== serverId) {
+          return send(409, { error: "wrong_player_server", route });
+        }
+      }
 
       if (request.method === "POST" && url.pathname === "/world/join") {
         const selectedCharacter = typeof characterProfiles?.getSelectedCharacter === "function"
