@@ -224,7 +224,7 @@ test("authenticated server directory lookup returns only a live endpoint", async
         : null;
     }
   };
-  const env = await setup({ serverDirectory, serverId: "server-home" });
+  const env = await setup({ serverDirectory: directory, serverId: "server-home" });
   t.after(() => env.server.close());
   const listed = await env.request("/servers", env.first);
   assert.equal(listed.status, 200);
