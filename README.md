@@ -10,7 +10,7 @@ Ce dépôt est conçu pour être piloté depuis un smartphone avec des outils ac
 - Higgsfield : références visuelles et concepts artistiques.
 - Meshy : génération d'assets 3D lorsque le service est accessible.
 - Runtime de référence actuel : Three.js r128, utilisé par le prototype v3.7. Toute évolution doit rester compatible avec le navigateur mobile ou justifier une migration par des tests comparatifs.
-- Physique : concevoir une interface indépendante du moteur ; Rapier.js est le moteur physique retenu pour les corps rigides et collisions ; son intégration reste à réaliser et à tester.
+- Physique : AUP est indépendant du rendu ; Rapier.js 0.21.0 est intégré dans l'adaptateur initial pour corps rigides et collisions. Les contrôleurs et phénomènes spécifiques ASTREA restent à développer.
 - Serveur, base de données et hébergement multijoueur : choix techniques encore ouverts ; ne pas inventer de dépendance avant prototype et mesure.
 
 ## Règles non négociables
