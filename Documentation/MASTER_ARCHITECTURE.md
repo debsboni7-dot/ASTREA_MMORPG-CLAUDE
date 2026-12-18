@@ -289,7 +289,7 @@ La comparaison des moteurs n'est plus une étape préalable. Elle ne sera rouver
 - corriger les défauts bloquants des contrôles statiques et Chromium ;
 - préserver le personnage, les animations, les contrôles tactiles et les assets ;
 - mesurer les performances sur navigateur mobile et appareil Android réel lorsque disponible ;
-- préparer l'extraction progressive des modules AUC/AUP/AUBE/AUCO/AUE.
+- valider les fondations AUC/AUP/AUBE/AUCO/AUE déjà présentes et préparer leur intégration au serveur autoritaire.
 
 Le mode local de cette phase est un banc de test interne uniquement, pas un mode de jeu livrable.
 
