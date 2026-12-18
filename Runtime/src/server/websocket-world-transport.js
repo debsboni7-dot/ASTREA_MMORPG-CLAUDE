@@ -21,8 +21,12 @@ function encodeMessage(data) {
   return null;
 }
 
-function send(socket, payload) {
+function send(socket, payload, maxBufferedBytes = Infinity) {
   if (socket.readyState !== OPEN) return false;
+  if (Number.isFinite(socket.bufferedAmount) && socket.bufferedAmount > maxBufferedBytes) {
+    socket.close(1013, "slow consumer");
+    return false;
+  }
   socket.send(JSON.stringify(payload));
   return true;
 }
@@ -72,9 +76,14 @@ export function attachAstreaWebSocketTransport({
   characterProfiles,
   allowedOrigins = [],
   maxMessageBytes = DEFAULT_MESSAGE_BYTES,
+  maxClients = 256,
+  maxBufferedBytes = 256 * 1024,
+  authenticationTimeoutMs = 10_000,
   tickRateHz = 20,
   schedule = setInterval,
   cancel = clearInterval,
+  scheduleTimeout = setTimeout,
+  cancelTimeout = clearTimeout,
   onError = () => {}
 } = {}) {
   if (!webSocketServer || typeof webSocketServer.on !== "function" ||
@@ -93,8 +102,14 @@ export function attachAstreaWebSocketTransport({
   if (!Number.isInteger(maxMessageBytes) || maxMessageBytes < 256 || maxMessageBytes > 64 * 1024) {
     throw new RangeError("maxMessageBytes must be between 256 and 65536");
   }
+  if (!Number.isInteger(maxClients) || maxClients < 1 || maxClients > 100_000 ||
+      !Number.isInteger(maxBufferedBytes) || maxBufferedBytes < 1024 || maxBufferedBytes > 16 * 1024 * 1024 ||
+      !Number.isInteger(authenticationTimeoutMs) || authenticationTimeoutMs < 100 || authenticationTimeoutMs > 120_000) {
+    throw new RangeError("Invalid WebSocket connection, buffer, or authentication limits");
+  }
   if (!Number.isFinite(tickRateHz) || tickRateHz < 1 || tickRateHz > 60 ||
       typeof schedule !== "function" || typeof cancel !== "function" ||
+      typeof scheduleTimeout !== "function" || typeof cancelTimeout !== "function" ||
       typeof onError !== "function") {
     throw new TypeError("A valid tick rate, scheduler and error handler are required");
   }
@@ -104,8 +119,10 @@ export function attachAstreaWebSocketTransport({
   let closed = false;
   const reportError = error => { try { onError(error); } catch { /* transport callbacks must not crash the socket event loop */ } };
 
+  function sendClient(socket, payload) { return send(socket, payload, maxBufferedBytes); }
+
   function reject(socket, code = "request_rejected") {
-    send(socket, { type: "error", code });
+    sendClient(socket, { type: "error", code });
   }
 
   async function handleMessage(socket, client, rawData, isBinary = false) {
@@ -138,7 +155,11 @@ export function attachAstreaWebSocketTransport({
       }
       client.sessionId = message.sessionToken;
       client.context = context;
-      send(socket, { type: "authenticated", playerId: context.playerId });
+      if (client.authenticationTimer !== null) {
+        cancelTimeout(client.authenticationTimer);
+        client.authenticationTimer = null;
+      }
+      sendClient(socket, { type: "authenticated", playerId: context.playerId });
       return;
     }
 
@@ -157,7 +178,7 @@ export function attachAstreaWebSocketTransport({
       }
       if (message.type === "join" && exactKeys(message, ["type"])) {
         if (client.joined) {
-          send(socket, { type: "world.snapshot", snapshot: room.snapshot() });
+          sendClient(socket, { type: "world.snapshot", snapshot: room.snapshot() });
           return;
         }
         const selected = typeof characterProfiles?.getSelectedCharacter === "function"
@@ -166,14 +187,14 @@ export function attachAstreaWebSocketTransport({
         const snapshot = selected ? room.join(context, selected) : room.join(context);
         client.joined = true;
         client.revision = snapshot.revision;
-        send(socket, { type: "world.snapshot", snapshot });
+        sendClient(socket, { type: "world.snapshot", snapshot });
         return;
       }
       if (message.type === "move" &&
           (exactKeys(message, ["type", "direction"]) || exactKeys(message, ["type", "direction", "sprint"])) &&
           client.joined) {
         const delta = room.move(context, message.direction, { sprint: message.sprint ?? false });
-        send(socket, { type: "command.accepted", command: "move", revision: delta.revision });
+        sendClient(socket, { type: "command.accepted", command: "move", revision: delta.revision });
         return;
       }
       if (message.type === "resume" &&
@@ -186,12 +207,12 @@ export function attachAstreaWebSocketTransport({
         if (plan.type === "snapshot-required") {
           const snapshot = room.snapshot();
           client.revision = snapshot.revision;
-          send(socket, { type: "world.snapshot", snapshot });
+          sendClient(socket, { type: "world.snapshot", snapshot });
         } else {
           if (plan.type === "deltas" && plan.deltas.length) {
             client.revision = plan.deltas.at(-1).revision;
           }
-          send(socket, { type: "world.resume", plan });
+          sendClient(socket, { type: "world.resume", plan });
         }
         return;
       }
@@ -208,14 +229,14 @@ export function attachAstreaWebSocketTransport({
         const selected = await characterProfiles.selectCharacter(context.playerId, message.characterId);
         if (typeof characterProfiles.flush === "function") await characterProfiles.flush();
         const delta = room.refreshCharacterProfile(context, selected);
-        send(socket, { type: "command.accepted", command: "selectCharacter", revision: delta.revision });
+        sendClient(socket, { type: "command.accepted", command: "selectCharacter", revision: delta.revision });
         return;
       }
       if (message.type === "leave" && exactKeys(message, ["type"]) && client.joined) {
         room.leave(context);
         client.joined = false;
         client.revision = room.revision;
-        send(socket, { type: "left" });
+        sendClient(socket, { type: "left" });
         return;
       }
       reject(socket, client.joined ? "invalid_command" : "join_required");
@@ -230,17 +251,25 @@ export function attachAstreaWebSocketTransport({
       socket.close(1001, "transport closed");
       return;
     }
+    if (clients.size >= maxClients) {
+      socket.close(1013, "server at capacity");
+      return;
+    }
     const origin = request?.headers?.origin;
     if (origin && !originSet.has(origin)) {
       socket.close(1008, "origin not allowed");
       return;
     }
-    const client = { sessionId: null, context: null, joined: false, revision: 0 };
+    const client = { sessionId: null, context: null, joined: false, revision: 0, authenticationTimer: null };
     clients.set(socket, client);
+    client.authenticationTimer = scheduleTimeout(() => {
+      if (!client.sessionId && socket.readyState === OPEN) socket.close(1008, "authentication timeout");
+    }, authenticationTimeoutMs);
     socket.on("message", (data, isBinary) => {
-      void handleMessage(socket, client, data, isBinary).catch(onError);
+      void handleMessage(socket, client, data, isBinary).catch(reportError);
     });
     socket.on("close", () => {
+      if (client.authenticationTimer !== null) cancelTimeout(client.authenticationTimer);
       clients.delete(socket);
       if (client.joined && client.context) {
         try { room.leave(client.context); }
@@ -262,7 +291,7 @@ export function attachAstreaWebSocketTransport({
           send(socket, { type: "world.snapshot", snapshot });
         } else if (plan.type === "deltas" && plan.deltas.length) {
           client.revision = plan.deltas.at(-1).revision;
-          send(socket, { type: "world.deltas", deltas: plan.deltas });
+          sendClient(socket, { type: "world.deltas", deltas: plan.deltas });
         }
       } catch (error) {
         reportError(error);
@@ -279,6 +308,7 @@ export function attachAstreaWebSocketTransport({
       cancel(handle);
       webSocketServer.off("connection", onConnection);
       for (const [socket, client] of clients) {
+        if (client.authenticationTimer !== null) cancelTimeout(client.authenticationTimer);
         if (client.joined && client.context) {
           try { room.leave(client.context); }
           catch (error) { reportError(error); }
