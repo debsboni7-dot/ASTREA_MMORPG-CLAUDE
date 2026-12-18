@@ -1,9 +1,11 @@
 import { ReplicationHistory } from "../multiplayer/replication-history.js";
 import { createWorldDelta, createWorldSnapshot } from "../multiplayer/replication-protocol.js";
+import { normalizeCharacterProfile } from "./character-profile.js";
 
 const validPlayerId = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$/.test(value);
 const finiteCoordinate = value => Number.isFinite(value) && Math.abs(value) <= 1_000_000;
-const copyPlayer = player => ({ id: player.id, x: player.x, z: player.z, moving: player.moving });
+const copyPlayer = player => ({ id: player.id, x: player.x, z: player.z, moving: player.moving, character: player.character });
+const copyMovementPlayer = player => ({ id: player.id, x: player.x, z: player.z, moving: player.moving });
 
 /**
  * In-memory authoritative room. It deliberately knows nothing about sockets or
@@ -16,16 +18,16 @@ export class AuthoritativeWorldRoom {
   #serverTick = 0;
   #history;
   #walkSpeed;
-  #sprintMultiplier;
+  #sprintMultiplier;\n  #resolveCharacterProfile;
 
-  constructor({ worldId = "astrea-starter", historyCapacity = 128, spawn = { x: 0, z: 0 }, walkSpeed = 5, sprintMultiplier = 1.6 } = {}) {
+  constructor({ worldId = "astrea-starter", historyCapacity = 128, spawn = { x: 0, z: 0 }, walkSpeed = 5, sprintMultiplier = 1.6, resolveCharacterProfile = () => null } = {}) {
     if (!finiteCoordinate(spawn?.x) || !finiteCoordinate(spawn?.z)) {
       throw new TypeError("A finite, bounded spawn position is required");
     }
     if (!Number.isFinite(walkSpeed) || walkSpeed <= 0 || !Number.isFinite(sprintMultiplier) || sprintMultiplier < 1) {
       throw new TypeError("Movement speeds must be positive and sprint multiplier must be at least 1");
     }
-    this.#walkSpeed = walkSpeed;
+    if (typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");\n    this.#resolveCharacterProfile = resolveCharacterProfile;\n    this.#walkSpeed = walkSpeed;
     this.#sprintMultiplier = sprintMultiplier;
     this.#worldId = worldId;
     this.#history = new ReplicationHistory({ worldId, capacity: historyCapacity });
@@ -58,7 +60,7 @@ export class AuthoritativeWorldRoom {
   join(context) {
     const playerId = this.#requireContext(context);
     if (this.#players.has(playerId)) return this.snapshot();
-    const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false, direction: { x: 0, z: 0 }, sprint: false };
+    const character = normalizeCharacterProfile(this.#resolveCharacterProfile(context));\n    const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false, direction: { x: 0, z: 0 }, sprint: false, character };
     this.#players.set(playerId, player);
     this.#commit([{ type: "player.joined", player: copyPlayer(player) }]);
     return this.snapshot();
@@ -109,7 +111,7 @@ export class AuthoritativeWorldRoom {
       }
       player.x = nextX;
       player.z = nextZ;
-      events.push({ type: "player.moved", player: copyPlayer(player) });
+      events.push({ type: "player.moved", player: copyMovementPlayer(player) });
     }
     if (events.length === 0) {
       this.#serverTick = serverTick;
