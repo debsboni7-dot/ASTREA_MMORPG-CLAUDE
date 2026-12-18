@@ -261,37 +261,37 @@ Conserver le pipeline existant :
 
 Statuts : IDEA → CONCEPT → GENERATED → CHECKED → IN_GAME → VALIDATED, ou REJECTED. Une référence visuelle n'est pas un asset final. Ne jamais écraser une version validée. Garder rareté, niveau requis, rang d'amélioration et statistiques comme données distinctes.
 
-## 10. Sélection du moteur et des technologies
+## 10. Moteur et technologies retenus
 
-Aucun moteur ne doit être considéré comme choisi par ce document. Avant sélection, comparer au minimum :
-- création et édition depuis navigateur ou environnement cloud ;
-- possibilité de jouer et tester sur navigateur Android ;
-- qualité 3D, animations, import GLB/glTF et gestion des scènes ;
-- commandes tactiles et performances sur appareils modestes ;
-- multijoueur autoritaire, serveur dédié et persistance ;
-- automatisation des builds et tests ;
-- coût horaire/cloud, temps de démarrage et facilité de reprise depuis smartphone ;
-- capacité à intégrer Blender dans un environnement cloud si requis.
+Les décisions suivantes sont prises pour la base technique actuelle :
+- **Développement et orchestration :** Claude.
+- **Création et préparation des assets :** Blender dans l'environnement déjà disponible ou dans un environnement cloud contrôlé ; aucune dépendance à Blender Pro.
+- **Runtime de jeu et rendu :** Three.js r128, déjà utilisé par le prototype v3.7. Ne pas le remplacer sans preuve issue de tests comparatifs et validation explicite.
+- **Physique :** Rapier.js est retenu pour les corps rigides et collisions ; l'adaptateur AUP et les phénomènes spécifiques ASTREA restent à intégrer et à tester.
+- **Assets :** GLB/glTF, avec Git LFS pour les binaires lourds.
+- **Serveur :** serveur autoritaire en monolithe modulaire, séparé du client. Langage, framework, protocole réseau, base de données et hébergement restent à choisir après un prototype mesuré.
+- **Moteur Unreal :** aucune dépendance Unreal dans cette architecture.
 
-Faire un prototype comparatif court avant d'engager l'architecture dans un moteur. Les bibliothèques de physique, réseau, base de données et hébergement seront sélectionnées après cette étape.
+La comparaison des moteurs n'est plus une étape préalable. Elle ne sera rouverte que si une limite réelle et mesurée de Three.js r128 le justifie.
 
 ## 11. Feuille de route d'implémentation
 
-### Phase 0 — Audit et choix du runtime
-- vérifier les outils réellement accessibles depuis smartphone ;
-- comparer les moteurs candidats ;
-- tester l'import d'un GLB, la scène 3D et le contrôle tactile ;
-- documenter coût, limites et procédure de build.
+### Phase 0 — Audit et choix du runtime (terminée)
+- audit du dépôt initial ;
+- sélection de Three.js r128 comme runtime de référence ;
+- import du prototype v3.7 et des premiers assets ;
+- consolidation des documents et du registre d'assets.
 
-### Phase 1 — Vertical slice jouable local/web
-- personnage temporaire puis premier personnage validé ;
-- déplacement troisième personne, caméra et commandes tactiles ;
-- petite zone du continent Astrea ;
-- interactions simples, inventaire minimal ;
-- premier combat et une compétence magique ;
-- tests de performance sur navigateur mobile.
+### Phase 1 — Stabilisation du prototype existant
+- restaurer exhaustivement l'archive v3.7 et ses preuves de test ;
+- corriger les défauts bloquants des contrôles statiques et Chromium ;
+- préserver le personnage, les animations, les contrôles tactiles et les assets ;
+- mesurer les performances sur navigateur mobile et appareil Android réel lorsque disponible ;
+- préparer l'extraction progressive des modules AUC/AUP/AUBE/AUCO/AUE.
 
-### Phase 2 — Fondations serveur
+Le mode local de cette phase est un banc de test interne uniquement, pas un mode de jeu livrable.
+
+### Phase 2 — Vertical slice multijoueur autoritaire
 - session, personnage persistant et reconnexion ;
 - serveur autoritaire pour mouvement critique, combat, inventaire et progression ;
 - deux clients qui se voient et interagissent ;
