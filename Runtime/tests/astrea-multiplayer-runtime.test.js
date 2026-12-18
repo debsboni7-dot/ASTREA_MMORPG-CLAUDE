@@ -107,7 +107,6 @@ test("runtime restores durable character selection before accepting world joins"
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const { PersistentCharacterProfileStore } = await import("../src/server/persistent-character-profile-store.js");
   const directory = await mkdtemp(join(tmpdir(), "astrea-runtime-persistence-"));
   const filePath = join(directory, "characters.json");
   try {
@@ -119,9 +118,7 @@ test("runtime restores durable character selection before accepting world joins"
     firstStore.selectCharacter("boni", "saved-elf");
     await firstStore.flush();
 
-    const runtime = createAstreaMultiplayerRuntime({
-      characterProfiles: new PersistentCharacterProfileStore({ filePath })
-    });
+    const runtime = createAstreaMultiplayerRuntime({ characterProfileFilePath: filePath });
     const address = await runtime.start({ port: 0, host: "127.0.0.1" });
     try {
       const session = runtime.sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
@@ -154,4 +151,16 @@ test("runtime exposes a trusted provider verifier without adding a public login 
   const issued = await issuer.issue("verified-by-provider");
   assert.equal(issued.playerId, "account-from-provider");
   assert.equal(runtime.sessions.requireAuthenticatedContext(issued.sessionToken).playerId, "account-from-provider");
+});
+
+
+test("runtime rejects ambiguous or empty durable character store configuration", () => {
+  const store = createAstreaMultiplayerRuntime().characterProfiles;
+  assert.throws(() => createAstreaMultiplayerRuntime({
+    characterProfiles: store,
+    characterProfileFilePath: "/tmp/astrea-characters.json"
+  }), /either characterProfiles or characterProfileFilePath/);
+  assert.throws(() => createAstreaMultiplayerRuntime({
+    characterProfileFilePath: "   "
+  }), /non-empty path/);
 });
