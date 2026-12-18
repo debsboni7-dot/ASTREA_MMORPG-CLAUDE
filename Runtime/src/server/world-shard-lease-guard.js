@@ -81,11 +81,13 @@ export class WorldShardLeaseGuard {
   }
 
   assertWritable() {
-    if (!this.#lease || this.#lost || !Number.isSafeInteger(this.#now()) ||
-        this.#now() >= this.#lease.leaseExpiresAtMs) {
+    const now = this.#now();
+    if (!this.#lease || this.#lost || !Number.isSafeInteger(now) || now < 0 ||
+        now >= this.#lease.leaseExpiresAtMs) {
       const error = new Error("world_shard_lease_lost");
       error.code = "world_shard_lease_lost";
       error.statusCode = 503;
+      this.#markLost(error);
       throw error;
     }
     return this.#lease;
@@ -113,6 +115,7 @@ export class WorldShardLeaseGuard {
   #markLost(error) {
     if (this.#lost) return;
     this.#lost = true;
+    this.stopRenewal();
     try { this.#onLeaseLost(error ?? new Error("World shard lease renewal was rejected")); }
     catch { /* loss observers must not restore write authority */ }
   }
@@ -146,6 +149,7 @@ export class WorldShardLeaseGuard {
   get lease() { return this.#lease; }
   get lost() { return this.#lost; }
   get active() {
-    return !!this.#lease && !this.#lost && this.#now() < this.#lease.leaseExpiresAtMs;
+    const now = this.#now();
+    return !!this.#lease && !this.#lost && Number.isSafeInteger(now) && now >= 0 && now < this.#lease.leaseExpiresAtMs;
   }
 }
