@@ -56,11 +56,11 @@ SHA-256 de `femme_walk.glb` : `0eb22993128969b1f03f8af36325d75f26a8394767349ca26
 
 - Contrôles statiques Node : **43/43 réussis**.
 - Syntaxe JS/MJS et Python : vérifiée dans le contrôle initial.
-- Tests Chromium/Playwright : une exécution GitHub Actions est encore en cours ; aucun verdict final n'est annoncé.
+- Première exécution Chromium/Playwright sur GitHub Actions : 34/44 tests réussis, 10 échoués. Les échecs provenaient de deux causes identifiées : assertion de colliders décoratifs obsolète (10 attendus contre 119 générés) et tests UI qui contournaient le menu principal. Les tests ont été corrigés et une nouvelle campagne est déclenchée par le workflow dédié `ASTREA v3.7 Browser Verification`.
 - Les rapports de test contenus dans l'archive sont des résultats historiques et ne remplacent pas une nouvelle exécution.
 - Aucune validation sur appareil Android physique n'a été effectuée.
 
-Le run de validation principal est consultable dans [GitHub Actions](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions). La synchronisation des fichiers est terminée, mais la validation navigateur reste un point bloquant avant fusion.
+Les campagnes de validation sont consultables dans [GitHub Actions](https://github.com/debsboni7-dot/ASTREA_MMORPG-CLAUDE/actions). La synchronisation des fichiers est terminée ; la validation navigateur corrigée reste un point bloquant avant fusion.
 
 ## Limites fonctionnelles connues du lot v3.7
 
@@ -88,7 +88,7 @@ La branche `main` n'a été ni modifiée ni fusionnée. Le prototype et les docu
 - [x] Trois objets LFS réels téléchargés et vérifiés.
 - [x] 46 ressources visuelles inscrites au registre.
 - [x] Contrôles statiques : 43/43.
-- [ ] Tests Chromium/Playwright terminés avec un résultat exploitable.
+- [ ] Nouvelle campagne Chromium/Playwright terminée après correction des tests UI et décor.
 - [ ] Défauts navigateur éventuels corrigés et retestés.
 - [ ] Validation sur appareil Android physique.
 - [ ] Revue finale puis Pull Request vers `main`.
