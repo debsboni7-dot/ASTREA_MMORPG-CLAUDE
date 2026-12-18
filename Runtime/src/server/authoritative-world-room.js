@@ -18,7 +18,8 @@ export class AuthoritativeWorldRoom {
   #serverTick = 0;
   #history;
   #walkSpeed;
-  #sprintMultiplier;\n  #resolveCharacterProfile;
+  #sprintMultiplier;
+  #resolveCharacterProfile;
 
   constructor({ worldId = "astrea-starter", historyCapacity = 128, spawn = { x: 0, z: 0 }, walkSpeed = 5, sprintMultiplier = 1.6, resolveCharacterProfile = () => null } = {}) {
     if (!finiteCoordinate(spawn?.x) || !finiteCoordinate(spawn?.z)) {
@@ -27,7 +28,9 @@ export class AuthoritativeWorldRoom {
     if (!Number.isFinite(walkSpeed) || walkSpeed <= 0 || !Number.isFinite(sprintMultiplier) || sprintMultiplier < 1) {
       throw new TypeError("Movement speeds must be positive and sprint multiplier must be at least 1");
     }
-    if (typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");\n    this.#resolveCharacterProfile = resolveCharacterProfile;\n    this.#walkSpeed = walkSpeed;
+    if (typeof resolveCharacterProfile !== "function") throw new TypeError("resolveCharacterProfile must be a function");
+    this.#resolveCharacterProfile = resolveCharacterProfile;
+    this.#walkSpeed = walkSpeed;
     this.#sprintMultiplier = sprintMultiplier;
     this.#worldId = worldId;
     this.#history = new ReplicationHistory({ worldId, capacity: historyCapacity });
@@ -60,7 +63,8 @@ export class AuthoritativeWorldRoom {
   join(context) {
     const playerId = this.#requireContext(context);
     if (this.#players.has(playerId)) return this.snapshot();
-    const character = normalizeCharacterProfile(this.#resolveCharacterProfile(context));\n    const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false, direction: { x: 0, z: 0 }, sprint: false, character };
+    const character = normalizeCharacterProfile(this.#resolveCharacterProfile(context));
+    const player = { id: playerId, x: this.spawn.x, z: this.spawn.z, moving: false, direction: { x: 0, z: 0 }, sprint: false, character };
     this.#players.set(playerId, player);
     this.#commit([{ type: "player.joined", player: copyPlayer(player) }]);
     return this.snapshot();
