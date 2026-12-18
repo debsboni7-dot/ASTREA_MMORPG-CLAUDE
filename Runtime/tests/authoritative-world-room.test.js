@@ -122,3 +122,19 @@ test("room rejects an invalid profile returned by its trusted profile resolver",
   assert.throws(() => room.join(player("boni")), /asset key/);
   assert.equal(room.playerCount, 0);
 });
+
+
+test("stale movement intent expires and stops the player after the configured timeout", () => {
+  const room = new AuthoritativeWorldRoom({ walkSpeed: 4, movementInputTimeoutSeconds: 0.2 });
+  room.join(player("boni"));
+  room.move(player("boni"), { x: 1, z: 0 });
+  room.advanceTick({ deltaSeconds: 0.1 });
+  assert.equal(room.snapshot().state.players[0].moving, true);
+  const stopped = room.advanceTick({ deltaSeconds: 0.1 });
+  assert.equal(stopped.events[0].type, "player.movement-blocked");
+  assert.equal(stopped.events[0].reason, "input-timeout");
+  assert.equal(room.snapshot().state.players[0].moving, false);
+  const x = room.snapshot().state.players[0].x;
+  assert.equal(room.advanceTick({ deltaSeconds: 0.1 }), null);
+  assert.equal(room.snapshot().state.players[0].x, x);
+});
