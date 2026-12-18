@@ -11,12 +11,20 @@ const playerIdPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$/;
  */
 export class PostgresCharacterProfileRepository {
   #pool;
+  #initialized = false;
 
   constructor({ pool } = {}) {
     if (!pool || typeof pool.query !== "function" || typeof pool.connect !== "function") {
       throw new TypeError("A PostgreSQL-compatible pool with query() and connect() is required");
     }
     this.#pool = pool;
+  }
+
+  async initialize() {
+    if (this.#initialized) return this;
+    await this.#pool.query("SELECT 1 AS astrea_ready");
+    this.#initialized = true;
+    return this;
   }
 
   async registerCharacter(playerId, input) {
