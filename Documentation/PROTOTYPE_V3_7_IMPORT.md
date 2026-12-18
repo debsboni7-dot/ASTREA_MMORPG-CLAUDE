@@ -69,7 +69,15 @@ Les résultats de test présents dans l'archive sont des rapports historiques fo
 - [x] Vérification syntaxique Node.js des fichiers JS/MJS et compilation syntaxique Python réussies.
 - [x] Branche d'intégration isolée créée.
 - [x] Aucun fichier existant de `main` modifié.
-- [ ] Sources du prototype transférées.
-- [ ] Assets binaires transférés et empreintes vérifiées.
-- [ ] Tests réexécutés depuis le dépôt intégré.
+- [x] Archive ZIP testée : aucun membre corrompu.
+- [x] SHA-256 de l'archive calculé et enregistré.
+- [x] Contrôles statiques exécutés localement : 43/43 réussis.
+- [ ] Sources et assets importés dans le dépôt GitHub.
+- [ ] Tests Chromium réexécutés depuis le dépôt intégré.
 - [ ] Déploiement de démonstration validé.
+
+## Résultat de la tentative de transfert
+
+Le transfert des fichiers vers GitHub n'a pas pu être réalisé depuis cet environnement : le connecteur GitHub disponible sait créer des fichiers texte et des objets Git, mais ne fournit pas de mécanisme de téléversement direct depuis le système de fichiers local pour les 115 fichiers binaires et sources de cette archive. La connexion Git directe depuis le conteneur n'est pas disponible non plus. La branche contient donc uniquement le présent dossier d'intégration et le manifeste SHA-256, pas le prototype lui-même. Aucun faux import ni fichier binaire factice n'a été ajouté.
+
+Les 43 contrôles statiques ont été exécutés sur l'archive extraite localement avec Node.js 22.16.0. Les tests Playwright/Chromium n'ont pas été relancés dans cet environnement. Les rapports de tests fournis dans l'archive restent des résultats historiques, non une nouvelle validation.
