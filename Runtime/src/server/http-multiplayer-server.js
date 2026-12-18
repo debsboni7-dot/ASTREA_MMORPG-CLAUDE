@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 
 const MAX_BODY_BYTES = 8 * 1024;
 const json = (response, status, payload, extraHeaders = {}) => {
@@ -51,7 +52,7 @@ async function getSession(request, sessions) {
  * Sessions must be created by a trusted external authentication flow.
  */
 export function createAstreaHttpServer({
-  sessions, room, characterProfiles, playerServerRoutes, serverId,
+  sessions, room, characterProfiles, playerServerRoutes, serverDirectory, serverId,
   allowedOrigins = [], assertWorldWriteAuthority = () => {}
 } = {}) {
   if (!sessions || typeof sessions.getAuthenticatedContext !== "function") {
@@ -113,7 +114,7 @@ export function createAstreaHttpServer({
       if (!authenticated) return send(401, { error: "unauthorized" });
       if (url.pathname.startsWith("/world/")) assertWorldWriteAuthority();
 
-      if (playerServerRoutes && request.method === "GET" && url.pathname === "/player/route") {
+      if (serverDirectory && request.method === "GET" && url.pathname === "/servers") {\n        const servers = await serverDirectory.listAvailable({ excludeServerId: serverId });\n        return send(200, { servers });\n      }\n      if (playerServerRoutes && request.method === "GET" && url.pathname === "/player/route") {
         const route = await playerServerRoutes.getOrAssignOrigin({
           playerId: authenticated.context.playerId,
           candidateServerId: serverId
