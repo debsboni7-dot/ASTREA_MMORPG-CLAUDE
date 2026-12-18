@@ -50,4 +50,6 @@ Un premier dispatcher sans dépendance réseau existe dans `Runtime/src/server/c
 - appelle uniquement des handlers de confiance enregistrés dans le serveur ;
 - n'accepte en sortie que des événements JSON compatibles.
 
-Ce dispatcher est une couche applicative testable, pas encore un serveur réseau. Il n'ouvre aucun socket, ne gère pas encore l'authentification, le stockage des sessions, la limitation de débit ou la persistance. Ces responsabilités restent dans la prochaine phase d'intégration.
+Un registre de sessions en mémoire et une passerelle existent désormais dans `Runtime/src/server/session-registry.js` et `Runtime/src/server/authenticated-command-gateway.js`. Le registre crée une session uniquement à partir d'une identité déjà vérifiée par un fournisseur d'authentification externe, applique une expiration, permet la révocation et fournit l'identité au dispatcher sans accepter de `playerId` du client. La passerelle refuse les sessions inconnues/expirées et efface la séquence anti-rejeu à la révocation.
+
+Cette couche ne réalise pas elle-même l'authentification : aucun fournisseur d'identité, stockage persistant des sessions, socket réseau, limitation de débit ou base de données n'est encore connecté. Le dispatcher et la passerelle restent des composants applicatifs testables, pas un serveur réseau de production. Le transport et le fournisseur d'authentification seront choisis après un prototype de latence et de charge.
