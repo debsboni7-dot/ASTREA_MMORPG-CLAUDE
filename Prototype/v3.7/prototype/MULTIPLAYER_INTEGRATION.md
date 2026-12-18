@@ -2,7 +2,7 @@
 
 ## État de cette tranche
 
-Le prototype Three.js possède maintenant un pont client vers le transport HTTP du runtime :
+Le prototype Three.js possède maintenant un pont client vers les transports HTTP et WebSocket du runtime :
 
 - le joueur local transmet des intentions de déplacement relatives à la caméra ;
 - en mode réseau, `Player.update` ne calcule plus sa position horizontale ;
@@ -44,7 +44,7 @@ En production, `baseUrl` doit être en HTTPS. HTTP n'est accepté que pour `loca
 ## Limites connues, non déclarées comme terminées
 
 - Aucun fournisseur d'authentification de production n'est encore raccordé.
-- Le runtime HTTP de développement utilise du polling ; ce n'est pas encore un transport temps réel de production.
+- Le transport HTTP utilise du polling et le transport WebSocket fournit une réplication temps réel, mais aucun service de jeu de production n'est encore déployé.
 - Le serveur doit être déployé, sécurisé, supervisé, configuré avec les profils de personnages réels et une liste CORS d'origines exactes.
 - `Runtime/tests/two-client-world-integration.test.js` valide le runtime HTTP ; le contrôle qualité possède aussi un scénario Chromium à deux clients avec des sessions de test locales. Ces tests ne remplacent pas encore deux comptes authentifiés par un fournisseur réel.
 - Les collisions et la validation des déplacements par la géométrie réelle du monde restent à intégrer au moteur autoritaire.
@@ -65,6 +65,12 @@ Le workflow GitHub Pages publie aussi le fichier partagé `Runtime/src/multiplay
 
 Le backend hôte doit vérifier le jeton du fournisseur d'identité, puis appeler `runtime.createIdentitySessionIssuer({ verifyIdentityToken }).issue(identityToken)` côté serveur. Il transmet ensuite au client uniquement la session ASTREA courte et le `playerId` canonique. Ne jamais décoder un JWT sans vérifier sa signature, ne jamais accepter un `playerId` choisi par le navigateur et ne jamais exposer l'émetteur comme endpoint public non protégé. Aucun fournisseur précis n'est encore branché.
 
+
+## Protections du transport WebSocket
+
+L'adaptateur temps réel applique aussi des limites locales : 256 connexions simultanées par défaut, délai d'authentification de 10 secondes, taille maximale de message de 8 Kio et fermeture des clients dont la file de sortie dépasse 256 Kio. Ces limites réduisent les risques de saturation d'un processus, mais ne remplacent pas les limites réseau, le rate limiting distribué ni la supervision d'une infrastructure de production. L'hôte doit conserver `maxPayload: 8 * 1024` sur son WebSocketServer et fermer l'adaptateur avant l'arrêt du runtime.
+
+Le serveur WebSocket revalide également les sessions pendant la diffusion périodique. Une session révoquée est immédiatement déconnectée et le joueur est retiré du monde. Les commandes entrantes sont traitées en série afin d'éviter les courses entre authentification, sélection de personnage, entrée dans le monde et déconnexion.
 
 ## Transport WebSocket temps réel
 
