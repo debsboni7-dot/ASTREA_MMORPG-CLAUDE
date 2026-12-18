@@ -67,3 +67,13 @@ test("AUCO rejects duplicate ingredients, executable data and stale plans", () =
   const plan = creation.plan("iron-sword", { items: { "iron-ingot": 3, "wood-plank": 1 } });
   assert.throws(() => creation.materialize({ ...plan, recipeVersion: 99 }, "stale"), /stale or unknown/);
 });
+
+test("AUCO rejects forged ingredient deltas before materialization", () => {
+  const { creation } = createEngines();
+  const plan = creation.plan("iron-sword", { items: { "iron-ingot": 3, "wood-plank": 1 } });
+  const forged = {
+    ...plan,
+    consumed: [{ itemId: "wood-plank", amount: 1 }]
+  };
+  assert.throws(() => creation.materialize(forged, "forged-output"), /Craft plan ingredients/);
+});
