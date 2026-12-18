@@ -74,3 +74,24 @@ test("browser client validates lifecycle, authentication errors and delta orderi
   await assert.rejects(connected.sync(), /out of sequence/);
   assert.throws(() => createHttpWorldClient({ baseUrl: "localhost:3000", sessionToken: "x", fetchImpl: mock.fetchImpl }), /baseUrl/);
 });
+
+test("browser client preserves replicated character appearance and equipment across movement deltas", async () => {
+  const character = {
+    characterId: "char-01", name: "Kael", race: "human", sex: "male", level: 85,
+    appearanceKey: "human-male-01",
+    equipment: { head: "iron-helm", chest: "starter-chest", weapon: "longsword" }
+  };
+  const mock = mockFetch([
+    { body: snapshot(1, [{ id: "other", x: 0, z: 0, moving: false, character }]) },
+    { body: { type: "deltas", deltas: [delta(1, 2, [{
+      type: "player.moved", player: { id: "other", x: 1, z: 0, moving: true }
+    }])] } }
+  ]);
+  const client = createHttpWorldClient({ baseUrl: "http://localhost:3000", sessionToken: "session-1", fetchImpl: mock.fetchImpl });
+  await client.connect();
+  const state = await client.sync();
+  assert.equal(state.players[0].x, 1);
+  assert.equal(state.players[0].character.characterId, "char-01");
+  assert.equal(state.players[0].character.race, "human");
+  assert.equal(state.players[0].character.equipment.weapon, "longsword");
+});
