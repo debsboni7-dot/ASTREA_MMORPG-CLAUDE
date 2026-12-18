@@ -95,3 +95,31 @@ test("browser WebSocket client rejects invalid endpoints and malformed snapshots
   await assert.rejects(connecting, /Invalid ASTREA world snapshot/);
   client.close();
 });
+
+
+test("browser WebSocket client clears stale replicated state after an unexpected disconnect", async () => {
+  FakeBrowserWebSocket.instances.length = 0;
+  const client = createWebSocketWorldClient({
+    url: "wss://game.astrea.example/world/realtime",
+    sessionToken: "token",
+    WebSocketImpl: FakeBrowserWebSocket
+  });
+  const connecting = client.connect();
+  const socket = FakeBrowserWebSocket.instances[0];
+  socket.open();
+  socket.receive({ type: "authenticated", playerId: "player-1" });
+  socket.receive({
+    type: "world.snapshot",
+    snapshot: {
+      type: "world.snapshot", worldId: "astrea-starter", revision: 4, serverTick: 10,
+      state: { players: [{ id: "player-1", x: 2, z: 3, moving: false }] }
+    }
+  });
+  await connecting;
+  socket.close();
+  const state = client.getState();
+  assert.equal(state.connected, false);
+  assert.equal(state.worldId, null);
+  assert.equal(state.revision, 0);
+  assert.equal(state.players.length, 0);
+});
