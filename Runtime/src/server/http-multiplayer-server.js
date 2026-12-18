@@ -68,9 +68,10 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
   const allowedOriginSet = new Set(allowedOrigins);
 
   return createServer(async (request, response) => {
+    let corsHeaders = {};
     try {
       const origin = request.headers.origin;
-      const corsHeaders = {};
+      corsHeaders = {};
       if (origin) {
         if (!allowedOriginSet.has(origin)) return json(response, 403, { error: "origin_not_allowed" });
         corsHeaders["access-control-allow-origin"] = origin;
@@ -139,16 +140,16 @@ export function createAstreaHttpServer({ sessions, room, characterProfiles, allo
         characterProfiles.selectCharacter(authenticated.context.playerId, body.characterId);
         if (typeof characterProfiles.flush === "function") await characterProfiles.flush();
         const delta = room.refreshCharacterProfile(authenticated.context);
-        return json(response, 200, delta);
+        return send(200, delta);
       }
       if (request.method === "POST" && url.pathname === "/world/leave") {
         const delta = room.leave(authenticated.context);
-        return json(response, 200, { status: "left", delta });
+        return send(200, { status: "left", delta });
       }
       return send(404, { error: "not_found" });
     } catch (error) {
       const status = error.statusCode ?? (error instanceof TypeError || error instanceof RangeError ? 400 : 409);
-      return json(response, status, { error: status === 400 || status === 413 ? error.message : "request_rejected" });
+      return json(response, status, { error: status === 400 || status === 413 ? error.message : "request_rejected" }, corsHeaders);
     }
   });
 }
