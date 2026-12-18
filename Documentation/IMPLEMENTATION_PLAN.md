@@ -73,9 +73,13 @@ Critères :
 - aucune clé secrète dans le dépôt ;
 - procédure de reprise documentée.
 
-## 5. Vertical slice 1 — Déplacement et monde
+## 5. Tranches techniques internes — déplacement, personnage, interaction, combat
 
-Objectif : entrer dans une petite zone du continent Astrea et se déplacer librement.
+Les sections 5 à 8 sont des bancs de validation locaux pour construire et tester les systèmes isolément. Elles ne constituent pas des versions jouables à livrer au public et ne créent pas un mode solo. Toute première version jouable destinée aux joueurs doit être connectée au serveur autoritaire, avec au moins deux clients, conformément à la section 9.
+
+### 5.1 Déplacement et monde
+
+Objectif : valider une petite zone du continent Astrea et le déplacement du personnage.
 
 Fonctions :
 - une scène extérieure légère représentant une vallée/plaine de départ ;
@@ -97,7 +101,7 @@ Critères :
 - la scène fonctionne après rechargement ;
 - performance mesurée sur l'appareil cible, avec les réglages et limites consignés.
 
-## 6. Vertical slice 2 — Personnage et équipement
+### 5.2 Personnage et équipement
 
 Fonctions :
 - intégrer un modèle de personnage validé depuis le pipeline d'assets ;
@@ -116,7 +120,7 @@ Critères :
 - les données de personnage ne dépendent pas du nom du fichier 3D ;
 - remplacement du modèle possible sans réécrire le contrôleur.
 
-## 7. Vertical slice 3 — Interaction et boucle de jeu minimale
+### 5.3 Interaction et boucle de jeu minimale
 
 Fonctions :
 - cibler un objet interactif ;
@@ -133,7 +137,7 @@ Critères :
 - inventaire séparé de l'interface ;
 - tests de quantités, limites et objets invalides.
 
-## 8. Vertical slice 4 — Combat et magie
+### 5.4 Combat et magie
 
 Commencer avec un ennemi simple et une seule arme autorisée, puis une compétence magique.
 
@@ -155,7 +159,7 @@ Critères :
 - aucune attaque ne peut être déclenchée hors portée ou sans ressource ;
 - effets visuels lisibles sur téléphone.
 
-## 9. Vertical slice 5 — Serveur et multijoueur
+## 6. Première version jouable — serveur autoritaire et multijoueur
 
 ASTREA est multijoueur uniquement. Un mode local isolé peut être utilisé pour tester le rendu et les contrôles, mais la première tranche de gameplay complète doit fonctionner avec un serveur autoritaire et deux clients. Ne pas concevoir un mode solo autonome comme cible de sortie.
 
