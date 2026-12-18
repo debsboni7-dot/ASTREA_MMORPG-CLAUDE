@@ -26,7 +26,7 @@ function createPool({ activeLease = true, maxPlayers = 2, currentPlayers = 1 } =
       return {
         async query(sql, values = []) {
           calls.push({ sql, values });
-          if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [] };
+          if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK" || sql.startsWith("DELETE FROM astrea_server_capacity_reservations WHERE expires_at")) return { rows: [] };
           if (sql.includes("SELECT d.server_id, d.max_players")) return { rows: activeLease ? [server] : [] };
           if (sql.includes("SELECT count(*)::int AS reserved")) return { rows: [{ reserved: reservations.filter(x => x.serverId === values[0]).length }] };
           if (sql.includes("INSERT INTO astrea_server_capacity_reservations")) {
