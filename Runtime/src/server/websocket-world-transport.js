@@ -126,6 +126,7 @@ export function attachAstreaWebSocketTransport({
   }
 
   async function handleMessage(socket, client, rawData, isBinary = false) {
+    if (client.closed) return;
     if (isBinary) {
       socket.close(1003, "text messages only");
       return;
@@ -184,6 +185,7 @@ export function attachAstreaWebSocketTransport({
         const selected = typeof characterProfiles?.getSelectedCharacter === "function"
           ? await characterProfiles.getSelectedCharacter(context.playerId)
           : null;
+        if (client.closed) return;
         const snapshot = selected ? room.join(context, selected) : room.join(context);
         client.joined = true;
         client.revision = snapshot.revision;
@@ -228,6 +230,7 @@ export function attachAstreaWebSocketTransport({
         }
         const selected = await characterProfiles.selectCharacter(context.playerId, message.characterId);
         if (typeof characterProfiles.flush === "function") await characterProfiles.flush();
+        if (client.closed) return;
         const delta = room.refreshCharacterProfile(context, selected);
         sendClient(socket, { type: "command.accepted", command: "selectCharacter", revision: delta.revision });
         return;
@@ -260,15 +263,18 @@ export function attachAstreaWebSocketTransport({
       socket.close(1008, "origin not allowed");
       return;
     }
-    const client = { sessionId: null, context: null, joined: false, revision: 0, authenticationTimer: null };
+    const client = { sessionId: null, context: null, joined: false, revision: 0, authenticationTimer: null, closed: false, messageQueue: Promise.resolve() };
     clients.set(socket, client);
     client.authenticationTimer = scheduleTimeout(() => {
       if (!client.sessionId && socket.readyState === OPEN) socket.close(1008, "authentication timeout");
     }, authenticationTimeoutMs);
     socket.on("message", (data, isBinary) => {
-      void handleMessage(socket, client, data, isBinary).catch(reportError);
+      client.messageQueue = client.messageQueue
+        .then(() => handleMessage(socket, client, data, isBinary))
+        .catch(reportError);
     });
     socket.on("close", () => {
+      client.closed = true;
       if (client.authenticationTimer !== null) cancelTimeout(client.authenticationTimer);
       clients.delete(socket);
       if (client.joined && client.context) {
