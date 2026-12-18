@@ -7,6 +7,7 @@ import { attachAstreaWebSocketTransport } from "./websocket-world-transport.js";
 import { SessionRegistry } from "./session-registry.js";
 import { PostgresSessionRegistry } from "./postgres-session-registry.js";
 import { PostgresWorldShardRegistry } from "./postgres-world-shard-registry.js";
+import { WorldShardLeaseGuard } from "./world-shard-lease-guard.js";
 import { createVerifiedIdentitySessionIssuer } from "./verified-identity-session-issuer.js";
 import { createWorldSimulationLoop } from "./world-simulation-loop.js";
 
@@ -21,6 +22,7 @@ export function createAstreaMultiplayerRuntime({
   characterProfiles,
   characterProfileFilePath,
   postgresPool,
+  worldShard,
   resolveCharacterProfile,
   allowedOrigins = [],
   tickRateHz = 20,
@@ -46,6 +48,9 @@ export function createAstreaMultiplayerRuntime({
     throw new TypeError("A compatible ASTREA session registry is required");
   }
   const worldShards = postgresPool ? new PostgresWorldShardRegistry({ pool: postgresPool }) : null;
+  if (worldShard !== undefined && (!worldShards || !worldShard || typeof worldShard !== "object" || Array.isArray(worldShard))) {
+    throw new TypeError("worldShard requires postgresPool and a shard configuration object");
+  }
   const profileStore = characterProfiles ?? (postgresPool
     ? new PostgresCharacterProfileRepository({ pool: postgresPool })
     : characterProfileFilePath
@@ -57,8 +62,20 @@ export function createAstreaMultiplayerRuntime({
   // stores and asynchronous shared-database repositories are supported.
   const profileResolver = resolveCharacterProfile ?? (() => null);
   const worldRoom = room ?? new AuthoritativeWorldRoom({ resolveCharacterProfile: profileResolver });
-  const server = createAstreaHttpServer({ sessions: sessionStore, room: worldRoom, characterProfiles: profileStore, allowedOrigins });
   const simulation = createWorldSimulationLoop({ room: worldRoom, tickRateHz, onError });
+  const worldShardGuard = worldShard ? new WorldShardLeaseGuard({
+    registry: worldShards,
+    ...worldShard,
+    onLeaseLost: error => {
+      simulation.stop();
+      try { onError(error); } catch { /* lease loss always fails closed */ }
+    }
+  }) : null;
+  const assertWorldWriteAuthority = () => worldShardGuard?.assertWritable();
+  const server = createAstreaHttpServer({
+    sessions: sessionStore, room: worldRoom, characterProfiles: profileStore,
+    allowedOrigins, assertWorldWriteAuthority
+  });
   let listening = false;
 
   return Object.freeze({
@@ -66,13 +83,15 @@ export function createAstreaMultiplayerRuntime({
     sessions: sessionStore,
     characterProfiles: profileStore,
     worldShards,
+    worldShardGuard,
     attachWebSocketTransport(options = {}) {
       return attachAstreaWebSocketTransport({
         ...options,
         sessions: sessionStore,
         room: worldRoom,
         characterProfiles: profileStore,
-        allowedOrigins: options.allowedOrigins ?? allowedOrigins
+        allowedOrigins: options.allowedOrigins ?? allowedOrigins,
+        assertWorldWriteAuthority
       });
     },
     createIdentitySessionIssuer({ verifyIdentityToken, ttlMs } = {}) {
@@ -88,19 +107,35 @@ export function createAstreaMultiplayerRuntime({
       if (typeof profileStore.initialize === "function") await profileStore.initialize();
       if (typeof sessionStore.initialize === "function") await sessionStore.initialize();
       if (typeof worldShards?.initialize === "function") await worldShards.initialize();
-      await new Promise((resolve, reject) => {
-        const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
-        const onListening = () => { server.off("error", onErrorOnce); resolve(); };
-        server.once("error", onErrorOnce);
-        server.once("listening", onListening);
-        server.listen(port, host);
-      });
-      listening = true;
-      simulation.start();
-      return server.address();
+      let leaseAcquired = false;
+      try {
+        if (worldShardGuard) {
+          await worldShardGuard.acquire();
+          leaseAcquired = true;
+        }
+        await new Promise((resolve, reject) => {
+          const onErrorOnce = error => { server.off("listening", onListening); reject(error); };
+          const onListening = () => { server.off("error", onErrorOnce); resolve(); };
+          server.once("error", onErrorOnce);
+          server.once("listening", onListening);
+          server.listen(port, host);
+        });
+        listening = true;
+        worldShardGuard?.startRenewal();
+        simulation.start();
+        return server.address();
+      } catch (error) {
+        if (listening) {
+          await new Promise(resolve => server.close(() => resolve()));
+          listening = false;
+        }
+        if (leaseAcquired) await worldShardGuard.release();
+        throw error;
+      }
     },
     async stop() {
       simulation.stop();
+      worldShardGuard?.stopRenewal();
       if (listening) {
         await new Promise((resolve, reject) => {
           server.close(error => error ? reject(error) : resolve());
@@ -108,6 +143,7 @@ export function createAstreaMultiplayerRuntime({
         });
         listening = false;
       }
+      if (worldShardGuard) await worldShardGuard.release();
       if (typeof profileStore.flush === "function" && profileStore.initialized) {
         await profileStore.flush();
       }
