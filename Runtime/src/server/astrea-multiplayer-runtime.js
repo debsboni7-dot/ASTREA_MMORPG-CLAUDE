@@ -49,7 +49,7 @@ export function createAstreaMultiplayerRuntime({
     throw new TypeError("A compatible ASTREA session registry is required");
   }
   const worldShards = postgresPool ? new PostgresWorldShardRegistry({ pool: postgresPool }) : null;
-  const playerServerRoutes = postgresPool ? new PostgresPlayerServerRouteStore({ pool: postgresPool }) : null;
+  const playerServerRoutes = postgresPool && worldShard ? new PostgresPlayerServerRouteStore({ pool: postgresPool }) : null;
   const serverId = worldShard?.shardId ?? null;
   if (worldShard !== undefined && (!worldShards || !worldShard || typeof worldShard !== "object" || Array.isArray(worldShard))) {
     throw new TypeError("worldShard requires postgresPool and a shard configuration object");
