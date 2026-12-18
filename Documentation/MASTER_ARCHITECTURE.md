@@ -1,6 +1,6 @@
 # ASTREA MMORPG — Architecture maître
 
-> Statut : architecture cible proposée, à valider par étapes. Ce document rassemble les décisions déjà présentes dans le dépôt et les systèmes universels conçus pour ASTREA. Il ne décrit pas des fonctionnalités déjà implémentées.
+> Statut : architecture cible consolidée. Les décisions de runtime et de pipeline sont fixées ; les systèmes fonctionnels seront implémentés et validés par étapes. Ce document ne présente pas comme opérationnelles les fonctionnalités encore à développer.
 
 ## 1. Mission et règles directrices
 
