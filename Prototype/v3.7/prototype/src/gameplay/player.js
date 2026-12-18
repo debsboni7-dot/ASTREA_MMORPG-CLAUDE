@@ -17,6 +17,7 @@ ASTREA.Player = function (scene, world) {
   this.actions = {};
   this.anim = null;
   this.modelReady = false;   // vrai quand le modèle et ses animations sont chargés, ou définitivement indisponibles
+  this.networkAuthority = false;
   this.placeholder = this._makePlaceholder();
   this.root.add(this.placeholder);
   scene.add(this.root);
@@ -155,6 +156,19 @@ ASTREA.Player.prototype.setAnim = function (name, timeScale) {
 
 ASTREA.Player.prototype.attachCamera = function (cam) { this._cam = cam; };
 
+// En multijoueur, le client transmet une intention et n'invente jamais sa position.
+ASTREA.Player.prototype.setNetworkAuthority = function (enabled) {
+  this.networkAuthority = enabled === true;
+};
+
+ASTREA.Player.prototype.applyAuthoritativeState = function (state) {
+  if (!state || !Number.isFinite(state.x) || !Number.isFinite(state.z)) return false;
+  this.position.x = state.x;
+  this.position.z = state.z;
+  this.root.rotation.y = this.facing;
+  return true;
+};
+
 ASTREA.Player.prototype.update = function (dt, input) {
   const yaw = this._cam ? this._cam.yaw : 0;
   const mx = input.moveX, mz = input.moveZ;
@@ -165,9 +179,11 @@ ASTREA.Player.prototype.update = function (dt, input) {
     // Direction relative à la caméra.
     const wx = mx * Math.cos(yaw) + mz * Math.sin(yaw);
     const wz = -mx * Math.sin(yaw) + mz * Math.cos(yaw);
-    let nx = this.position.x + wx * speed * dt, nz = this.position.z + wz * speed * dt;
-    if (props) { const r = props.resolve(nx, nz, this.position.y, this.radius); nx = r[0]; nz = r[1]; }
-    this.position.x = nx; this.position.z = nz;
+    if (!this.networkAuthority) {
+      let nx = this.position.x + wx * speed * dt, nz = this.position.z + wz * speed * dt;
+      if (props) { const r = props.resolve(nx, nz, this.position.y, this.radius); nx = r[0]; nz = r[1]; }
+      this.position.x = nx; this.position.z = nz;
+    }
     this.facing = Math.atan2(wx, wz);
   }
   const fp = !!(this._cam && this._cam.firstPerson);
