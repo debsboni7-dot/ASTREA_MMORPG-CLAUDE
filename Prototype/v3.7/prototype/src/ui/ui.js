@@ -11,14 +11,15 @@ ASTREA.Game = (function () {
 })();
 
 ASTREA.UI = (function () {
-  let invEl, mapEl, playerRef = null, ready = false;
+  let invEl, mapEl, shopEl, optionsEl, playerRef = null, ready = false;
   function note(t) { const n = document.getElementById('main-note'); if (n) n.textContent = t; }
   function openModal(el, afterOpen) {
     if (!ASTREA.Game.started() || ASTREA.Screens.isBusy()) return;
     if (ASTREA.Screens.modalOpen()) return;
-    ASTREA.Screens.showModal(el).then(function () { if (afterOpen) afterOpen(); });
+    ASTREA.Screens.showModal(el).then(function () { if (afterOpen) afterOpen(); if (el === shopEl && ASTREA.Shop) ASTREA.Shop.show(); });
   }
   function closeModal() { ASTREA.Screens.hideModal(); }
+  function openFromMenu(el) { if (ASTREA.Screens.isBusy() || ASTREA.Screens.modalOpen()) return; ASTREA.Screens.showModal(el).then(function () { if (el === shopEl && ASTREA.Shop) ASTREA.Shop.show(); }); }
   function toggle(el) {
     if (ASTREA.Screens.modalOpen() === el) closeModal();
     else if (!ASTREA.Screens.modalOpen()) openModal(el, function () { if (el === mapEl) ASTREA.WorldMap.refresh(); });
@@ -43,13 +44,19 @@ ASTREA.UI = (function () {
     playerRef = player;
     invEl = document.getElementById('modal-inventory');
     mapEl = document.getElementById('modal-map');
+    shopEl = document.getElementById('modal-shop');
+    optionsEl = document.getElementById('modal-options');
     ASTREA.I18n.apply(document.body);
     ASTREA.Hud.init();
     ASTREA.Inventory.init();
+    ASTREA.Shop.init();
+    ASTREA.Options.init();
     ASTREA.WorldMap.init();
     ASTREA.WorldMap.setPlayer(player);
     document.getElementById('hud-inv').addEventListener('click', function () { toggle(invEl); });
     document.getElementById('hud-view').addEventListener('click', toggleView);
+    document.getElementById('hud-shop').addEventListener('click', function () { toggle(shopEl); });
+    document.getElementById('hud-options').addEventListener('click', function () { toggle(optionsEl); });
     document.getElementById('hud-map').addEventListener('click', function () { toggle(mapEl); });
     document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', closeModal); });
     window.addEventListener('keydown', onKey);
@@ -105,7 +112,8 @@ ASTREA.UI = (function () {
     });
     // Menu principal : Jouer ouvre la sélection ; Options et Quitter donnent une information (non branchés).
     document.getElementById('main-play').addEventListener('click', function () { if (!ASTREA.Screens.isBusy()) ASTREA.Screens.go(document.getElementById('screen-select')); });
-    document.getElementById('main-options').addEventListener('click', function () { note('Les options graphiques sont dans la fenêtre du jeu (à brancher).'); });
+    document.getElementById('main-options').addEventListener('click', function () { openFromMenu(optionsEl); });
+    document.getElementById('main-shop').addEventListener('click', function () { openFromMenu(shopEl); });
     document.getElementById('main-quit').addEventListener('click', function () { note('Fermez l\'onglet du navigateur pour quitter le prototype.'); });
     ASTREA.Screens.setInitial(document.getElementById('screen-main'));
     ready = true;

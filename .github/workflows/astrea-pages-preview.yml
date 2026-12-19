@@ -27,6 +27,8 @@ jobs:
         run: |
           mkdir -p dist
           cp -a Prototype/v3.7/prototype/. dist/
+          mkdir -p dist/assets/models/blender
+          cp Builds/Blender_First_Batch/Interactive_Chest_A.glb Builds/Blender_First_Batch/Interactive_Door_A.glb Builds/Blender_First_Batch/Stone_Arch_Bridge_A.glb Builds/Blender_First_Batch/Village_House_A.glb Builds/Blender_First_Batch/Weathered_Rock_A.glb dist/assets/models/blender/
           mkdir -p dist/Runtime/src/multiplayer
           cp Runtime/src/multiplayer/http-world-client.js Runtime/src/multiplayer/websocket-world-client.js dist/Runtime/src/multiplayer/
           # Source-tree import walks to repository root; Pages artifact keeps Runtime inside dist.

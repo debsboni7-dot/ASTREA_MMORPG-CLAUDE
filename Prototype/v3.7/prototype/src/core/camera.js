@@ -25,8 +25,9 @@ ASTREA.ThirdPersonCamera.prototype.toggleView = function () {
 ASTREA.ThirdPersonCamera.prototype.update = function (dt, look, zoom, followPos) {
   if (this.firstPerson) {
     // Caméra aux yeux du personnage. Glisser vers le bas = regarder vers le bas ; vers la droite = tourner à droite.
-    this.yaw -= look.dx * 0.005;
-    this.fpPitch = Math.min(1.45, Math.max(-1.45, this.fpPitch - look.dy * 0.004));
+    const o = ASTREA.Options ? ASTREA.Options.get() : { cameraSensitivity: 1, invertY: false };
+    this.yaw -= look.dx * 0.005 * o.cameraSensitivity;
+    this.fpPitch = Math.min(1.45, Math.max(-1.45, this.fpPitch - look.dy * 0.004 * o.cameraSensitivity * (o.invertY ? -1 : 1)));
     this._tmp.set(followPos.x, followPos.y + this.eyeHeight, followPos.z);
     this.target.copy(this._tmp);            // garde la cible synchronisée pour un retour sans saut en 3e personne
     this.camera.position.copy(this._tmp);
@@ -34,8 +35,9 @@ ASTREA.ThirdPersonCamera.prototype.update = function (dt, look, zoom, followPos)
     this.camera.rotation.set(this.fpPitch, this.yaw, 0);
     return;
   }
-  this.yaw -= look.dx * 0.005;
-  this.pitch = Math.min(1.2, Math.max(0.05, this.pitch + look.dy * 0.004));
+  const o = ASTREA.Options ? ASTREA.Options.get() : { cameraSensitivity: 1, invertY: false };
+  this.yaw -= look.dx * 0.005 * o.cameraSensitivity;
+  this.pitch = Math.min(1.2, Math.max(0.05, this.pitch + look.dy * 0.004 * o.cameraSensitivity * (o.invertY ? -1 : 1)));
   this.distance = Math.min(this.maxDist, Math.max(this.minDist, this.distance + zoom));
 
   this._tmp.set(followPos.x, followPos.y + 1.6, followPos.z);

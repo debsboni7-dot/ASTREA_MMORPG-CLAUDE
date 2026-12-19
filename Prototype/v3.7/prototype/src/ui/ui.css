@@ -117,3 +117,26 @@
   #cards .card { width: 18%; }
   #select-msg { font-size: clamp(9px, 1.8vw, 12px); }
 }
+
+.shop-panel{width:min(920px,96vw)}.shop-wallet{padding:8px;background:rgba(231,193,90,.12);border-radius:8px}.shop-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.shop-list label,.option-row label{font-size:13px}.shop-panel select,.option-row select{width:100%;padding:9px;margin:5px 0;background:#28213b;color:white;border:1px solid #66577c;border-radius:8px}#shop-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:310px;overflow:auto}.shop-item{display:flex;flex-direction:column;gap:4px;text-align:left;padding:9px;min-height:70px;background:#211b32;color:white;border:1px solid #594a70;border-radius:9px}.shop-item.selected{border-color:#ffd978}.shop-item span,.shop-item small{font-size:11px;color:#f2d27d}#shop-preview{width:100%;height:220px;background:radial-gradient(#45375e,#120f1e);border-radius:10px}.shop-detail{text-align:center}.shop-footnote{font-size:11px;color:#bcb1ce;text-align:center}.option-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #ffffff20}.option-row select{width:48%}.option-row input[type=checkbox]{width:22px;height:22px;accent-color:#d9ad4c}.option-row input[type=range]{width:48%}#inv-grid .inv-item{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px;color:white;font-size:10px}#inv-grid .inv-item small{color:#ffd978}#inv-grid .inv-item.selected{border-color:#ffd978}#inv-equip .eqcell{font-size:9px;color:#a99dbd;display:flex;align-items:center;justify-content:center;text-align:center}@media(max-width:640px){.shop-layout{grid-template-columns:1fr}#shop-preview{height:150px}#shop-items{max-height:180px}.shop-panel{max-height:94vh;overflow:auto}#hud-buttons{flex-wrap:wrap;max-width:180px}#hud-buttons .btn{font-size:10px;padding:6px 8px}}
+
+body { font-size: calc(1rem * var(--astrea-ui-scale, 1)); }
+#main-shop { background:linear-gradient(#f3d27a,#c99a33); color:#2b1d05; border-color:#f7e2a2; box-shadow:0 0 12px rgba(231,193,90,.45); }
+#inv-message { min-height:18px; color:#ffd978; font-size:12px; }
+
+/* Catalogue complet de la boutique ASTREA */
+.shop-catalog{min-width:0}.shop-catalog label{display:block;font-size:13px}
+#shop-search{box-sizing:border-box;width:100%;padding:10px;margin:6px 0;background:#28213b;color:white;border:1px solid #66577c;border-radius:8px}
+#shop-search::placeholder{color:#bcb1ce}
+.shop-count{font-size:11px;color:#d9c9a2;margin:2px 0 7px}
+#shop-items{grid-template-columns:repeat(2,minmax(0,1fr));max-height:390px}
+.shop-item{min-width:0;align-items:flex-start;overflow:hidden}
+.shop-item-icon{font-size:23px;line-height:1.2}
+.shop-item strong{font-size:12px;line-height:1.25}
+.shop-item span:not(.shop-item-icon){font-size:12px;font-weight:700}
+.shop-item small{line-height:1.25}
+#shop-preview-placeholder{width:100%;height:220px;display:none;align-items:center;justify-content:center;font-size:76px;background:radial-gradient(#45375e,#120f1e);border-radius:10px}
+#shop-preview-meta{font-size:11px;color:#e7c15a;line-height:1.4}
+#shop-empty{font-size:12px;color:#c9bdd8;text-align:center;padding:12px}
+@media(max-width:640px){#shop-items{max-height:240px}#shop-preview-placeholder{height:150px}}
+\n#shop-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}#shop-pagination span{font-size:12px;color:#f2d27d}#shop-pagination .btn{padding:6px 9px;font-size:12px}#shop-pagination .btn:disabled{opacity:.35}\n

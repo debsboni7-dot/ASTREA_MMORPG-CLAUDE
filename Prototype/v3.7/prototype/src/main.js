@@ -35,7 +35,8 @@
       // Modèle du personnage : sans fichier, le placeholder reste. (Mannequin Blender provisoire.)
       player.loadModel('assets/models/femme_meshy.glb', { Idle: 'assets/models/femme_idle.glb', Walk: 'assets/models/femme_walk.glb' });
       if (propsOk) ASTREA.Props.build(scene);
-      ASTREA.Scenery.build(scene, world, renderer);   // ciel, rivière, arbres, bâtiments (générés en code) et ombres
+      ASTREA.Scenery.build(scene, world, renderer);
+      ASTREA.Options.attach({renderer:renderer,camera:tpCam,scenery:ASTREA.Scenery});
       // Accès lecture seule pour les tests automatisés (quality-control).
       ASTREA.debug = { renderer: renderer, scene: scene, camera: camera, world: world, player: player, tpCam: tpCam,
                        props: ASTREA.Props, interaction: ASTREA.Interaction, propsOk: propsOk, multiplayerView: multiplayerView };
@@ -83,6 +84,8 @@
     acc += dt; frames++;
     if (acc > 2) {
       const fps = frames / acc;
+      const fpsEl = document.getElementById('astrea-fps');
+      if (fpsEl && ASTREA.Options && ASTREA.Options.get().showFps) fpsEl.textContent = Math.round(fps) + ' FPS';
       if (fps < 30 && pixelRatio > 0.75) {
         pixelRatio = Math.max(0.75, pixelRatio - 0.25);
         renderer.setPixelRatio(pixelRatio);
