@@ -66,3 +66,46 @@ test('sélection : Retour revient au menu principal',async({page})=>{
   await page.locator('#main-play').click(); await settled(page,'screen-select');
   await page.locator('#btn-back').click(); await settled(page,'screen-main');
 });
+
+
+test('création : un profil masculin ou féminin est sauvegardé et ajouté à la sélection',async({page})=>{
+  await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
+  await page.locator('#main-play').click(); await settled(page,'screen-select');
+  await expect(page.locator('#btn-create')).toBeEnabled();
+  await page.locator('#btn-create').click();
+  await settled(page,'modal-character-editor');
+  await page.locator('#editor-name').fill('Lyria');
+  await page.locator('[data-editor-gender="female"]').click();
+  await page.locator('#editor-race').selectOption('elf');
+  await page.locator('#editor-save').click();
+  await page.waitForFunction(()=>!document.getElementById('modal-character-editor').classList.contains('active'));
+  await expect(page.locator('#cards .card')).toHaveCount(1);
+  await expect(page.locator('#cards .card')).toContainText('Lyria');
+  const profile=await page.evaluate(()=>ASTREA.Select.selectedProfile());
+  expect(profile).toMatchObject({name:'Lyria',gender:'female',race:'elf',appearanceKey:'human_female',level:1});
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('astrea.character-roster.v1')).length)).toBe(1);
+});
+
+test('suppression : demande une confirmation puis retire réellement le profil',async({page})=>{
+  await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
+  await page.locator('#main-play').click(); await settled(page,'screen-select');
+  await page.locator('#btn-create').click(); await settled(page,'modal-character-editor');
+  await page.locator('#editor-name').fill('Kael');
+  await page.locator('#editor-save').click();
+  await page.waitForFunction(()=>!document.getElementById('modal-character-editor').classList.contains('active'));
+  await page.locator('#btn-delete').click();
+  await expect(page.locator('#btn-delete')).toHaveText('Confirmer ?');
+  await page.locator('#btn-delete').click();
+  await expect(page.locator('#cards .card')).toHaveCount(0);
+  await expect(page.locator('#cards .select-empty')).toContainText('Créer');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('astrea.character-roster.v1')).length)).toBe(0);
+  await expect(page.locator('#btn-delete')).toBeDisabled();
+});
+
+test('jouer sans personnage démarre le monde local du prototype',async({page})=>{
+  await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
+  await page.locator('#main-play').click(); await settled(page,'screen-select');
+  await page.locator('#btn-play').click();
+  await page.waitForFunction(()=>ASTREA.Game.started()&&!ASTREA.Screens.isBusy(),null,{timeout:15000});
+  await expect(page.locator('#screen-hud')).toHaveClass(/active/);
+});

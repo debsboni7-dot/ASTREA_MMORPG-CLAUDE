@@ -56,19 +56,18 @@
   .art .bg.dim { filter:brightness(.4); }
   .hot { position:absolute; background:linear-gradient(#1d2d63,#0c1438); border:1px solid rgba(160,200,255,.55); border-radius:6px; color:#fff; cursor:pointer; padding:0; font-size:clamp(11px,3.2vw,16px); font-weight:600; letter-spacing:.5px; box-shadow:0 0 10px rgba(120,170,255,.35); }
   #screen-select .hot { background:linear-gradient(#e7c15a,#a77a22); color:#2a1d05; border-color:#ffe9a6; }
-  #screen-select #btn-create, #screen-select #btn-delete { background:#17151f; color:rgba(255,255,255,.45); border-color:rgba(255,255,255,.2); box-shadow:none; }
+  #screen-select #btn-create, #screen-select #btn-delete { background:linear-gradient(#3a3150,#171322); color:#fff; border-color:rgba(255,217,120,.7); box-shadow:0 0 9px rgba(255,217,120,.18); }
+  #screen-select .hot { z-index:5; }
   .hot:disabled { cursor:not-allowed; }
   .hot.cover { background:linear-gradient(#1d2d63,#0c1438); }
   .hot:focus-visible { outline:2px solid #ffd978; }
   .art-note { position:absolute; left:50%; bottom:1%; transform:translateX(-50%); font-size:clamp(10px,2.4vw,13px); color:#fff; background:rgba(0,0,0,.6); padding:3px 8px; border-radius:6px; white-space:nowrap; }
   .art-note:empty { display:none; }
-  #cards { position:absolute; inset:0; }
-  #cards .card { position:absolute; top:27.7%; height:53.8%; width:17.2%; padding:0; border-radius:8px; border:2px solid transparent; background:transparent; color:transparent; display:block; }
-  #cards .card:nth-child(1) { left:3.9%; } #cards .card:nth-child(2) { left:22.9%; }
-  #cards .card:nth-child(3) { left:42.9%; } #cards .card:nth-child(4) { left:61.3%; } #cards .card:nth-child(5) { left:80%; }
+  #cards { position:absolute; left:3%; top:27.7%; width:43%; height:53.8%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:6px; overflow-y:auto; padding:4px; box-sizing:border-box; }
+  #cards .card { position:relative; top:auto; left:auto; height:auto; width:auto; min-height:58px; padding:7px 4px; border-radius:8px; border:2px solid rgba(255,255,255,.18); background:rgba(255,255,255,.07); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
   #cards .card:hover { transform:none; }
-  #cards .card.selected { border-color:#ffd978; box-shadow:0 0 16px rgba(255,217,120,.7); background:transparent; }
-  #cards .card span { display:none; }
+  #cards .card.selected { border-color:#ffd978; box-shadow:0 0 16px rgba(255,217,120,.7); background:rgba(231,193,90,.13); }
+  #cards .card span { display:block; }
   .load { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; color:#fff; padding:0 12% 9%; text-align:center; }
   .load-title { font-family:Georgia,serif; letter-spacing:.4em; font-size:clamp(22px,6vw,40px); color:#ffd978; text-shadow:0 0 18px #c48bff; }
   .load-bar { width:min(80%,420px); height:12px; border-radius:8px; background:rgba(255,255,255,.15); overflow:hidden; border:1px solid rgba(255,255,255,.3); }
@@ -101,9 +100,9 @@
     <img src="assets/ui/01_selection_personnages.jpg" alt="" class="bg">
     <canvas id="character-preview-canvas" aria-label="Aperçu 3D du personnage sélectionné"></canvas>
     <div id="cards"></div>
-    <button id="btn-create" class="hot" style="left:9.8%;top:86%;width:23%;height:9%" disabled title="Non disponible dans le prototype">Créer</button>
+    <button id="btn-create" class="hot" style="left:9.8%;top:86%;width:23%;height:9%">Créer</button>
     <button id="btn-play" class="hot" style="left:35.7%;top:85.5%;width:31.3%;height:10.5%">Jouer</button>
-    <button id="btn-delete" class="hot" style="left:70.5%;top:86%;width:20.5%;height:9%" disabled title="Non disponible dans le prototype">Supprimer</button>
+    <button id="btn-delete" class="hot" style="left:70.5%;top:86%;width:20.5%;height:9%" disabled>Supprimer</button>
     <button id="btn-back" class="hot" style="left:83%;top:88%;width:15%;height:8%">Retour</button>
     <div id="select-msg" class="art-note"></div>
   </div>
@@ -165,6 +164,38 @@
 
 <section id="modal-shop" class="modal"><div class="panel shop-panel"><h2><span>Boutique d’Astrea</span><button class="close" data-close>×</button></h2><p class="shop-wallet">Bourse : <b id="shop-gold">0</b> PO · Objets possédés : <b id="shop-owned">0</b></p><div class="shop-layout"><div class="shop-catalog"><label for="shop-category">Catégorie</label><select id="shop-category"></select><input id="shop-search" type="search" placeholder="Rechercher une arme, potion, ressource…" aria-label="Rechercher dans la boutique"><p id="shop-count" class="shop-count">780 articles disponibles</p><div id="shop-items"></div><p id="shop-empty" style="display:none">Aucun article ne correspond à votre recherche.</p></div><div class="shop-detail"><canvas id="shop-preview" aria-label="Aperçu 3D de l’objet"></canvas><div id="shop-preview-placeholder" aria-hidden="true">🧰</div><h3 id="shop-preview-name"></h3><p id="shop-preview-desc"></p><p id="shop-preview-meta"></p><button id="shop-buy" class="btn primary">Acheter</button><p id="shop-message" role="status"></p></div></div><p class="shop-footnote">Monnaie du jeu uniquement. Aucun paiement réel.</p></div></section>
 <section id="modal-options" class="modal"><div class="panel options-panel"><h2><span>Options</span><button class="close" data-close>×</button></h2><div class="option-row"><label for="opt-quality">Qualité graphique</label><select id="opt-quality"><option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option></select></div><div class="option-row"><label for="opt-shadows">Ombres dynamiques</label><input id="opt-shadows" type="checkbox"></div><div class="option-row"><label for="opt-camera">Sensibilité caméra</label><input id="opt-camera" type="range" min=".5" max="2" step=".1"></div><div class="option-row"><label for="opt-invert-y">Inverser l’axe vertical</label><input id="opt-invert-y" type="checkbox"></div><div class="option-row"><label for="opt-ui-scale">Taille interface</label><select id="opt-ui-scale"><option value=".85">Petite</option><option value="1">Normale</option><option value="1.2">Grande</option></select></div><div class="option-row"><label for="opt-fps">Afficher les FPS</label><input id="opt-fps" type="checkbox"></div><button id="opt-reset" class="btn">Réinitialiser</button><p class="shop-footnote">Réglages sauvegardés sur cet appareil.</p></div></section>
+<!-- Éditeur de personnage -->
+<section id="modal-character-editor" class="modal">
+  <div class="panel character-editor-panel">
+    <h2><span>Créer un personnage</span><button class="close" data-close-editor aria-label="Fermer">×</button></h2>
+    <div class="character-editor-layout">
+      <div class="character-editor-preview">
+        <canvas id="editor-preview-canvas" aria-label="Aperçu 3D du personnage"></canvas>
+        <p id="editor-model-note">Aperçu du modèle de base.</p>
+      </div>
+      <div class="character-editor-fields">
+        <label for="editor-name">Nom du personnage</label>
+        <input id="editor-name" maxlength="20" autocomplete="off" placeholder="Ex. Kael">
+        <span class="editor-label">Modèle de base</span>
+        <div class="editor-gender">
+          <button type="button" class="btn active" data-editor-gender="male" aria-pressed="true">Masculin</button>
+          <button type="button" class="btn" data-editor-gender="female" aria-pressed="false">Féminin</button>
+        </div>
+        <label for="editor-race">Race</label>
+        <select id="editor-race">
+          <option value="human">Humain</option><option value="elf">Elfe</option>
+          <option value="dwarf">Nain</option><option value="demon">Démon</option>
+          <option value="angel">Ange</option><option value="orc">Orc</option>
+          <option value="dragonoid">Dragonoïde</option>
+        </select>
+        <p class="editor-hint">Les profils sont enregistrés localement sur cet appareil. Les modèles raciaux dédiés et les vêtements modulaires seront ajoutés à leurs étapes d’intégration.</p>
+        <p id="editor-message" role="status"></p>
+        <div class="editor-actions"><button id="editor-cancel" class="btn">Annuler</button><button id="editor-save" class="btn primary">Créer le personnage</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Carte du monde -->
 <section id="modal-map" class="modal">
   <div class="panel">
@@ -194,6 +225,7 @@
 <script src="src/gameplay/player.js"></script>
 <script src="src/gameplay/character-appearance-catalog.js"></script>
 <script src="src/gameplay/character-preview.js"></script>
+<script src="src/ui/character-editor.js"></script>
 <script src="src/gameplay/multiplayer-view.js"></script>
 <script src="src/ui/i18n.js"></script>
 <script src="src/ui/screens.js"></script>
