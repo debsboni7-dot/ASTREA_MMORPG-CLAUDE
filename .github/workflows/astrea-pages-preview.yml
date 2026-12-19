@@ -26,7 +26,7 @@ jobs:
       - name: Prepare GitHub Pages site
         run: |
           mkdir -p dist
-          cp -a Prototype/v3.7/prototype/. dist/
+          cp -a Prototype/v3.7/prototype/. dist/\n          mkdir -p dist/assets/models/blender\n          cp Builds/Blender_First_Batch/Interactive_Chest_A.glb Builds/Blender_First_Batch/Interactive_Door_A.glb Builds/Blender_First_Batch/Stone_Arch_Bridge_A.glb Builds/Blender_First_Batch/Village_House_A.glb Builds/Blender_First_Batch/Weathered_Rock_A.glb dist/assets/models/blender/
           test -f dist/index.html
           echo "ASTREA prototype preview" > dist/.nojekyll
       - name: Configure Pages
