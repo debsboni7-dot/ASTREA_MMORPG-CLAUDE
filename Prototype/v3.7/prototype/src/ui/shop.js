@@ -80,9 +80,41 @@ ASTREA.Shop = (function () {
     {id:'table-oak',name:'Table en chêne',category:'Mobilier',type:'Meuble',price:240,icon:'🪑',rarity:'Commun',description:'Une table rustique pour votre intérieur.'},
     {id:'bed-simple',name:'Lit de voyage',category:'Mobilier',type:'Meuble',price:310,icon:'🛏️',rarity:'Commun',description:'Un lit simple pour aménager une chambre.'}
   ];
+
+  // Extension du catalogue : 780 références au total, avec des volumes adaptés à chaque métier.
+  const TARGETS = {'Armes':100,'Armures':100,'Accessoires':70,'Consommables':100,'Matériaux':110,'Outils':55,'Montures':35,'Magie':65,'Construction':50,'Mobilier':45,'Décoration':30,'Cosmétiques':20};
+  const RECIPES = {
+    'Armes':{roots:['Épée','Hache','Dague','Espadon','Lance','Arc','Arbalète','Bâton','Sceptre','Marteau','Masse','Faux','Rapière','Sabre','Bouclier'],mods:['de fer','d’acier','de bronze','d’argent','de mithril','du gardien','du voyageur','des anciens','runique','des cendres'],types:['Arme','Arme lourde','Arme légère','Arme à distance'],icon:'⚔️'},
+    'Armures':{roots:['Heaume','Capuche','Couronne','Plastron','Cotte de mailles','Tunique','Manteau','Jambières','Grèves','Bottes','Gantelets','Gants','Cape','Épaulières','Brassards'],mods:['de cuir','de fer','d’acier','de bronze','de chevalier','du gardien','du rôdeur','des anciens','renforcé','runique'],types:['Protection','Casque','Torse','Jambières','Bottes','Gants'],icon:'🛡️'},
+    'Accessoires':{roots:['Bague','Amulette','Collier','Bracelet','Boucles d’oreilles','Pendentif','Broche','Talisman','Médaillon','Anneau','Perle','Torque'],mods:['de vitalité','de mana','de vigueur','de fortune','de sagesse','de protection','du voyageur','des anciens','d’argent','de cristal'],types:['Bijou','Bague','Amulette','Talisman'],icon:'💍'},
+    'Consommables':{roots:['Potion de vie','Potion de mana','Potion d’endurance','Élixir','Antidote','Pain','Ration','Viande séchée','Soupe','Infusion','Tonique','Fiole'],mods:['mineure','ordinaire','concentrée','majeure','supérieure','royale','revigorante','fortifiante','purifiée','du voyage'],types:['Potion','Nourriture','Remède','Élixir'],icon:'🧪'},
+    'Matériaux':{roots:['Bois de chêne','Bois de pin','Bloc de pierre','Minerai de fer','Lingot d’acier','Peau tannée','Étoffe de lin','Herbe médicinale','Cristal arcanique','Éclat d’âme','Cuir souple','Sable fin','Argile','Charbon','Plume'],mods:['brut','raffiné','pur','ancien','dense','rare','de qualité','béni','imprégné','sculpté'],types:['Ressource','Minerai','Bois','Métal','Tissu','Composant'],icon:'💎'},
+    'Outils':{roots:['Pioche','Hache de bûcheron','Canne à pêche','Marteau','Scie','Pelle','Serpe','Couteau de récolte','Enclume portative','Kit de réparation','Aiguille','Filet','Burins','Lampe de mineur'],mods:['de novice','renforcé','de fer','d’acier','de maître','de précision','robuste','léger','de qualité','artisanal'],types:['Outil','Extraction','Récolte','Artisanat','Entretien'],icon:'🔨'},
+    'Montures':{roots:['Cheval','Loup','Cerf','Sanglier','Faucon géant','Lion','Renne','Destrier','Poney','Chameau','Panthère','Bison'],mods:['des plaines','des forêts','du désert','du nord','royal','cendré','argenté','nocturne','des montagnes','ancien'],types:['Monture terrestre','Monture rare','Monture de voyage'],icon:'🐎'},
+    'Magie':{roots:['Parchemin de feu','Parchemin de soin','Rune de protection','Rune de vitesse','Grimoire','Cristal de sort','Sceau arcanique','Poudre magique','Orbe','Catalyseur','Gemme élémentaire','Encre runique'],mods:['mineur','ancien','raffiné','supérieur','interdit','oublié','pur','instable','royal','primordial'],types:['Parchemin','Rune','Composant magique','Catalyseur'],icon:'✨'},
+    'Construction':{roots:['Mur en pierre','Mur en bois','Fondation','Escalier','Porte fortifiée','Fenêtre','Toit','Tour de garde','Pont','Palissade','Portail','Clôture','Pavillon','Atelier'],mods:['simple','renforcé','taillé','rustique','fortifié','orné','modulaire','ancien','royal','de frontière'],types:['Structure','Bâtiment','Élément architectural'],icon:'🏰'},
+    'Mobilier':{roots:['Table','Chaise','Banc','Lit','Armoire','Étagère','Coffre','Commode','Bureau','Tabouret','Établi','Bibliothèque'],mods:['en chêne','en pin','en noyer','sculpté','rustique','royal','de voyage','renforcé','ancien','artisanal'],types:['Meuble','Rangement','Mobilier'],icon:'🪑'},
+    'Décoration':{roots:['Lanterne','Bannière','Statue','Vase','Tapisserie','Fontaine','Brasero','Jardinière','Sculpture','Carillon','Totem','Bougeoir'],mods:['des anciens','royal','des plaines','des forêts','doré','de pierre','en bois','orné','lumineux','artisanal'],types:['Décor intérieur','Décor extérieur','Éclairage'],icon:'🏮'},
+    'Cosmétiques':{roots:['Teinture','Cape d’apparat','Masque','Coiffure','Motif de visage','Aura','Emote','Apparence d’arme','Tenue','Ornement'],mods:['azur','cramoisi','émeraude','argenté','doré','lunaire','solaire','des étoiles','royal','ancestral'],types:['Apparence','Teinture','Ornement','Effet visuel'],icon:'🎨'}
+  };
+  Object.keys(TARGETS).forEach(function(category){
+    const recipe=RECIPES[category], existing=CATALOG.filter(function(x){return x.category===category;}).length;
+    let needed=Math.max(0,TARGETS[category]-existing), index=0;
+    for(let m=0;needed>0&&m<recipe.mods.length;m++)for(let r=0;r<recipe.roots.length&&needed>0;r++){
+      const name=recipe.roots[r]+' '+recipe.mods[m], id='catalog-'+category.toLocaleLowerCase('fr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')+'-'+String(index+1).padStart(3,'0');
+      if(CATALOG.some(function(x){return x.name===name||x.id===id;}))continue;
+      const rarity=['Commun','Commun','Rare','Rare','Épique','Légendaire'][index%6], price=(35+(index%17)*23)*(1+Math.floor(index/20));
+      CATALOG.push({id:id,name:name,category:category,type:recipe.types[index%recipe.types.length],price:price,icon:recipe.icon,rarity:rarity,description:name+' : référence de la boutique ASTREA, disponible auprès des marchands spécialisés.'});
+      index++;needed--;
+    }
+    if(needed>0)throw new Error('Catalogue insuffisant pour '+category+' : '+needed+' objets manquants.');
+  });
+  if(CATALOG.length!==780)throw new Error('Le catalogue doit contenir exactement 780 objets, trouvé : '+CATALOG.length);
+  if(new Set(CATALOG.map(function(x){return x.id;})).size!==CATALOG.length)throw new Error('Identifiants du catalogue non uniques.');
+
   const CATEGORIES = ['Tout','Armes','Armures','Accessoires','Consommables','Matériaux','Outils','Montures','Magie','Construction','Mobilier','Décoration','Cosmétiques'];
   const MAX_ITEMS = 200;
-  let previewRequest = 0;
+  let previewRequest = 0, pageIndex = 0;
   let state = {gold:1200,items:[]}, selected = CATALOG[0], renderer=null, previewScene=null, previewCamera=null, previewModel=null, raf=0, last=0;
   function load() {
     try {
@@ -149,8 +181,11 @@ ASTREA.Shop = (function () {
     const category=document.getElementById('shop-category').value;
     const search=(document.getElementById('shop-search')?.value||'').trim().toLocaleLowerCase('fr');
     const filtered=CATALOG.filter(function(x){return(category==='Tout'||x.category===category)&&(!search||(x.name+' '+x.type+' '+x.description+' '+x.rarity).toLocaleLowerCase('fr').includes(search));});
+    const pageSize=24, pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
+    pageIndex=Math.min(pageIndex,pageCount-1);
+    const visible=filtered.slice(pageIndex*pageSize,(pageIndex+1)*pageSize);
     grid.innerHTML='';
-    filtered.forEach(function(item){
+    visible.forEach(function(item){
       const b=document.createElement('button');b.type='button';b.className='shop-item'+(selected.id===item.id?' selected':'');b.dataset.rarity=item.rarity;
       const icon=document.createElement('span');icon.className='shop-item-icon';icon.textContent=item.icon;
       const n=document.createElement('strong');n.textContent=item.name;
@@ -158,8 +193,15 @@ ASTREA.Shop = (function () {
       const c=document.createElement('small');c.textContent=item.category+' · '+item.rarity+' · possédé : '+count(item.id);
       b.append(icon,n,p,c);b.addEventListener('click',function(){renderPreview(item);render();});grid.appendChild(b);
     });
+    let pager=document.getElementById('shop-pagination');
+    if(!pager){pager=document.createElement('div');pager.id='shop-pagination';grid.insertAdjacentElement('afterend',pager);}
+    pager.innerHTML='';
+    const prev=document.createElement('button');prev.type='button';prev.className='btn';prev.textContent='Précédent';prev.disabled=pageIndex===0;prev.addEventListener('click',function(){pageIndex--;render();});
+    const status=document.createElement('span');status.textContent='Page '+(pageIndex+1)+' / '+pageCount;
+    const next=document.createElement('button');next.type='button';next.className='btn';next.textContent='Suivant';next.disabled=pageIndex>=pageCount-1;next.addEventListener('click',function(){pageIndex++;render();});
+    pager.append(prev,status,next);
     const empty=document.getElementById('shop-empty');if(empty)empty.style.display=filtered.length?'none':'block';
-    const countLabel=document.getElementById('shop-count');if(countLabel)countLabel.textContent=filtered.length+' / '+CATALOG.length+' articles';
+    const countLabel=document.getElementById('shop-count');if(countLabel)countLabel.textContent=filtered.length+' articles · '+visible.length+' affichés';
     document.getElementById('shop-gold').textContent=String(state.gold);
     document.getElementById('shop-owned').textContent=String(state.items.reduce(function(n,x){return n+x.qty;},0));
     const buyButton=document.getElementById('shop-buy');buyButton.disabled=!selected||state.gold<selected.price;buyButton.textContent=selected?'Acheter · '+selected.price+' PO':'Choisir un objet';
@@ -168,8 +210,8 @@ ASTREA.Shop = (function () {
     load();
     const category=document.getElementById('shop-category');category.innerHTML='';
     CATEGORIES.forEach(function(x){const o=document.createElement('option');o.value=x;o.textContent=x;category.appendChild(o);});
-    category.addEventListener('change',render);
-    document.getElementById('shop-search').addEventListener('input',render);
+    category.addEventListener('change',function(){pageIndex=0;render();});
+    document.getElementById('shop-search').addEventListener('input',function(){pageIndex=0;render();});
     document.getElementById('shop-buy').addEventListener('click',function(){if(!selected)return;const result=buy(selected.id);const msg=document.getElementById('shop-message');msg.textContent=result.ok?'Achat effectué : '+result.item.name+'.':result.reason;});
     renderPreview(selected);render();if(ASTREA.Inventory)ASTREA.Inventory.refresh();
   }
