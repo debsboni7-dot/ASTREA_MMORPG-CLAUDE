@@ -12,6 +12,7 @@ on:
       - feature/postgres-world-shard-leases
       - feature/world-shard-lease-enforcement
       - feature/websocket-world-transport
+      - feature/database-clock-shard-leases
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'

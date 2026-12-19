@@ -40,3 +40,43 @@ test("simulation loop validates its rate and reports room errors", () => {
   assert.deepEqual(errors, ["tick failed"]);
   loop.stop();
 });
+
+
+test("simulation loop stops without advancing when the shard lease guard denies a tick", () => {
+  let callback;
+  const cancelled = [];
+  let advances = 0;
+  const loop = createWorldSimulationLoop({
+    room: { serverTick: 0, advanceTick() { advances++; } },
+    beforeTick: () => false,
+    schedule(fn) { callback = fn; return 77; },
+    cancel(handle) { cancelled.push(handle); }
+  });
+  loop.start();
+  callback();
+  assert.equal(advances, 0);
+  assert.equal(loop.running, false);
+  assert.deepEqual(cancelled, [77]);
+});
+
+test("simulation loop treats a lost shard lease as a fail-closed stop, not an application crash", () => {
+  let callback;
+  let reported = 0;
+  let advances = 0;
+  const loop = createWorldSimulationLoop({
+    room: { serverTick: 0, advanceTick() { advances++; } },
+    beforeTick() {
+      const error = new Error("world_shard_lease_lost");
+      error.code = "world_shard_lease_lost";
+      throw error;
+    },
+    schedule(fn) { callback = fn; return 78; },
+    cancel() {},
+    onError() { reported++; }
+  });
+  loop.start();
+  callback();
+  assert.equal(advances, 0);
+  assert.equal(reported, 0);
+  assert.equal(loop.running, false);
+});
