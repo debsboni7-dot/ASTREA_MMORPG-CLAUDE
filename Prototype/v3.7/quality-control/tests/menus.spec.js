@@ -5,7 +5,7 @@ test.beforeEach(async ({page}) => { test.skip(!browserAvailable(),'Chromium indi
 const settled=(page,id)=>page.waitForFunction(i=>{const e=document.getElementById(i);return e.classList.contains('active')&&!e.classList.contains('entering');},id,{timeout:120000});
 
 test('menu principal : boutique et options sont accessibles',async({page})=>{
-  collectErrors(page); await page.goto('/'); await page.waitForFunction(()=>ASTREA.UI.ready());
+  collectErrors(page); await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-shop').click(); await settled(page,'modal-shop');
   await expect(page.locator('#shop-items .shop-item')).toHaveCount(5);
   await page.locator('#modal-shop [data-close]').click();
@@ -14,7 +14,7 @@ test('menu principal : boutique et options sont accessibles',async({page})=>{
 });
 
 test('boutique : achat en pièces d’or et ajout à l’inventaire',async({page})=>{
-  await page.goto('/'); await page.waitForFunction(()=>ASTREA.UI.ready());
+  await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-shop').click(); await settled(page,'modal-shop');
   const before=await page.evaluate(()=>ASTREA.Shop.balance());
   await page.locator('#shop-buy').click();
@@ -25,7 +25,7 @@ test('boutique : achat en pièces d’or et ajout à l’inventaire',async({page
 });
 
 test('options : qualité et sensibilité sont sauvegardées',async({page})=>{
-  await page.goto('/'); await page.waitForFunction(()=>ASTREA.UI.ready());
+  await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-options').click(); await settled(page,'modal-options');
   await page.locator('#opt-quality').selectOption('medium');
   await page.locator('#opt-camera').fill('1.5');
@@ -35,7 +35,7 @@ test('options : qualité et sensibilité sont sauvegardées',async({page})=>{
 });
 
 test('sélection : aucun faux personnage n’est affiché, Jouer reste disponible',async({page})=>{
-  await page.goto('/'); await page.waitForFunction(()=>ASTREA.UI.ready());
+  await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-play').click(); await settled(page,'screen-select');
   await expect(page.locator('#cards .card')).toHaveCount(0);
   await expect(page.locator('#cards .select-empty')).toHaveText('Aucun personnage enregistré');
@@ -43,7 +43,7 @@ test('sélection : aucun faux personnage n’est affiché, Jouer reste disponibl
 });
 
 test('sélection : Retour revient au menu principal',async({page})=>{
-  await page.goto('/'); await page.waitForFunction(()=>ASTREA.UI.ready());
+  await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-play').click(); await settled(page,'screen-select');
   await page.locator('#btn-back').click(); await settled(page,'screen-main');
 });
