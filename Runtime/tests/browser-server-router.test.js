@@ -12,7 +12,7 @@ test("reconnect resolves the permanent origin endpoint from the authenticated di
   const fetchImpl = async (url, options) => {
     calls.push({ url, options });
     if (url.endsWith("/player/route")) return response(200, {
-      route: { originServerId: "home-a", currentServerId: "home-a", transferStatus: "home" }
+      originServerId: "home-a", currentServerId: "home-a", transferStatus: "home"
     });
     if (url.endsWith("/servers/home-a")) return response(200, {
       server: { serverId: "home-a", endpoint: "https://home.example.test", status: "ready" }
@@ -38,7 +38,7 @@ test("temporary visit reserves, resolves, accepts on target, then reconnects the
   const fetchImpl = async (url, options) => {
     calls.push({ url, options });
     if (url.endsWith("/player/transfer/request")) return response(200, {
-      originServerId: "home-a", currentServerId: "visit-b", transferStatus: "pending"
+      originServerId: "home-a", currentServerId: "home-a", transferTargetServerId: "visit-b", transferStatus: "pending"
     });
     if (url.endsWith("/servers/visit-b")) return response(200, {
       server: { serverId: "visit-b", endpoint: "https://visit.example.test", status: "ready" }
@@ -56,6 +56,7 @@ test("temporary visit reserves, resolves, accepts on target, then reconnects the
   });
   const result = await router.requestVisit("visit-b");
   assert.equal(result.route.transferStatus, "visiting");
+  assert.equal(result.route.currentServerId, "visit-b");
   assert.equal(router.currentEndpoint, "https://visit.example.test");
   assert.equal(connections[0].endpoint, "https://visit.example.test");
   assert.equal(calls[0].options.method, "POST");
@@ -105,4 +106,34 @@ test("rejects untrusted endpoints, missing tokens, and server lookup failures", 
     connectToServer: async () => {}
   });
   await assert.rejects(badDirectory.resolveOrigin(), /server_unavailable/);
+});
+
+
+test("visit router accepts wrapped route payloads and rejects a mismatched destination", async () => {
+  const makeRouter = (targetServerId) => createAstreaServerRouter({
+    bootstrapEndpoint: "https://home.example.test",
+    getAccessToken: async () => "session",
+    fetchImpl: async (url) => {
+      if (url.endsWith("/player/transfer/request")) return response(200, {
+        route: {
+          originServerId: "home-a", currentServerId: "home-a",
+          transferTargetServerId: targetServerId, transferStatus: "pending"
+        }
+      });
+      if (url.endsWith("/servers/visit-b")) return response(200, {
+        server: { serverId: "visit-b", endpoint: "https://visit.example.test", status: "ready" }
+      });
+      if (url.endsWith("/player/transfer/accept")) return response(200, {
+        route: {
+          originServerId: "home-a", currentServerId: "visit-b",
+          transferTargetServerId: "visit-b", transferStatus: "visiting"
+        }
+      });
+      throw new Error("Unexpected request " + url);
+    },
+    connectToServer: async () => "connected"
+  });
+  const result = await makeRouter("visit-b").requestVisit("visit-b");
+  assert.equal(result.route.transferStatus, "visiting");
+  await assert.rejects(makeRouter("other-server").requestVisit("visit-b"), /mismatched transfer route/);
 });
