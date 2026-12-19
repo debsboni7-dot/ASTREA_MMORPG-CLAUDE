@@ -3,6 +3,7 @@ name: ASTREA v3.7 Browser Verification
 on:
   push:
     branches:
+      - main
       - integration/prototype-v3.7
       - feature/two-client-world-integration
     paths:
