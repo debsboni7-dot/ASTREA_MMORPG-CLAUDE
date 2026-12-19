@@ -10,7 +10,7 @@ ASTREA.Shop = (function () {
     { id:'house-village', name:'Maison du village', category:'Construction', price:900, model:'house_medieval_01.glb', description:'Une maison médiévale issue des assets Blender.' },
     { id:'rock-set', name:'Rochers décoratifs', category:'Décoration', price:90, model:'rock_medium_01.glb', description:'Un lot de rochers pour vos paysages.' }
   ];
-  const CATEGORIES = ['Tout','Construction','Mobilier','Décoration'];
+  const CATEGORIES = ['Tout','Construction','Mobilier','Décoration'];\n  const MAX_ITEMS = 200;\n  let previewRequest = 0;
   let state = { gold: 1200, items: [] }, selected = CATALOG[0], renderer = null, previewScene = null, previewCamera = null, previewModel = null, raf = 0, last = 0;
   function load() {
     try {
@@ -32,7 +32,7 @@ ASTREA.Shop = (function () {
   function buy(id) {
     const item = CATALOG.find(function (x) { return x.id === id; });
     if (!item) return { ok:false, reason:'Objet introuvable.' };
-    if (state.gold < item.price) return { ok:false, reason:'Pas assez de pièces d’or.' };
+    if (state.items.reduce(function(n,x){return n+x.qty;},0) >= MAX_ITEMS) return { ok:false, reason:'Inventaire plein (200 objets maximum).'};\n    if (state.gold < item.price) return { ok:false, reason:'Pas assez de pièces d’or.' };
     state.gold -= item.price;
     const owned = state.items.find(function (x) { return x.id === id; });
     if (owned) owned.qty += 1;
@@ -83,7 +83,7 @@ ASTREA.Shop = (function () {
       previewModel.scale.setScalar(2.3/max);
       previewModel.position.set(-center.x*previewModel.scale.x,-box.min.y*previewModel.scale.y,-center.z*previewModel.scale.z);
       previewScene.add(previewModel);
-    },undefined,function(err){console.warn('[ASTREA shop] Aperçu Blender indisponible',item.model,err);});
+    },undefined,function(err){if(requestId===previewRequest){const desc=document.getElementById('shop-preview-desc');if(desc)desc.textContent='Aperçu 3D indisponible. Le modèle Blender sera vérifié au chargement.';}console.warn('[ASTREA shop] Aperçu Blender indisponible',item.model,err);});
   }
   function render() {
     const grid=document.getElementById('shop-items'); if(!grid)return;
@@ -118,5 +118,5 @@ ASTREA.Shop = (function () {
     renderPreview(selected);render();if(ASTREA.Inventory)ASTREA.Inventory.refresh();
   }
   function destroy() { if(raf)cancelAnimationFrame(raf); if(renderer){renderer.dispose();renderer=null;} }
-  return {init:init, catalog:catalog, inventory:inventory, balance:balance, buy:buy, destroy:destroy, addGold:function(amount){if(!Number.isSafeInteger(amount)||amount<=0)throw new TypeError('Montant invalide');state.gold+=amount;save();render();}};
+  return {init:init, catalog:catalog, inventory:inventory, balance:balance, buy:buy, destroy:destroy, addGold:function(amount){if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(state.gold+amount))throw new TypeError('Montant invalide');state.gold+=amount;save();render();}};
 })();
