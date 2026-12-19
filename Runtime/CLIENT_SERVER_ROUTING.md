@@ -40,3 +40,14 @@ Both operations leave the previous local world view before switching, resolve th
 The host must configure a real HTTPS `worldShard.publicEndpoint`, a valid `worldShard.maxPlayers`, a stable shard ID, a PostgreSQL pool, and the shard lease guard. It should supply `worldShard.getCurrentPlayerCount()` so capacity reports reflect actual occupancy. The public endpoint must route the HTTP API to that server; the WebSocket host/path and TLS termination remain deployment configuration and are supplied by `connectToServer`.
 
 The browser helper does not invent deployment addresses, provision servers, or replace identity verification. The current visit workflow is an authenticated technical transfer, not yet a friend-invitation UX. A production deployment still needs a central entrypoint/load balancer, real WebSocket transport configuration, Android device testing, and end-to-end tests against PostgreSQL and two running server instances.
+
+
+## Format des réponses JSON
+
+Les routes de joueur renvoient actuellement l'objet route directement :
+- `GET /player/route` : `{ originServerId, currentServerId, transferStatus, ... }`
+- `POST /player/transfer/request` : le même objet avec l'état `pending` et la destination demandée.
+- `POST /player/transfer/accept` : le même objet après confirmation, avec `currentServerId` égal au serveur de destination.
+- `POST /player/transfer/return` : l'objet route après retour à l'origine.
+
+Les réponses du répertoire serveur restent enveloppées : `GET /servers/:serverId` renvoie `{ server }`. Le routeur navigateur tolère aussi l'ancien format enveloppé `{ route }` pour les réponses de route, afin de rester compatible avec les hôtes de transition. Il vérifie l'identifiant de destination avant de connecter le client.
