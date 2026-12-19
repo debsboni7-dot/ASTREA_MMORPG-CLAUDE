@@ -48,7 +48,16 @@ ASTREA.Shop = (function () {
     save(); render(); if (ASTREA.Inventory) ASTREA.Inventory.refresh();
     return { ok:true, item:item, gold:state.gold };
   }
-  function animatePreview(now) {\n    const modal=document.getElementById('modal-shop');\n    if(!modal||!modal.classList.contains('active')){raf=0;return;}\n    raf=requestAnimationFrame(animatePreview);\n    const dt=last?Math.min(.05,(now-last)/1000):0;last=now;\n    if(previewModel)previewModel.rotation.y+=dt*.35;\n    const canvas=document.getElementById('shop-preview');\n    if(canvas&&renderer){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);previewCamera.aspect=w/h;previewCamera.updateProjectionMatrix();}renderer.render(previewScene,previewCamera);}\n  }\n  function renderPreview(item) {
+  function animatePreview(now) {
+    const modal=document.getElementById('modal-shop');
+    if(!modal||!modal.classList.contains('active')){raf=0;return;}
+    raf=requestAnimationFrame(animatePreview);
+    const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+    if(previewModel)previewModel.rotation.y+=dt*.35;
+    const canvas=document.getElementById('shop-preview');
+    if(canvas&&renderer){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);previewCamera.aspect=w/h;previewCamera.updateProjectionMatrix();}renderer.render(previewScene,previewCamera);}
+  }
+  function renderPreview(item) {
     selected = item;
     const title = document.getElementById('shop-preview-name');
     const desc = document.getElementById('shop-preview-desc');
