@@ -7,6 +7,7 @@ const settled=(page,id)=>page.waitForFunction(i=>{const e=document.getElementByI
 test('menu principal : boutique et options sont accessibles',async({page})=>{
   collectErrors(page); await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-shop').click(); await settled(page,'modal-shop');
+  expect(await page.evaluate(()=>ASTREA.Shop.previewRunning())).toBe(true);
   await expect(page.locator('#shop-items .shop-item')).toHaveCount(24);
   expect(await page.evaluate(()=>ASTREA.Shop.catalog().length)).toBe(780);
   expect(await page.evaluate(()=>new Set(ASTREA.Shop.catalog().map(x=>x.id)).size)).toBe(780);

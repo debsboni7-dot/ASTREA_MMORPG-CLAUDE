@@ -240,5 +240,5 @@ ASTREA.Shop = (function () {
     renderPreview(selected);render();if(ASTREA.Inventory)ASTREA.Inventory.refresh();
   }
   function destroy(){if(raf)cancelAnimationFrame(raf);if(renderer){renderer.dispose();renderer=null;}}
-  return{init:init,show:function(){renderPreview(selected);},catalog:catalog,inventory:inventory,balance:balance,buy:buy,destroy:destroy,addGold:function(amount){if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(state.gold+amount))throw new TypeError('Montant invalide');state.gold+=amount;save();render();}};
+  return{init:init,show:function(){renderPreview(selected);if(!raf){last=0;raf=requestAnimationFrame(animatePreview);}},previewRunning:function(){return !!raf;},catalog:catalog,inventory:inventory,balance:balance,buy:buy,destroy:destroy,addGold:function(amount){if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(state.gold+amount))throw new TypeError('Montant invalide');state.gold+=amount;save();render();}};
 })();
