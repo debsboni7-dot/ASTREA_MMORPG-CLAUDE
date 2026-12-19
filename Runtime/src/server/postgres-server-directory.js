@@ -229,13 +229,13 @@ export class PostgresServerDirectory {
        WHERE r.reservation_id = $1 AND r.player_id = $2 AND r.server_id = $3
          AND r.consumed_at IS NULL AND r.expires_at > clock_timestamp()
          AND d.server_id = r.server_id AND d.status = 'ready'
-         AND d.heartbeat_at > clock_timestamp() - ($3 * interval '1 millisecond')
+         AND d.heartbeat_at > clock_timestamp() - ($4 * interval '1 millisecond')
          AND d.current_players < d.max_players
          AND d.fencing_token = l.fencing_token AND d.server_id = l.shard_id
          AND d.world_id = l.world_id AND l.owner_instance_id IS NOT NULL
          AND l.lease_expires_at_ms > floor(extract(epoch from clock_timestamp()) * 1000)::bigint
        RETURNING r.reservation_id`,
-      [reservationId, playerId, serverId]
+      [reservationId, playerId, serverId, this.heartbeatMaxAgeMs]
     );
     return !!result.rows?.[0];
   }
