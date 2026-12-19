@@ -140,3 +140,29 @@ body { font-size: calc(1rem * var(--astrea-ui-scale, 1)); }
 #shop-empty{font-size:12px;color:#c9bdd8;text-align:center;padding:12px}
 @media(max-width:640px){#shop-items{max-height:240px}#shop-preview-placeholder{height:150px}}
 \n#shop-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}#shop-pagination span{font-size:12px;color:#f2d27d}#shop-pagination .btn{padding:6px 9px;font-size:12px}#shop-pagination .btn:disabled{opacity:.35}\n
+
+/* Sélection : grille verticale à deux colonnes, sans limite artificielle de cartes. */
+#screen-select #character-preview-canvas { left:47%; top:27.7%; width:49%; height:53.8%; }
+#cards { scrollbar-width:thin; scrollbar-color:#b9954b #171322; }
+#cards .card .cname { font-size:clamp(10px,1.7vw,14px); line-height:1.2; overflow-wrap:anywhere; }
+#cards .card .clevel { font-size:clamp(8px,1.35vw,11px); opacity:.85; }
+#btn-create:disabled,#btn-delete:disabled { opacity:.35; cursor:not-allowed; }
+.character-editor-panel { width:min(760px,96vw); }
+.character-editor-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+.character-editor-preview { min-width:0; }
+#editor-preview-canvas { display:block; width:100%; height:300px; border-radius:12px; background:radial-gradient(ellipse at 50% 35%,#51416e,#171322 72%); }
+#editor-model-note,.editor-hint { font-size:12px; line-height:1.45; color:#c9bdd8; }
+.character-editor-fields { display:flex; flex-direction:column; gap:9px; min-width:0; }
+.character-editor-fields label,.editor-label { font-size:13px; color:#e9d9ad; }
+.character-editor-fields input,.character-editor-fields select { box-sizing:border-box; width:100%; padding:11px; background:#28213b; color:white; border:1px solid #66577c; border-radius:8px; }
+.editor-gender,.editor-actions { display:flex; gap:8px; }
+.editor-gender .btn { flex:1; }
+.editor-gender .btn.active { border-color:#ffd978; background:rgba(231,193,90,.18); }
+.editor-actions { justify-content:flex-end; flex-wrap:wrap; margin-top:auto; }
+#editor-message { min-height:18px; margin:0; color:#ffd978; font-size:12px; }
+@media(max-width:600px) {
+  .character-editor-layout { grid-template-columns:1fr; gap:8px; }
+  #editor-preview-canvas { height:180px; }
+  .character-editor-panel { max-height:94vh; overflow:auto; }
+  #cards { gap:4px; }
+}
