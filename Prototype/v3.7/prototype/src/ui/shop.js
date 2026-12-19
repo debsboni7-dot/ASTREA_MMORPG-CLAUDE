@@ -71,35 +71,47 @@ ASTREA.Shop = (function () {
       renderer.outputEncoding = THREE.sRGBEncoding;
       previewScene = new THREE.Scene();
       previewScene.add(new THREE.HemisphereLight(0xffffff,0x554477,1.8));
-      const light = new THREE.DirectionalLight(0xffffff,2.1); light.position.set(3,5,4); previewScene.add(light);
+      const light = new THREE.DirectionalLight(0xffffff,2.1);
+      light.position.set(3,5,4);
+      previewScene.add(light);
       previewCamera = new THREE.PerspectiveCamera(35,1,0.1,100);
-      previewCamera.position.set(3,2.3,4); previewCamera.lookAt(0,0.6,0);
+      previewCamera.position.set(3,2.3,4);
+      previewCamera.lookAt(0,0.6,0);
       const floor = new THREE.Mesh(new THREE.CircleGeometry(1.8,48),new THREE.MeshStandardMaterial({color:0x27213a,roughness:0.9}));
-      floor.rotation.x=-Math.PI/2; floor.position.y=-0.04; previewScene.add(floor);
-
-        const dt=last?Math.min(.05,(now-last)/1000):0; last=now;
-        if(previewModel) previewModel.rotation.y += dt*.35;
-        const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
-        if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())) {
-          renderer.setSize(w,h,false); previewCamera.aspect=w/h; previewCamera.updateProjectionMatrix();
-        }
-        renderer.render(previewScene,previewCamera);
-      }
-      raf=requestAnimationFrame(loop);
+      floor.rotation.x=-Math.PI/2;
+      floor.position.y=-0.04;
+      previewScene.add(floor);
     }
+    if (!raf) raf=requestAnimationFrame(animatePreview);
     if (previewModel) {
       previewScene.remove(previewModel);
-      previewModel.traverse(function(o){if(o.geometry)o.geometry.dispose();});
+      previewModel.traverse(function(o){
+        if(o.geometry)o.geometry.dispose();
+        if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){m.dispose();});
+      });
       previewModel=null;
     }
+    const requestId=++previewRequest;
     new THREE.GLTFLoader().load('assets/models/blender/'+item.model,function(gltf){
+      if(requestId!==previewRequest){
+        gltf.scene.traverse(function(o){
+          if(o.geometry)o.geometry.dispose();
+          if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){m.dispose();});
+        });
+        return;
+      }
       previewModel=gltf.scene;
-      const box=new THREE.Box3().setFromObject(previewModel), size=box.getSize(new THREE.Vector3()), center=box.getCenter(new THREE.Vector3());
+      const box=new THREE.Box3().setFromObject(previewModel);
+      const size=box.getSize(new THREE.Vector3());
+      const center=box.getCenter(new THREE.Vector3());
       const max=Math.max(size.x,size.y,size.z)||1;
       previewModel.scale.setScalar(2.3/max);
       previewModel.position.set(-center.x*previewModel.scale.x,-box.min.y*previewModel.scale.y,-center.z*previewModel.scale.z);
       previewScene.add(previewModel);
-    },undefined,function(err){if(requestId===previewRequest){const desc=document.getElementById('shop-preview-desc');if(desc)desc.textContent='Aperçu 3D indisponible. Le modèle Blender sera vérifié au chargement.';}console.warn('[ASTREA shop] Aperçu Blender indisponible',item.model,err);});
+    },undefined,function(err){
+      if(requestId===previewRequest&&desc)desc.textContent='Aperçu 3D indisponible pour ce modèle Blender.';
+      console.warn('[ASTREA shop] Aperçu Blender indisponible',item.model,err);
+    });
   }
   function render() {
     const grid=document.getElementById('shop-items'); if(!grid)return;
