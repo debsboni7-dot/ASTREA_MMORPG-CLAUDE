@@ -82,7 +82,9 @@
 
     acc += dt; frames++;
     if (acc > 2) {
-      const fps = frames / acc;\n      const fpsEl = document.getElementById('astrea-fps');\n      if (fpsEl && ASTREA.Options && ASTREA.Options.get().showFps) fpsEl.textContent = Math.round(fps) + ' FPS';
+      const fps = frames / acc;
+      const fpsEl = document.getElementById('astrea-fps');
+      if (fpsEl && ASTREA.Options && ASTREA.Options.get().showFps) fpsEl.textContent = Math.round(fps) + ' FPS';
       if (fps < 30 && pixelRatio > 0.75) {
         pixelRatio = Math.max(0.75, pixelRatio - 0.25);
         renderer.setPixelRatio(pixelRatio);
