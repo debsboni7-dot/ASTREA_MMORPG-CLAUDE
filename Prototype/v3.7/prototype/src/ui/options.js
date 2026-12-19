@@ -5,7 +5,7 @@ ASTREA.Options = (function () {
   const KEY='astrea.prototype.settings.v1';
   const DEFAULTS={quality:'high',shadows:true,cameraSensitivity:1,invertY:false,uiScale:1,showFps:false};
   let settings=Object.assign({},DEFAULTS),runtime={renderer:null,camera:null,scenery:null};
-  function load(){try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);settings=Object.assign({},DEFAULTS,v);}}catch(e){console.warn('[ASTREA options] Préférences locales indisponibles',e);}}
+  function load(){try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);settings={quality:['low','medium','high'].includes(v.quality)?v.quality:DEFAULTS.quality,shadows:typeof v.shadows==='boolean'?v.shadows:DEFAULTS.shadows,cameraSensitivity:Number.isFinite(Number(v.cameraSensitivity))?Math.max(.5,Math.min(2,Number(v.cameraSensitivity))):DEFAULTS.cameraSensitivity,invertY:typeof v.invertY==='boolean'?v.invertY:DEFAULTS.invertY,uiScale:Number.isFinite(Number(v.uiScale))?Math.max(.85,Math.min(1.2,Number(v.uiScale))):DEFAULTS.uiScale,showFps:typeof v.showFps==='boolean'?v.showFps:DEFAULTS.showFps};}}catch(e){settings=Object.assign({},DEFAULTS);console.warn('[ASTREA options] Préférences locales indisponibles',e);}}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(settings));}catch(e){console.warn('[ASTREA options] Sauvegarde impossible',e);}}
   function get(){return Object.assign({},settings);}
   function apply(){
