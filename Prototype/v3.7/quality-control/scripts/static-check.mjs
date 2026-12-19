@@ -44,7 +44,15 @@ for (const clientFile of ['http-world-client.js', 'websocket-world-client.js']) 
 const allSrc = jsFiles.map(f => fs.readFileSync(f, 'utf8')).join('\n');
 add('aucun CapsuleGeometry (absent de r128)', !/THREE\.CapsuleGeometry/.test(allSrc));
 add('aucun BufferGeometryUtils ou API post-r128 connue', !/THREE\.BufferGeometryUtils/.test(allSrc));
-add('aucun localStorage / sessionStorage', !/localStorage|sessionStorage/.test(allSrc));
+const storageFiles = jsFiles.filter(f => {
+  const source = fs.readFileSync(f, 'utf8');
+  return source.includes('localStorage') || source.includes('sessionStorage');
+});
+const storagePaths = storageFiles.map(f => path.relative(proto, f).split(path.sep).join('/'));
+const storageIsScoped = storagePaths.every(p => p === 'src/ui/options.js' || p === 'src/ui/shop.js');
+const optionsStorageKey = fs.readFileSync(path.join(proto, 'src/ui/options.js'), 'utf8').includes('astrea.prototype.settings.v1');
+const economyStorageKey = fs.readFileSync(path.join(proto, 'src/ui/shop.js'), 'utf8').includes('astrea.prototype.economy.v1');
+add('stockage local limité aux préférences et à l’économie de démonstration', storageIsScoped && !allSrc.includes('sessionStorage') && optionsStorageKey && economyStorageKey, storagePaths.join(', '));
 add('aucun secret apparent', !/(api[_-]?key|secret|password|token)\s*[:=]\s*['"][^'"]{8,}/i.test(allSrc));
 
 const report = { date: new Date().toISOString(), total: results.length, failed: results.filter(r => !r.ok).length, results };
