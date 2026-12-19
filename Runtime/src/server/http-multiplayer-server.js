@@ -59,7 +59,7 @@ export function createAstreaHttpServer({
     throw new TypeError("A session registry is required");
   }
   if (typeof assertWorldWriteAuthority !== "function") throw new TypeError("assertWorldWriteAuthority must be a function");
-  if (playerServerRoutes != null &&
+  if (playerServerRoutes &&
       !["getOrAssignOrigin", "getRoute", "beginTemporaryTransfer", "completeTemporaryTransfer", "returnToOrigin"].every(key => typeof playerServerRoutes[key] === "function")) {
     throw new TypeError("A compatible durable player-server route store is required");
   }
