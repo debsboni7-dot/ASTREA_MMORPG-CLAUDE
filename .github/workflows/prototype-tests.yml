@@ -47,7 +47,12 @@ jobs:
         working-directory: Prototype/v3.7/quality-control
         run: npx playwright install --with-deps chromium
 
-      - name: Stage original Blender GLBs for browser tests\n        run: |\n          mkdir -p Prototype/v3.7/prototype/assets/models/blender\n          cp Builds/Blender_First_Batch/Interactive_Chest_A.glb Builds/Blender_First_Batch/Interactive_Door_A.glb Builds/Blender_First_Batch/Stone_Arch_Bridge_A.glb Builds/Blender_First_Batch/Village_House_A.glb Builds/Blender_First_Batch/Weathered_Rock_A.glb Prototype/v3.7/prototype/assets/models/blender/\n\n      - name: Run static and browser verification
+      - name: Stage original Blender GLBs for browser tests
+        run: |
+          mkdir -p Prototype/v3.7/prototype/assets/models/blender
+          cp Builds/Blender_First_Batch/Interactive_Chest_A.glb Builds/Blender_First_Batch/Interactive_Door_A.glb Builds/Blender_First_Batch/Stone_Arch_Bridge_A.glb Builds/Blender_First_Batch/Village_House_A.glb Builds/Blender_First_Batch/Weathered_Rock_A.glb Prototype/v3.7/prototype/assets/models/blender/
+
+      - name: Run static and browser verification
         working-directory: Prototype/v3.7/quality-control
         run: npm run verify
 
