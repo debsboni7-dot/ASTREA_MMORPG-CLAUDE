@@ -113,11 +113,15 @@ test('blocage : un panneau ouvert suspend les déplacements', async ({ page }) =
   await page.keyboard.press('Escape');
 });
 
-test('création et suppression : non implémentées, explication affichée', async ({ page }) => {
+test('éditeur : ouverture, sauvegarde locale et fermeture', async ({ page }) => {
   await boot(page);
   await page.click('#btn-create');
-  await expect(page.locator('#select-msg')).toContainText('Indisponible');
-  await page.click('#btn-delete');
-  await expect(page.locator('#select-msg')).toContainText('Indisponible');
+  await page.waitForFunction(() => document.getElementById('modal-character-editor').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
+  await expect(page.locator('#editor-name')).toBeVisible();
+  await page.locator('#editor-name').fill('Astra');
+  await page.locator('#editor-save').click();
+  await page.waitForFunction(() => !document.getElementById('modal-character-editor').classList.contains('active'), null, { timeout: 10000 });
+  await expect(page.locator('#cards .card')).toContainText('Astra');
+  expect(await page.evaluate(() => ASTREA.Select.selectedProfile().name)).toBe('Astra');
   expect(await isActive(page, 'screen-select')).toBe(true);
 });
