@@ -114,7 +114,8 @@ export function createAstreaServerRouter({
       const route = routeFromResponse(await request(currentEndpoint, "/player/transfer/request", {
         method: "POST", body: { targetServerId }, accessToken
       }));
-      if (!route?.originServerId || route.transferTargetServerId !== targetServerId) {
+      if (!route?.originServerId ||
+          (route.transferTargetServerId !== undefined && route.transferTargetServerId !== targetServerId)) {
         throw new Error("The server returned an invalid or mismatched transfer route");
       }
       const server = await resolveServer(currentEndpoint, targetServerId);
