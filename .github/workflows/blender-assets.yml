@@ -1,0 +1,88 @@
+name: ASTREA Blender Asset Production
+
+on:
+  push:
+    branches:
+      - feature/blender-asset-production
+    paths:
+      - "Tools/blender/**"
+      - ".github/workflows/blender-assets.yml"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source being tested
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          lfs: true
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1
+          blender --version
+          blender --background --python-expr "import bpy; print('Blender Python available:', bpy.app.version_string)"
+
+      - name: Generate real 3D assets and PBR textures
+        run: |
+          blender --background --factory-startup --python Tools/blender/generate_astrea_village.py
+          test -s Builds/Blender_First_Batch/ASTREA_Village_Batch.blend
+          test -s Builds/Blender_First_Batch/Preview.png
+          test -s Builds/Blender_First_Batch/Village_House_A.glb
+          test -s Builds/Blender_First_Batch/Interactive_Door_A.glb
+          test -s Builds/Blender_First_Batch/Interactive_Chest_A.glb
+          test -s Builds/Blender_First_Batch/Stone_Arch_Bridge_A.glb
+          test -s Builds/Blender_First_Batch/Weathered_Rock_A.glb
+          test "$(find Builds/Blender_First_Batch/Textures -type f -name '*.png' | wc -l)" -ge 15
+          find Builds/Blender_First_Batch -type f -printf '%p %s bytes\n' | sort
+
+      - name: Upload generated assets and updated registry
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASTREA-Blender-Village-Batch
+          path: |
+            Builds/Blender_First_Batch/
+            Assets_Source/Asset_Registry.csv
+          if-no-files-found: error
+          retention-days: 30
+
+  commit-generated:
+    needs: build-assets
+    if: github.ref == 'refs/heads/feature/blender-asset-production' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout production branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/blender-asset-production
+          lfs: true
+
+      - name: Download generated assets and registry
+        uses: actions/download-artifact@v4
+        with:
+          name: ASTREA-Blender-Village-Batch
+          path: .
+
+      - name: Commit generated production files and registry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Builds/Blender_First_Batch Assets_Source/Asset_Registry.csv
+          if git diff --cached --quiet; then
+            echo "No generated changes to commit."
+          else
+            git commit -m "Generate first ASTREA Blender village asset batch"
+            git push origin HEAD:feature/blender-asset-production
+          fi
