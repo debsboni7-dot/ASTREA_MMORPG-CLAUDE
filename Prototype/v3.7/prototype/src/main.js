@@ -35,7 +35,8 @@
       // Modèle du personnage : sans fichier, le placeholder reste. (Mannequin Blender provisoire.)
       player.loadModel('assets/models/femme_meshy.glb', { Idle: 'assets/models/femme_idle.glb', Walk: 'assets/models/femme_walk.glb' });
       if (propsOk) ASTREA.Props.build(scene);
-      ASTREA.Scenery.build(scene, world, renderer);\n      ASTREA.Options.attach({renderer:renderer,camera:tpCam,scenery:ASTREA.Scenery});   // ciel, rivière, arbres, bâtiments (générés en code) et ombres
+      ASTREA.Scenery.build(scene, world, renderer);
+      ASTREA.Options.attach({renderer:renderer,camera:tpCam,scenery:ASTREA.Scenery});   // ciel, rivière, arbres, bâtiments (générés en code) et ombres
       // Accès lecture seule pour les tests automatisés (quality-control).
       ASTREA.debug = { renderer: renderer, scene: scene, camera: camera, world: world, player: player, tpCam: tpCam,
                        props: ASTREA.Props, interaction: ASTREA.Interaction, propsOk: propsOk, multiplayerView: multiplayerView };
