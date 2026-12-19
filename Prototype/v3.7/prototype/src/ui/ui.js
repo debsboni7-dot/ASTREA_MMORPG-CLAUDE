@@ -16,10 +16,10 @@ ASTREA.UI = (function () {
   function openModal(el, afterOpen) {
     if (!ASTREA.Game.started() || ASTREA.Screens.isBusy()) return;
     if (ASTREA.Screens.modalOpen()) return;
-    ASTREA.Screens.showModal(el).then(function () { if (afterOpen) afterOpen(); });
+    ASTREA.Screens.showModal(el).then(function () { if (afterOpen) afterOpen(); if (el === shopEl && ASTREA.Shop) ASTREA.Shop.show(); });
   }
   function closeModal() { ASTREA.Screens.hideModal(); }
-  function openFromMenu(el) { if (ASTREA.Screens.isBusy() || ASTREA.Screens.modalOpen()) return; ASTREA.Screens.showModal(el); }
+  function openFromMenu(el) { if (ASTREA.Screens.isBusy() || ASTREA.Screens.modalOpen()) return; ASTREA.Screens.showModal(el).then(function(){if(el===shopEl&&ASTREA.Shop)ASTREA.Shop.show();}); }
   function toggle(el) {
     if (ASTREA.Screens.modalOpen() === el) closeModal();
     else if (!ASTREA.Screens.modalOpen()) openModal(el, function () { if (el === mapEl) ASTREA.WorldMap.refresh(); });
