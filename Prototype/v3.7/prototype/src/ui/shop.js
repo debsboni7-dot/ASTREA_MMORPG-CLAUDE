@@ -4,11 +4,11 @@ ASTREA.Shop = (function () {
   'use strict';
   const KEY = 'astrea.prototype.economy.v1';
   const CATALOG = [
-    { id:'chest-oak', name:'Coffre en chêne', category:'Mobilier', price:120, model:'chest_wood_01.glb', description:'Un coffre robuste pour aménager votre demeure.' },
-    { id:'door-oak', name:'Porte médiévale', category:'Construction', price:180, model:'door_wood_01.glb', description:'Une porte en bois pour vos constructions.' },
-    { id:'bridge-stone', name:'Pont de pierre', category:'Construction', price:650, model:'bridge_stone_01.glb', description:'Un ouvrage de pierre pour franchir les rivières.' },
-    { id:'house-village', name:'Maison du village', category:'Construction', price:900, model:'house_medieval_01.glb', description:'Une maison médiévale issue des assets Blender.' },
-    { id:'rock-set', name:'Rochers décoratifs', category:'Décoration', price:90, model:'rock_medium_01.glb', description:'Un lot de rochers pour vos paysages.' }
+    { id:'chest-oak', name:'Coffre en chêne', category:'Mobilier', price:120, model:'Interactive_Chest_A.glb', description:'Un coffre robuste pour aménager votre demeure.' },
+    { id:'door-oak', name:'Porte médiévale', category:'Construction', price:180, model:'Interactive_Door_A.glb', description:'Une porte en bois pour vos constructions.' },
+    { id:'bridge-stone', name:'Pont de pierre', category:'Construction', price:650, model:'Stone_Arch_Bridge_A.glb', description:'Un ouvrage de pierre pour franchir les rivières.' },
+    { id:'house-village', name:'Maison du village', category:'Construction', price:900, model:'Village_House_A.glb', description:'Une maison médiévale issue des assets Blender.' },
+    { id:'rock-set', name:'Rochers décoratifs', category:'Décoration', price:90, model:'Weathered_Rock_A.glb', description:'Un lot de rochers pour vos paysages.' }
   ];
   const CATEGORIES = ['Tout','Construction','Mobilier','Décoration'];
   const MAX_ITEMS = 200;
@@ -84,7 +84,7 @@ ASTREA.Shop = (function () {
       previewModel.traverse(function(o){if(o.geometry)o.geometry.dispose();});
       previewModel=null;
     }
-    new THREE.GLTFLoader().load('assets/models/'+item.model,function(gltf){
+    new THREE.GLTFLoader().load('../../../Builds/Blender_First_Batch/'+item.model,function(gltf){
       previewModel=gltf.scene;
       const box=new THREE.Box3().setFromObject(previewModel), size=box.getSize(new THREE.Vector3()), center=box.getCenter(new THREE.Vector3());
       const max=Math.max(size.x,size.y,size.z)||1;
