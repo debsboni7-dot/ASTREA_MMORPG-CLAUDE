@@ -101,7 +101,7 @@ ASTREA.Shop = (function () {
     const recipe=RECIPES[category], existing=CATALOG.filter(function(x){return x.category===category;}).length;
     let needed=Math.max(0,TARGETS[category]-existing), index=0;
     for(let m=0;needed>0&&m<recipe.mods.length;m++)for(let r=0;r<recipe.roots.length&&needed>0;r++){
-      const name=recipe.roots[r]+' '+recipe.mods[m], id='catalog-'+category.toLocaleLowerCase('fr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')+'-'+String(index+1).padStart(3,'0');
+      const name=recipe.roots[r]+' '+recipe.mods[m], id='catalog-'+category.toLocaleLowerCase('fr').replace('é','e').replace('è','e').replace('ê','e').replace('à','a').replace(/[^a-z0-9]+/g,'-')+'-'+String(index+1).padStart(3,'0');
       if(CATALOG.some(function(x){return x.name===name||x.id===id;}))continue;
       const rarity=['Commun','Commun','Rare','Rare','Épique','Légendaire'][index%6], price=(35+(index%17)*23)*(1+Math.floor(index/20));
       CATALOG.push({id:id,name:name,category:category,type:recipe.types[index%recipe.types.length],price:price,icon:recipe.icon,rarity:rarity,description:name+' : référence de la boutique ASTREA, disponible auprès des marchands spécialisés.'});
