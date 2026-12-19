@@ -24,8 +24,8 @@ ASTREA.Options = (function () {
   function set(key,value){
     if(!(key in DEFAULTS))return false;
     if(key==='quality'&&!['low','medium','high'].includes(value))return false;
-    if(key==='cameraSensitivity')value=Math.max(.5,Math.min(2,Number(value)));
-    if(key==='uiScale')value=Math.max(.85,Math.min(1.2,Number(value)));
+    if(key==='cameraSensitivity'){value=Number(value);if(!Number.isFinite(value))return false;value=Math.max(.5,Math.min(2,value));}
+    if(key==='uiScale'){value=Number(value);if(!Number.isFinite(value))return false;value=Math.max(.85,Math.min(1.2,value));}
     if(key==='shadows'||key==='invertY'||key==='showFps')value=!!value;
     settings[key]=value;save();apply();return true;
   }
