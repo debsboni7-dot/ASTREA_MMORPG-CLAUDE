@@ -8,6 +8,7 @@ ASTREA.Loading = (function () {
     'Appuyez sur I pour l\'inventaire et sur M pour la carte du monde.'
   ];
   const MIN_MS = 1800, MAX_MS = 60000;
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let tipTimer = null;
 
   function set(pct, step) {
@@ -41,6 +42,7 @@ ASTREA.Loading = (function () {
     pickScene();
     document.getElementById('load-tip').textContent = TIPS[0];
     tipTimer = setInterval(function () { i = (i + 1) % TIPS.length; document.getElementById('load-tip').textContent = TIPS[i]; }, 3200);
+    const minMs = reduceMotion ? 0 : MIN_MS;
     const t0 = Date.now();
     screens.go(document.getElementById('screen-loading')).then(function () {
       set(5, 'Préparation du monde…');
@@ -48,16 +50,16 @@ ASTREA.Loading = (function () {
         const s = stepsDone();
         const n = (s.world ? 1 : 0) + (s.character ? 1 : 0) + (s.ui ? 1 : 0);
         const elapsed = Date.now() - t0;
-        const timeFloor = Math.min(95, 100 * elapsed / MIN_MS);
+        const timeFloor = Math.min(95, 100 * elapsed / Math.max(1, minMs));
         const realPct = 5 + 90 * n / 3;
         const pct = Math.max(Math.min(realPct, 95), Math.min(timeFloor, 40));
         const label = !s.world ? 'Chargement du monde…' : !s.character ? 'Chargement du personnage…' : !s.ui ? 'Préparation de l\'interface…' : 'Entrée dans le monde…';
         set(pct, label);
         const ready = s.world && s.character && s.ui;
-        if ((ready && elapsed >= MIN_MS) || elapsed >= MAX_MS) {
+        if ((ready && elapsed >= minMs) || elapsed >= MAX_MS) {
           set(100, 'Prêt');
           clearInterval(tipTimer);
-          setTimeout(function () { onDone(); }, 350);
+          setTimeout(function () { onDone(); }, reduceMotion ? 0 : 350);
         } else setTimeout(tick, 120);
       };
       tick();

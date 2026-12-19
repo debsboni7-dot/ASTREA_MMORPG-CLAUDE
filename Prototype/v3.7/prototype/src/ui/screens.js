@@ -19,7 +19,7 @@ ASTREA.Screens = (function () {
     await wait(T.swap);
     if (from) from.classList.remove('active', 'leaving');
     to.classList.add('active', 'entering');
-    await frame(); await frame();
+    if (!reduce) { await frame(); await frame(); }
     to.classList.remove('entering');
     activeFull = to;
     await wait(T.total - T.swap);
@@ -33,7 +33,7 @@ ASTREA.Screens = (function () {
     if (busy || openModal) return false;
     busy = true; openModal = el;
     el.classList.add('active', 'entering');
-    await frame(); await frame();
+    if (!reduce) { await frame(); await frame(); }
     el.classList.remove('entering');
     await wait(T.modalIn);
     busy = false;
@@ -50,8 +50,14 @@ ASTREA.Screens = (function () {
     return true;
   }
 
+  function whenIdle(callback) {
+    if (typeof callback !== 'function') throw new TypeError('whenIdle requires a callback');
+    if (busy) { requestAnimationFrame(function () { whenIdle(callback); }); return; }
+    callback();
+  }
+
   return {
-    go: go, showModal: showModal, hideModal: hideModal,
+    go: go, showModal: showModal, hideModal: hideModal, whenIdle: whenIdle,
     isBusy: function () { return busy; },
     modalOpen: function () { return openModal; },
     current: function () { return activeFull; },

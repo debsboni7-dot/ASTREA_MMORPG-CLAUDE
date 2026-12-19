@@ -78,18 +78,24 @@ ASTREA.MultiplayerSession = (function () {
     try {
       const createHttpWorldClient = await runtimeClientFactory;
       const createAstreaServerRouter = await serverRouterFactory;
-      router = createAstreaServerRouter({
-        bootstrapEndpoint: config.baseUrl,
-        getAccessToken: function () { return config.sessionToken; },
-        connectToServer: function (target) {
-          client = createHttpWorldClient({
-            baseUrl: target.endpoint,
-            sessionToken: target.accessToken
-          });
-          return client;
-        }
-      });
-      await router.reconnectToOrigin();
+      if (config.serverRouting === true) {
+        router = createAstreaServerRouter({
+          bootstrapEndpoint: config.baseUrl,
+          getAccessToken: function () { return config.sessionToken; },
+          connectToServer: function (target) {
+            client = createHttpWorldClient({
+              baseUrl: target.endpoint,
+              sessionToken: target.accessToken
+            });
+            return client;
+          }
+        });
+        await router.reconnectToOrigin();
+      } else {
+        // Déploiement mono-serveur / environnement local : connexion directe.
+        // Le routage multi-serveurs n'est activé que si l'hôte l'annonce explicitement.
+        client = createHttpWorldClient({ baseUrl: config.baseUrl, sessionToken: config.sessionToken });
+      }
       player.setNetworkAuthority(true);
       const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
       const resolveAppearance = manifest && ASTREA.CharacterAppearanceCatalog
@@ -153,7 +159,7 @@ ASTREA.MultiplayerSession = (function () {
   }
 
   async function visitServer(targetServerId) {
-    if (!client || !router || !view || disconnecting || connecting) throw new Error("ASTREA multiplayer session is not ready");
+    if (!client || !router || !view || disconnecting || connecting) throw new Error("ASTREA server routing is not enabled or the multiplayer session is not ready");
     if (typeof targetServerId !== "string" || !targetServerId) throw new TypeError("A target serverId is required");
     connecting = true;
     try {
