@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - integration/prototype-v3.7
+      - feature/two-client-world-integration
     paths:
       - 'Prototype/v3.7/**'
       - '.github/workflows/prototype-tests.yml'
+      - '.github/workflows/astrea-pages-preview.yml'
   pull_request:
     branches:
       - main
@@ -19,8 +21,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: astrea-v37-browser-${{ github.ref }}
-  cancel-in-progress: false
+  group: astrea-v37-browser-v5-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   browser-tests:

@@ -17,6 +17,8 @@ ASTREA.Player = function (scene, world) {
   this.actions = {};
   this.anim = null;
   this.modelReady = false;   // vrai quand le modèle et ses animations sont chargés, ou définitivement indisponibles
+  this.networkAuthority = false;
+  this.authoritativeMoving = false;
   this.placeholder = this._makePlaceholder();
   this.root.add(this.placeholder);
   scene.add(this.root);
@@ -83,6 +85,7 @@ ASTREA.Player.prototype.loadCharacterProfile = function (profile, manifest) {
   }
   if (!appearance || typeof THREE.GLTFLoader !== 'function') return false;
   const self = this;
+  self.modelReady = false;
   const loader = new THREE.GLTFLoader();
   loader.load(appearance.modelUrl, function (gltf) {
     if (self.mixer) self.mixer.stopAllAction();
@@ -155,28 +158,47 @@ ASTREA.Player.prototype.setAnim = function (name, timeScale) {
 
 ASTREA.Player.prototype.attachCamera = function (cam) { this._cam = cam; };
 
+// En multijoueur, le client transmet une intention et n'invente jamais sa position.
+ASTREA.Player.prototype.setNetworkAuthority = function (enabled) {
+  this.networkAuthority = enabled === true;
+};
+
+ASTREA.Player.prototype.applyAuthoritativeState = function (state) {
+  if (!state || !Number.isFinite(state.x) || !Number.isFinite(state.z)) return false;
+  this.position.x = state.x;
+  this.position.z = state.z;
+  this.authoritativeMoving = state.moving === true;
+  this.root.rotation.y = this.facing;
+  return true;
+};
+
 ASTREA.Player.prototype.update = function (dt, input) {
   const yaw = this._cam ? this._cam.yaw : 0;
   const mx = input.moveX, mz = input.moveZ;
   const props = (ASTREA.Props && ASTREA.Props.ready) ? ASTREA.Props : null;
-  const moving = !!(mx || mz);
+  const inputMoving = !!(mx || mz);
+  const moving = this.networkAuthority ? this.authoritativeMoving : inputMoving;
   let speed = input.run ? this.speedRun : this.speedWalk;
-  if (moving) {
+  if (inputMoving) {
     // Direction relative à la caméra.
     const wx = mx * Math.cos(yaw) + mz * Math.sin(yaw);
     const wz = -mx * Math.sin(yaw) + mz * Math.cos(yaw);
-    let nx = this.position.x + wx * speed * dt, nz = this.position.z + wz * speed * dt;
-    if (props) { const r = props.resolve(nx, nz, this.position.y, this.radius); nx = r[0]; nz = r[1]; }
-    this.position.x = nx; this.position.z = nz;
+    if (!this.networkAuthority) {
+      let nx = this.position.x + wx * speed * dt, nz = this.position.z + wz * speed * dt;
+      if (props) { const r = props.resolve(nx, nz, this.position.y, this.radius); nx = r[0]; nz = r[1]; }
+      this.position.x = nx; this.position.z = nz;
+    }
     this.facing = Math.atan2(wx, wz);
   }
   const fp = !!(this._cam && this._cam.firstPerson);
   if (fp) this.facing = yaw + Math.PI;            // le personnage regarde là où la caméra regarde
   if (this.placeholder) this.placeholder.visible = !fp;   // le corps est masqué aux yeux du personnage
   this.root.rotation.y = this.facing;
-  const half = this.world.size / 2 - 2;
-  this.position.x = Math.max(-half, Math.min(half, this.position.x));
-  this.position.z = Math.max(-half, Math.min(half, this.position.z));
+  if (!this.networkAuthority) {
+    const half = this.world.size / 2 - 2;
+    this.position.x = Math.max(-half, Math.min(half, this.position.x));
+    this.position.z = Math.max(-half, Math.min(half, this.position.z));
+  }
   const target = props ? props.groundAt(this.position.x, this.position.z, this.position.y)
                        : this.world.heightAt(this.position.x, this.position.z);
   if (!this._grounded) { this.position.y = target; this._grounded = true; }

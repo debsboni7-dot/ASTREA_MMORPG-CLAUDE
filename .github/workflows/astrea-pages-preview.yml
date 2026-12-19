@@ -27,7 +27,16 @@ jobs:
         run: |
           mkdir -p dist
           cp -a Prototype/v3.7/prototype/. dist/
+          mkdir -p dist/Runtime/src/multiplayer
+          cp Runtime/src/multiplayer/http-world-client.js Runtime/src/multiplayer/websocket-world-client.js dist/Runtime/src/multiplayer/
+          # Source-tree import walks to repository root; Pages artifact keeps Runtime inside dist.
+          sed -i 's#../../../../../Runtime/src/multiplayer/http-world-client.js#../../Runtime/src/multiplayer/http-world-client.js#' dist/src/gameplay/multiplayer-session.js
+          sed -i 's#../../../../../Runtime/src/multiplayer/websocket-world-client.js#../../Runtime/src/multiplayer/websocket-world-client.js#' dist/src/gameplay/multiplayer-session.js
           test -f dist/index.html
+          test -f dist/Runtime/src/multiplayer/http-world-client.js
+          test -f dist/Runtime/src/multiplayer/websocket-world-client.js
+          grep -q '../../Runtime/src/multiplayer/http-world-client.js' dist/src/gameplay/multiplayer-session.js
+          grep -q '../../Runtime/src/multiplayer/websocket-world-client.js' dist/src/gameplay/multiplayer-session.js
           echo "ASTREA prototype preview" > dist/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5

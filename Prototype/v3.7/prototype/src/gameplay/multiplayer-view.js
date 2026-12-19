@@ -8,8 +8,8 @@ ASTREA.MultiplayerView = function (scene, options) {
   const THREERef = options.THREE || window.THREE;
   const loaderFactory = options.loaderFactory || function () { return new THREERef.GLTFLoader(); };
   const remote = new Map();
-  let client = null, localPlayerId = null, resolveAppearance = null;
-  let pollAccumulator = 0, syncing = false, disposed = false;
+  let client = null, localPlayerId = null, resolveAppearance = null, onLocalPlayerState = null;
+  let pollAccumulator = 0, syncing = false, disposed = false, externalSync = false;
   const pollInterval = Number.isFinite(options.pollInterval) ? Math.max(0.05, options.pollInterval) : 0.1;
   const warned = new Set();
 
@@ -139,7 +139,14 @@ ASTREA.MultiplayerView = function (scene, options) {
     if (!state || !Array.isArray(state.players)) return;
     const present = new Set();
     state.players.forEach(function (player) {
-      if (!player || typeof player.id !== 'string' || player.id === localPlayerId) return;
+      if (!player || typeof player.id !== 'string') return;
+      if (player.id === localPlayerId) {
+        if (onLocalPlayerState) {
+          try { onLocalPlayerState(player); }
+          catch (error) { console.error('[ASTREA multiplayer] Application de l’état local impossible', error); }
+        }
+        return;
+      }
       present.add(player.id);
       let entry = remote.get(player.id);
       const profileSignature = JSON.stringify(player.character || null);
@@ -169,13 +176,17 @@ ASTREA.MultiplayerView = function (scene, options) {
     if (disposed) throw new Error('Multiplayer view has been disposed');
     if (!config || !config.client || typeof config.client.connect !== 'function' ||
         typeof config.client.sync !== 'function' || typeof config.client.getState !== 'function' ||
-        typeof config.localPlayerId !== 'string' || typeof config.resolveAppearance !== 'function') {
+        typeof config.localPlayerId !== 'string' || typeof config.resolveAppearance !== 'function' ||
+        (config.onLocalPlayerState !== undefined && typeof config.onLocalPlayerState !== 'function') ||
+        (config.externalSync !== undefined && typeof config.externalSync !== 'boolean')) {
       throw new TypeError('client, localPlayerId and resolveAppearance are required');
     }
     if (client) throw new Error('A multiplayer client is already attached');
     client = config.client;
     localPlayerId = config.localPlayerId;
     resolveAppearance = config.resolveAppearance;
+    onLocalPlayerState = config.onLocalPlayerState || null;
+    externalSync = config.externalSync === true;
     try {
       const state = await client.connect();
       applyState(state || client.getState());
@@ -184,6 +195,8 @@ ASTREA.MultiplayerView = function (scene, options) {
       client = null;
       localPlayerId = null;
       resolveAppearance = null;
+      onLocalPlayerState = null;
+      externalSync = false;
       throw error;
     }
   }
@@ -198,7 +211,7 @@ ASTREA.MultiplayerView = function (scene, options) {
 
   function update(dt) {
     if (disposed) return;
-    if (client) {
+    if (client && !externalSync) {
       pollAccumulator += Math.max(0, Math.min(dt || 0, 0.1));
       if (pollAccumulator >= pollInterval) {
         pollAccumulator = 0;
@@ -222,6 +235,8 @@ ASTREA.MultiplayerView = function (scene, options) {
     client = null;
     localPlayerId = null;
     resolveAppearance = null;
+    onLocalPlayerState = null;
+    externalSync = false;
     remote.forEach(function (_, id) { removePlayer(id); });
     if (leave && active && typeof active.leave === 'function') await active.leave();
   }

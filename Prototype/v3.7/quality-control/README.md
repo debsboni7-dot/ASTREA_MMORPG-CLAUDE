@@ -29,3 +29,9 @@ Le workflow `.github/workflows/pages.yml` exécute ces vérifications sur chaque
 
 ## Hook pré-commit (optionnel)
 `scripts/pre-commit.sh` lance les vérifications statiques avant chaque commit. Sur téléphone, ce hook n'est pas applicable : la vérification se fait alors via GitHub Actions.
+
+
+Le serveur local de contrôle qualité expose aussi le dossier `Runtime/` sous `/Runtime/`, en lecture seule, afin que le module du prototype puisse importer le client HTTP partagé sans dupliquer son implémentation. Les fichiers du prototype et du runtime restent servis depuis leurs dossiers du dépôt respectifs.
+
+
+Un scénario Chromium supplémentaire ouvre deux clients simultanément avec deux sessions locales réservées aux tests. Il vérifie l'entrée dans le même monde, la réplication d'un déplacement autoritaire et la disparition du joueur distant après son départ. Le serveur de test expose `/__test__/session` uniquement sur loopback et n'accepte que deux identités de test fixes ; ce mécanisme n'existe pas dans le Runtime de production et ne doit jamais être déployé.

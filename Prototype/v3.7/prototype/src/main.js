@@ -67,6 +67,7 @@
       if (blocked) { ASTREA.Input.state.interact = false; }
       const look = ASTREA.Input.consumeLook(), zoom = ASTREA.Input.consumeZoom();
       player.update(dt, cmd);
+      if (ASTREA.MultiplayerSession) ASTREA.MultiplayerSession.update(dt, cmd, tpCam.yaw);
       if (multiplayerView) multiplayerView.update(dt);
       ASTREA.Interaction.update(dt, player, cmd);
       tpCam.update(dt, blocked ? { dx: 0, dy: 0 } : look, blocked ? 0 : zoom, player.position);

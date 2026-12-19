@@ -5,7 +5,7 @@ import { AuthoritativeWorldRoom } from "../src/server/authoritative-world-room.j
 import { createAstreaHttpServer } from "../src/server/http-multiplayer-server.js";
 import { CharacterProfileStore } from "../src/server/character-profile-store.js";
 
-async function setup() {
+async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {} } = {}) {
   const sessions = new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
   const first = sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
   const second = sessions.createFromVerifiedIdentity({ playerId: "player-2", ttlMs: 60_000 });
@@ -14,7 +14,7 @@ async function setup() {
     resolveCharacterProfile: context => characterProfiles.getSelectedCharacter(context.playerId)
   });
   const characterProfiles = new CharacterProfileStore();
-  const server = createAstreaHttpServer({ sessions, room, characterProfiles });
+  const server = createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins, assertWorldWriteAuthority });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const request = (path, session, options = {}) => fetch(base + path, {
@@ -134,4 +134,81 @@ test("character selection rejects forged profiles, extra fields and characters o
   });
   assert.equal(foreign.status, 409);
   assert.equal(env.room.snapshot().state.players[0].character, null);
+});
+
+
+test("browser preflight accepts only an explicitly allowed origin and required headers", async t => {
+  const env = await setup({ allowedOrigins: ["https://astrea.example"] });
+  t.after(() => env.server.close());
+  const response = await env.request("/world/join", null, {
+    method: "OPTIONS",
+    headers: {
+      origin: "https://astrea.example",
+      "access-control-request-method": "POST",
+      "access-control-request-headers": "authorization,content-type"
+    }
+  });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://astrea.example");
+  assert.equal(response.headers.get("access-control-allow-methods"), "GET, POST, OPTIONS");
+});
+
+test("browser requests from unlisted origins and wildcard CORS configuration are rejected", async t => {
+  const env = await setup({ allowedOrigins: ["https://astrea.example"] });
+  t.after(() => env.server.close());
+  const response = await env.request("/world/snapshot", env.first, {
+    headers: { origin: "https://untrusted.example" }
+  });
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+  assert.throws(() => createAstreaHttpServer({
+    sessions: env.sessions,
+    room: env.room,
+    allowedOrigins: ["*"]
+  }), /wildcard origins are forbidden/);
+  assert.throws(() => createAstreaHttpServer({
+    sessions: env.sessions,
+    room: env.room,
+    allowedOrigins: ["http://astrea.example"]
+  }), /wildcard origins are forbidden/);
+});
+
+
+test("HTTP transport awaits asynchronous shared session registries", async t => {
+  const env = await setup();
+  t.after(() => env.server.close());
+  const asyncSessions = {
+    async getAuthenticatedContext(sessionId) {
+      return env.sessions.getAuthenticatedContext(sessionId);
+    }
+  };
+  const server = createAstreaHttpServer({
+    sessions: asyncSessions,
+    room: env.room,
+    characterProfiles: env.characterProfiles
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/world/join`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.first.sessionId}` }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).state.players[0].id, "boni");
+});
+
+
+test("HTTP transport rejects world access when this process loses its shard lease", async t => {
+  const env = await setup({
+    assertWorldWriteAuthority() {
+      const error = new Error("world_shard_lease_lost");
+      error.code = "world_shard_lease_lost";
+      error.statusCode = 503;
+      throw error;
+    }
+  });
+  t.after(() => env.server.close());
+  const response = await env.request("/world/join", env.first, { method: "POST" });
+  assert.equal(response.status, 503);
+  assert.equal(env.room.playerCount, 0);
 });

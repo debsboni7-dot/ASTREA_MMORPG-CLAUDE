@@ -71,6 +71,16 @@ export function createHttpWorldClient({
         players.set(player.id, { ...(players.get(player.id) ?? {}), ...player });
       } else if (event.type === "player.left") {
         players.delete(event.playerId);
+      } else if (event.type === "player.movement-intent") {
+        const player = players.get(event.playerId);
+        if (player) {
+          const direction = event.direction || { x: 0, z: 0 };
+          players.set(event.playerId, {
+            ...player,
+            moving: Number.isFinite(direction.x) && Number.isFinite(direction.z) &&
+              Math.hypot(direction.x, direction.z) > 0
+          });
+        }
       } else if (event.type === "player.movement-blocked") {
         const player = players.get(event.playerId);
         if (player) players.set(event.playerId, { ...player, moving: false });
@@ -81,6 +91,28 @@ export function createHttpWorldClient({
     return state();
   }
 
+  async function sync() {
+    if (!connected) throw new Error("Client is not connected to a world");
+    const plan = await request(`/world/resume?revision=${revision}`);
+    if (plan.type === "snapshot-required") return applySnapshot(plan.snapshot);
+    if (plan.type === "up-to-date") return state();
+    if (plan.type !== "deltas" || !Array.isArray(plan.deltas)) {
+      throw new TypeError("Invalid world resume response");
+    }
+    for (const delta of plan.deltas) applyDelta(delta);
+    return state();
+  }
+
+  async function applyDeltaOrSync(delta) {
+    try { return applyDelta(delta); }
+    catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      // Another player may have joined or moved while this request was in flight.
+      // Catch up from the server's revision history instead of dropping a valid command.
+      return sync();
+    }
+  }
+
   return Object.freeze({
     async connect() {
       const snapshot = await request("/world/join", { method: "POST", body: {} });
@@ -89,7 +121,7 @@ export function createHttpWorldClient({
     async move(direction, { sprint = false } = {}) {
       if (!connected) throw new Error("Client is not connected to a world");
       const delta = await request("/world/move", { method: "POST", body: { direction, sprint } });
-      applyDelta(delta);
+      await applyDeltaOrSync(delta);
       return state();
     },
     async selectCharacter(characterId) {
@@ -98,20 +130,10 @@ export function createHttpWorldClient({
         throw new TypeError("A valid characterId is required");
       }
       const delta = await request("/world/character/select", { method: "POST", body: { characterId } });
-      applyDelta(delta);
+      await applyDeltaOrSync(delta);
       return state();
     },
-    async sync() {
-      if (!connected) throw new Error("Client is not connected to a world");
-      const plan = await request(`/world/resume?revision=${revision}`);
-      if (plan.type === "snapshot-required") return applySnapshot(plan.snapshot);
-      if (plan.type === "up-to-date") return state();
-      if (plan.type !== "deltas" || !Array.isArray(plan.deltas)) {
-        throw new TypeError("Invalid world resume response");
-      }
-      for (const delta of plan.deltas) applyDelta(delta);
-      return state();
-    },
+    sync: sync,
     async leave() {
       if (!connected) return state();
       await request("/world/leave", { method: "POST", body: {} });

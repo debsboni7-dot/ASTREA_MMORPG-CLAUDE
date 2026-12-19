@@ -58,15 +58,50 @@ ASTREA.UI = (function () {
       const selected = ASTREA.Select.roster()[idx];
       const profile = selected && (selected.profile || (selected.characterId ? selected : null));
       const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
+      const enterWorld = function () {
+        ASTREA.Loading.run(function () {
+          ASTREA.Game.start();
+          document.body.classList.add('playing');
+          ASTREA.Screens.go(document.getElementById('screen-hud'));
+        });
+      };
+
+      const networkRequested = window.ASTREA_MULTIPLAYER_CONFIG && window.ASTREA_MULTIPLAYER_CONFIG.enabled === true;
+      if (networkRequested) {
+        const message = document.getElementById('select-msg');
+        if (!ASTREA.MultiplayerSession) {
+          if (message) message.textContent = 'Initialisation du réseau… réessayez dans un instant.';
+          return;
+        }
+        if (!ASTREA.MultiplayerSession.isConfigured()) {
+          if (message) message.textContent = 'Configuration multijoueur invalide.';
+          return;
+        }
+        if (!profile || typeof profile.characterId !== 'string' || !profile.characterId) {
+          if (message) message.textContent = 'Connexion impossible : aucun personnage serveur sélectionné.';
+          return;
+        }
+        if (message) message.textContent = 'Connexion au monde ASTREA…';
+        ASTREA.MultiplayerSession.connect({
+          player: player,
+          multiplayerView: ASTREA.debug && ASTREA.debug.multiplayerView,
+          selectedCharacterId: profile.characterId
+        }).then(function () {
+          window.ASTREA_ACTIVE_CHARACTER_PROFILE = profile;
+          enterWorld();
+        }).catch(function (error) {
+          console.error('[ASTREA multiplayer] Connexion au monde impossible', error);
+          if (message) message.textContent = 'Connexion impossible : ' + (error && error.message || 'serveur indisponible');
+        });
+        return;
+      }
+
+      // Mode local de prototype uniquement. Aucun joueur distant n'est simulé.
       if (profile && manifest && player && typeof player.loadCharacterProfile === 'function') {
         window.ASTREA_ACTIVE_CHARACTER_PROFILE = profile;
         player.loadCharacterProfile(profile, manifest);
       }
-      ASTREA.Loading.run(function () {
-        ASTREA.Game.start();
-        document.body.classList.add('playing');
-        ASTREA.Screens.go(document.getElementById('screen-hud'));
-      });
+      enterWorld();
     });
     // Menu principal : Jouer ouvre la sélection ; Options et Quitter donnent une information (non branchés).
     document.getElementById('main-play').addEventListener('click', function () { if (!ASTREA.Screens.isBusy()) ASTREA.Screens.go(document.getElementById('screen-select')); });

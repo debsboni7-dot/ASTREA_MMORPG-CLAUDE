@@ -130,3 +130,43 @@ L'écran de sélection possède maintenant un canvas Three.js transparent dédi�
 Le joueur local expose maintenant `Player.loadCharacterProfile(profile, manifest)`, qui résout la même clé d'apparence et les mêmes clés d'équipement. Le bouton Jouer lui transmet le profil sélectionné lorsqu'un roster authentifié est injecté dans `window.ASTREA_CHARACTER_ROSTER`. Le menu accepte des profils complets ou des entrées `{ profile: ... }`, et permet de remplacer la liste via `ASTREA.Select.setRoster(items)`.
 
 **Limite actuelle à ne pas masquer :** le prototype contient encore un roster de démonstration et aucun fournisseur de session navigateur ni manifeste complet des sept races n'est branché. Sans `ASTREA_CHARACTER_ROSTER` issu du compte et sans `ASTREA_CHARACTER_APPEARANCE_MANIFEST` rempli avec les vrais GLB, l'aperçu 3D ne s'affiche pas et l'ancien personnage provisoire reste utilisé. Le système est prêt à charger fidèlement les armures et couleurs dès que les assets et profils réels sont fournis ; il ne prétend pas que ces modèles sont déjà présents.
+
+
+
+## Vérification intégrée à deux clients — tranche suivante
+
+Le test `Runtime/tests/two-client-world-integration.test.js` exerce maintenant le cycle de bout en bout du runtime HTTP de développement :
+
+1. deux sessions de test issues d'identités injectées côté serveur rejoignent la même salle ;
+2. le profil de personnage sélectionné est résolu par le magasin serveur et apparaît dans le snapshot ;
+3. le premier client envoie une intention de déplacement, sans coordonnées finales ;
+4. la simulation serveur avance un tick fixe et calcule la position ;
+5. les deux clients récupèrent la position autoritaire via le flux de réplication ;
+6. le départ du premier client est observé par le second.
+
+Ce test valide l'interopérabilité du serveur, de la salle autoritaire, du transport HTTP et du client navigateur. Le pont de session et les points de raccordement Three.js sont maintenant présents dans le prototype, mais ce test Runtime ne remplace pas une validation Chromium à deux clients authentifiés, ni une authentification réelle ou un transport temps réel de production.
+
+### Étapes suivantes obligatoires
+
+- Raccorder un fournisseur d'identité réel et un hôte qui injecte des sessions courtes après vérification.
+- Déployer le runtime avec les profils réels et une liste CORS stricte d'origines HTTPS.
+- Exécuter le contrôle qualité Chromium et un scénario à deux navigateurs avec deux sessions distinctes.
+- Vérifier les pertes réseau, reconnexions, limites de vitesse, collisions et autorité serveur avant toute mise en production.
+
+Le mode local existant reste un outil de développement, jamais un mode solo autonome livré aux joueurs. Aucun avatar factice ni profil de démonstration ne doit être présenté comme un personnage connecté.
+
+
+## Pont client du prototype Three.js
+
+Le prototype `Prototype/v3.7/prototype/` charge maintenant `src/gameplay/multiplayer-session.js`, qui importe le client HTTP du Runtime et le relie au joueur local et à `ASTREA.MultiplayerView`.
+
+En mode réseau, le joueur local n'applique plus de déplacement horizontal prédit par le navigateur. Les commandes caméra-relatives sont envoyées comme intentions, et la position locale est corrigée depuis les états serveur. Le pont sérialise les opérations de mouvement et de réplication pour conserver l'ordre des révisions. La vue distante continue d'interpoler les personnages dont l'apparence est résolue par le manifeste local d'assets GLB.
+
+L'intégration est volontairement inactive sans `window.ASTREA_MULTIPLAYER_CONFIG` injecté par un hôte de confiance. Aucun jeton, fournisseur d'identité ou compte de démonstration n'est créé par le prototype. Voir `Prototype/v3.7/prototype/MULTIPLAYER_INTEGRATION.md` pour le contrat exact.
+
+Cette tranche raccorde les interfaces du prototype au runtime, mais ne valide pas encore une session de production : il faut encore un fournisseur d'authentification réel, un serveur déployé, des personnages réellement enregistrés et un test Chromium à deux clients. Le transport HTTP par polling reste un transport de développement.
+
+
+### Frontière d'authentification réelle
+
+Le runtime expose désormais `createIdentitySessionIssuer({ verifyIdentityToken, ttlMs })`. L'hôte serveur branche son fournisseur d'identité sur le callback `verifyIdentityToken`, qui doit valider cryptographiquement la signature ainsi que l'émetteur, l'audience, l'expiration et les contraintes propres au fournisseur, puis retourner le `playerId` canonique du compte ASTREA. L'émetteur crée ensuite une session ASTREA courte. Aucun endpoint public de connexion ou de création de session n'est ajouté. L'intégration d'un fournisseur concret, le stockage partagé des sessions et la stratégie de révocation multi-instance restent à réaliser.

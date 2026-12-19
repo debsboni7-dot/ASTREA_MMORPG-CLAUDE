@@ -34,6 +34,8 @@ function collectErrors(page) {
 async function waitForGame(page) {
   await page.goto('/');
   await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
+  await page.waitForFunction(() => ASTREA.MultiplayerSession && ASTREA.MultiplayerSession.ready, null, { timeout: 30000 });
+  await page.evaluate(() => ASTREA.MultiplayerSession.ready);
   if (!(await page.evaluate(() => ASTREA.Game.started()))) {
     // Menu principal -> sélection -> chargement -> jeu, comme le joueur.
     await page.locator('#main-play').click();
