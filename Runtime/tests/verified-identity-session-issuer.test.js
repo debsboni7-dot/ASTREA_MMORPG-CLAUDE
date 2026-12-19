@@ -69,3 +69,33 @@ test("identity issuer bounds provider tokens and session lifetime", async () => 
   await assert.rejects(() => issuer.issue("x".repeat(16_385)), /bounded identity-provider token/);
   assert.equal(sessions.size, 0);
 });
+
+
+test("verified login resolves an interrupted temporary visit back to the immutable origin", async () => {
+  const sessions = fixture();
+  const transitions = [];
+  const playerServerRoutes = {
+    async resolveLogin(input) {
+      transitions.push(input);
+      return {
+        playerId: input.playerId,
+        originServerId: "home-server",
+        currentServerId: "home-server",
+        transferStatus: "home",
+        transferReturnServerId: null,
+        transferTargetServerId: null
+      };
+    }
+  };
+  const issuer = createVerifiedIdentitySessionIssuer({
+    sessions,
+    verifyIdentityToken: async () => ({ playerId: "account-boni" }),
+    playerServerRoutes,
+    candidateServerId: "friend-server"
+  });
+  const result = await issuer.issue("valid-provider-token");
+  assert.deepEqual(transitions, [{ playerId: "account-boni", candidateServerId: "friend-server" }]);
+  assert.equal(result.playerRoute.originServerId, "home-server");
+  assert.equal(result.playerRoute.currentServerId, "home-server");
+  assert.equal(result.playerRoute.transferStatus, "home");
+});

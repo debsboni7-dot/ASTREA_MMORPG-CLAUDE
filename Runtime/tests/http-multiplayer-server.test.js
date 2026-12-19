@@ -5,8 +5,8 @@ import { AuthoritativeWorldRoom } from "../src/server/authoritative-world-room.j
 import { createAstreaHttpServer } from "../src/server/http-multiplayer-server.js";
 import { CharacterProfileStore } from "../src/server/character-profile-store.js";
 
-async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {} } = {}) {
-  const sessions = new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
+async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}, playerServerRoutes, serverId, sharedSessions } = {}) {
+  const sessions = sharedSessions ?? new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
   const first = sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
   const second = sessions.createFromVerifiedIdentity({ playerId: "player-2", ttlMs: 60_000 });
   const room = new AuthoritativeWorldRoom({
@@ -14,7 +14,7 @@ async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}
     resolveCharacterProfile: context => characterProfiles.getSelectedCharacter(context.playerId)
   });
   const characterProfiles = new CharacterProfileStore();
-  const server = createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins, assertWorldWriteAuthority });
+  const server = createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins, assertWorldWriteAuthority, playerServerRoutes, serverId });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const request = (path, session, options = {}) => fetch(base + path, {
@@ -211,4 +211,70 @@ test("HTTP transport rejects world access when this process loses its shard leas
   const response = await env.request("/world/join", env.first, { method: "POST" });
   assert.equal(response.status, 503);
   assert.equal(env.room.playerCount, 0);
+});
+
+
+test("temporary server transfer changes active routing without changing origin and blocks the old server", async t => {
+  const routes = new Map();
+  const routeStore = {
+    async getOrAssignOrigin({ playerId, candidateServerId }) {
+      if (!routes.has(playerId)) routes.set(playerId, {
+        playerId, originServerId: candidateServerId, currentServerId: candidateServerId,
+        transferStatus: "home", transferReturnServerId: null, transferTargetServerId: null
+      });
+      return { ...routes.get(playerId) };
+    },
+    async getRoute(playerId) { return routes.has(playerId) ? { ...routes.get(playerId) } : null; },
+    async beginTemporaryTransfer({ playerId, targetServerId }) {
+      const route = routes.get(playerId);
+      if (!route || route.transferStatus !== "home" || route.originServerId === targetServerId) return null;
+      Object.assign(route, { transferStatus: "pending", transferReturnServerId: route.originServerId, transferTargetServerId: targetServerId });
+      return { ...route };
+    },
+    async completeTemporaryTransfer({ playerId, targetServerId }) {
+      const route = routes.get(playerId);
+      if (!route || route.transferStatus !== "pending" || route.transferTargetServerId !== targetServerId) return null;
+      Object.assign(route, { transferStatus: "visiting", currentServerId: targetServerId });
+      return { ...route };
+    },
+    async returnToOrigin({ playerId }) {
+      const route = routes.get(playerId);
+      if (!route || !["pending", "visiting"].includes(route.transferStatus)) return null;
+      Object.assign(route, { transferStatus: "home", currentServerId: route.originServerId, transferReturnServerId: null, transferTargetServerId: null });
+      return { ...route };
+    }
+  };
+  const home = await setup({ playerServerRoutes: routeStore, serverId: "server-home" });
+  const visit = await setup({ playerServerRoutes: routeStore, serverId: "server-friend", sharedSessions: home.sessions });
+  t.after(() => { home.server.close(); visit.server.close(); });
+
+  const session = home.first;
+  const headers = { method: "POST", body: JSON.stringify({ targetServerId: "server-friend" }) };
+  const route = await home.request("/player/route", session);
+  assert.equal((await route.json()).originServerId, "server-home");
+
+  const requested = await home.request("/player/transfer/request", session, headers);
+  assert.equal(requested.status, 200);
+  assert.equal((await requested.json()).transferStatus, "pending");
+
+  const blockedBeforeAccept = await visit.request("/world/join", session, { method: "POST" });
+  assert.equal(blockedBeforeAccept.status, 409);
+
+  const accepted = await visit.request("/player/transfer/accept", session, { method: "POST" });
+  assert.equal(accepted.status, 200);
+  const visitingRoute = await accepted.json();
+  assert.equal(visitingRoute.originServerId, "server-home");
+  assert.equal(visitingRoute.currentServerId, "server-friend");
+  assert.equal(visitingRoute.transferStatus, "visiting");
+
+  assert.equal((await home.request("/world/join", session, { method: "POST" })).status, 409);
+  assert.equal((await visit.request("/world/join", session, { method: "POST" })).status, 200);
+
+  const returned = await visit.request("/player/transfer/return", session, { method: "POST" });
+  assert.equal(returned.status, 200);
+  const homeRoute = await returned.json();
+  assert.equal(homeRoute.originServerId, "server-home");
+  assert.equal(homeRoute.currentServerId, "server-home");
+  assert.equal(homeRoute.transferStatus, "home");
+  assert.equal((await home.request("/world/join", session, { method: "POST" })).status, 200);
 });
