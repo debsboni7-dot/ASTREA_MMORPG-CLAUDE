@@ -109,6 +109,30 @@ ASTREA.Shop = (function () {
     }
     if(needed>0)throw new Error('Catalogue insuffisant pour '+category+' : '+needed+' objets manquants.');
   });
+  const DETAIL = {
+    'Armes': (x,i)=>({utility:'Arme équipée pour infliger des dégâts en combat.',effect:'Dégâts '+(8+(i%13)*3)+' ; vitesse '+(0.75+(i%5)*0.12).toFixed(2)+' ; portée '+(1.5+(i%4)*0.5).toFixed(1),slot:x.type==='Bouclier'?'Main gauche':'Main droite',levelRequirement:Math.floor(i/10)*5,stackLimit:1,acquisition:'Armurier, artisanat ou butin de créature humanoïde.',tradeable:true}),
+    'Armures': (x,i)=>({utility:'Pièce d’équipement qui réduit les dégâts reçus.',effect:'Défense '+(4+(i%12)*2)+' ; résistance '+(1+i%6)+'%',slot:x.slot||(['Tête','Torse','Jambes','Pieds','Mains','Dos'][i%6]),levelRequirement:Math.floor(i/10)*5,stackLimit:1,acquisition:'Armurier, artisanat ou butin.',tradeable:true}),
+    'Accessoires': (x,i)=>({utility:'Bijou équipé qui apporte un bonus passif.',effect:['Vitalité +','Mana +','Endurance +','Défense +','Chance de récolte +'][i%5]+(2+i%9)+'%',slot:'Accessoire',levelRequirement:Math.floor(i/8)*5,stackLimit:1,acquisition:'Joaillier, coffre ou quête.',tradeable:true}),
+    'Consommables': (x,i)=>({utility:'Objet à usage limité : soin, nourriture, récupération ou antidote.',effect:x.type==='Potion'?'Restaure '+(50+(i%8)*25)+' points de ressource.':x.type==='Remède'?'Retire un effet négatif courant.':'Bonus temporaire de récupération pendant '+(5+i%6)+' minutes.',levelRequirement:0,stackLimit:20,acquisition:'Marchand, cuisine ou alchimie.',tradeable:true}),
+    'Matériaux': (x,i)=>({utility:'Ressource utilisée dans les recettes d’artisanat, de construction ou d’enchantement.',effect:'Composant de recette ; qualité '+(['standard','soignée','fine','exceptionnelle'][i%4])+'.',levelRequirement:0,stackLimit:99,acquisition:'Récolte, extraction, chasse ou marchand.',tradeable:true}),
+    'Outils': (x,i)=>({utility:'Outil nécessaire à une activité de récolte, de fabrication ou d’entretien.',effect:'Efficacité '+(5+(i%10)*3)+'% ; durabilité '+(40+(i%7)*20)+'.',levelRequirement:Math.floor(i/12)*5,stackLimit:1,acquisition:'Artisan ou fabrication.',tradeable:true}),
+    'Montures': (x,i)=>({utility:'Monture invoquée pour accélérer les déplacements terrestres.',effect:'Vitesse +'+(15+(i%8)*5)+'% ; endurance '+(60+(i%6)*20)+'.',levelRequirement:Math.floor(i/7)*10,stackLimit:1,acquisition:'Écurie, apprivoisement ou quête.',tradeable:true}),
+    'Magie': (x,i)=>({utility:'Sort, rune ou catalyseur utilisé pour apprendre, lancer ou renforcer une magie.',effect:'Puissance magique +'+(4+(i%10)*3)+'% ou déverrouille un sort de rang '+(1+i%5)+'.',levelRequirement:Math.floor(i/10)*5,stackLimit:x.type==='Parchemin'?5:20,acquisition:'Arcaniste, exploration ou fabrication runique.',tradeable:true}),
+    'Construction': (x,i)=>({utility:'Élément à placer dans une parcelle pour bâtir ou améliorer une structure.',effect:'Coût de pose '+(20+(i%10)*15)+' matériaux ; durabilité '+(100+(i%8)*50)+'.',levelRequirement:0,stackLimit:50,acquisition:'Marchand bâtisseur ou métier de construction.',tradeable:true}),
+    'Mobilier': (x,i)=>({utility:'Meuble plaçable dans une habitation ou un bâtiment personnel.',effect:'Décoration intérieure ; rangement '+(x.type==='Rangement'?5+(i%6)*5:0)+' emplacements.',levelRequirement:0,stackLimit:20,acquisition:'Menuisier ou marchand de mobilier.',tradeable:true}),
+    'Décoration': (x,i)=>({utility:'Objet décoratif plaçable dans une propriété ou un espace public autorisé.',effect:'Personnalisation visuelle ; '+(x.type==='Éclairage'?'éclairage activable.':'aucun bonus de combat.'),levelRequirement:0,stackLimit:20,acquisition:'Artisan décorateur, marchand ou événement.',tradeable:true}),
+    'Cosmétiques': (x,i)=>({utility:'Personnalisation visuelle sans avantage de puissance en combat.',effect:'Apparence uniquement ; aucun bonus de dégâts ou de défense.',levelRequirement:0,stackLimit:10,acquisition:'Marchand cosmétique, succès ou événement.',tradeable:true})
+  };
+  CATALOG.forEach(function(x,i){
+    Object.assign(x,DETAIL[x.category](x,i));
+    x.rarityColor=({'Commun':'#b8c0cc','Rare':'#4f9cff','Épique':'#b36bff','Légendaire':'#ffb84d','Mythique':'#ff5d83'})[x.rarity]||'#b8c0cc';
+    x.sellPrice=Math.floor(x.price*0.35);
+    x.weight=x.category==='Matériaux'?0.2+(i%8)*0.15:x.category==='Consommables'?0.1+(i%4)*0.1:x.category==='Montures'?0:1+(i%5)*0.5;
+    x.bindOnPickup=false;
+    x.model3d=x.model?('assets/models/blender/'+x.model):null;
+    x.obtainment=x.acquisition;
+    x.description=x.description+' '+x.utility;
+  });
   if(CATALOG.length!==780)throw new Error('Le catalogue doit contenir exactement 780 objets, trouvé : '+CATALOG.length);
   if(new Set(CATALOG.map(function(x){return x.id;})).size!==CATALOG.length)throw new Error('Identifiants du catalogue non uniques.');
 
