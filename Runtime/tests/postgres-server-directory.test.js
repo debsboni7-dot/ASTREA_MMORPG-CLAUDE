@@ -13,6 +13,10 @@ function createPool({ activeLease = true, maxPlayers = 2, currentPlayers = 1 } =
       if (sql.includes("SELECT 1 AS astrea_server_directory_ready")) return { rows: [{ ready: 1 }] };
       if (sql.includes("INSERT INTO astrea_server_directory")) return { rows: activeLease ? [{ server_id: values[0] }] : [] };
       if (sql.includes("UPDATE astrea_server_directory d")) return { rows: activeLease && values[2] <= maxPlayers ? [{ server_id: values[0] }] : [] };
+      if (sql.includes("UPDATE astrea_server_capacity_reservations r")) {
+        return { rows: values.length === 4 && values[3] === 15_000 && sql.includes("($4 * interval '1 millisecond')")
+          ? [{ reservation_id: values[0] }] : [] };
+      }
       if (sql.includes("DELETE FROM astrea_server_directory")) return { rows: [{ server_id: values[0] }] };
       if (sql.includes("UPDATE astrea_server_directory SET status")) return { rows: [{ server_id: values[0] }] };
       if (sql.includes("SELECT d.server_id, d.world_id, d.public_endpoint")) {
@@ -114,4 +118,16 @@ test("unavailable or expired-lease servers cannot receive capacity reservations"
   assert.equal(await directory.reserveCapacity({
     reservationId: "reservation-1", playerId: "player-1", serverId: "shard-a"
   }), null);
+});
+
+
+test("consumeReservation uses the configured heartbeat timeout, not the server ID", async () => {
+  const pool = createPool();
+  const directory = new PostgresServerDirectory({ pool, heartbeatMaxAgeMs: 15_000 });
+  assert.equal(await directory.consumeReservation({
+    reservationId: "reservation-1", playerId: "player-1", serverId: "shard-a"
+  }), true);
+  const call = pool.calls.at(-1);
+  assert.deepEqual(call.values, ["reservation-1", "player-1", "shard-a", 15_000]);
+  assert.match(call.sql, /heartbeat_at > clock_timestamp\(\) - \(\$4 \* interval '1 millisecond'\)/);
 });
