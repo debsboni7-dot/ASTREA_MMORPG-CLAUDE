@@ -19,7 +19,8 @@ ASTREA.UI = (function () {
     ASTREA.Screens.showModal(el).then(function () { if (afterOpen) afterOpen(); });
   }
   function closeModal() { ASTREA.Screens.hideModal(); }
-  function openFromMenu(el) { if (ASTREA.Screens.isBusy() || ASTREA.Screens.modalOpen()) return; ASTREA.Screens.showModal(el); }\n  function toggle(el) {
+  function openFromMenu(el) { if (ASTREA.Screens.isBusy() || ASTREA.Screens.modalOpen()) return; ASTREA.Screens.showModal(el); }
+  function toggle(el) {
     if (ASTREA.Screens.modalOpen() === el) closeModal();
     else if (!ASTREA.Screens.modalOpen()) openModal(el, function () { if (el === mapEl) ASTREA.WorldMap.refresh(); });
   }
