@@ -81,9 +81,39 @@
 /* Le HUD n'a pas de transition continue : pas de couche composée inutile par-dessus la scène 3D */
 #screen-hud, #screen-hud.active { transition: none; filter: none; transform: none; opacity: 1; }
 
-/* Aperçu du personnage sélectionné : modèle GLB réel, superposé à l'emplacement du portrait. */
+/* Aperçu 3D et zone de cartes de sélection. */
+#screen-select .art::after {
+  content: ''; position: absolute; z-index: 1; left: 1%; right: 1%; top: 25.5%; height: 58%;
+  background: rgba(10, 8, 20, .96); border: 1px solid rgba(231,193,90,.3); border-radius: 10px;
+  pointer-events: none;
+}
 #character-preview-canvas {
   position: absolute; z-index: 2; left: 3.9%; top: 27.7%; width: 17.2%; height: 53.8%;
   pointer-events: none; background: transparent; transition: left .22s ease;
 }
-#cards { z-index: 3; }
+#cards { position: absolute; z-index: 3; inset: 0; display: flex; align-items: flex-start; justify-content: center; gap: 1.2%; padding: 0 2%; }
+#cards .card {
+  position: relative; top: 27.7%; height: 53.8%; width: 17.2%; padding: 8px 3px;
+  border-radius: 8px; border: 2px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07);
+  color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  text-shadow: 0 1px 3px #000;
+}
+#cards .card.selected { border-color: #ffd978; box-shadow: 0 0 16px rgba(255,217,120,.7); background: rgba(231,193,90,.13); }
+#cards .card span { display: block; }
+#cards .card .cname { font-weight: 700; font-size: clamp(10px, 2vw, 15px); }
+#cards .card .clevel { font-size: clamp(9px, 1.6vw, 12px); }
+#cards .select-empty {
+  position: absolute; top: 45%; left: 10%; right: 10%; text-align: center; color: #e9e0ff;
+  font-size: clamp(12px, 2.3vw, 17px); pointer-events: none;
+}
+#select-msg {
+  bottom: 12%; max-width: 88%; white-space: normal; text-align: center;
+  pointer-events: none; z-index: 4;
+}
+#select-msg:empty { display: none; }
+@media (max-width: 600px) {
+  #screen-select .art::after { left: .5%; right: .5%; }
+  #cards { gap: .8%; padding: 0 1%; }
+  #cards .card { width: 18%; }
+  #select-msg { font-size: clamp(9px, 1.8vw, 12px); }
+}
