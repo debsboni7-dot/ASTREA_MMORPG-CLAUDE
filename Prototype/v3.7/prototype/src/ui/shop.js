@@ -10,7 +10,9 @@ ASTREA.Shop = (function () {
     { id:'house-village', name:'Maison du village', category:'Construction', price:900, model:'house_medieval_01.glb', description:'Une maison médiévale issue des assets Blender.' },
     { id:'rock-set', name:'Rochers décoratifs', category:'Décoration', price:90, model:'rock_medium_01.glb', description:'Un lot de rochers pour vos paysages.' }
   ];
-  const CATEGORIES = ['Tout','Construction','Mobilier','Décoration'];\n  const MAX_ITEMS = 200;\n  let previewRequest = 0;
+  const CATEGORIES = ['Tout','Construction','Mobilier','Décoration'];
+  const MAX_ITEMS = 200;
+  let previewRequest = 0;
   let state = { gold: 1200, items: [] }, selected = CATALOG[0], renderer = null, previewScene = null, previewCamera = null, previewModel = null, raf = 0, last = 0;
   function load() {
     try {
@@ -32,7 +34,8 @@ ASTREA.Shop = (function () {
   function buy(id) {
     const item = CATALOG.find(function (x) { return x.id === id; });
     if (!item) return { ok:false, reason:'Objet introuvable.' };
-    if (state.items.reduce(function(n,x){return n+x.qty;},0) >= MAX_ITEMS) return { ok:false, reason:'Inventaire plein (200 objets maximum).'};\n    if (state.gold < item.price) return { ok:false, reason:'Pas assez de pièces d’or.' };
+    if (state.items.reduce(function(n,x){return n+x.qty;},0) >= MAX_ITEMS) return { ok:false, reason:'Inventaire plein (200 objets maximum).'};
+    if (state.gold < item.price) return { ok:false, reason:'Pas assez de pièces d’or.' };
     state.gold -= item.price;
     const owned = state.items.find(function (x) { return x.id === id; });
     if (owned) owned.qty += 1;
