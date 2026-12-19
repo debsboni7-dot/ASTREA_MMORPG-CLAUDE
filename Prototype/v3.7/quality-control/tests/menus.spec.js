@@ -28,7 +28,7 @@ test('options : qualité et sensibilité sont sauvegardées',async({page})=>{
   await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-options').click(); await settled(page,'modal-options');
   await page.locator('#opt-quality').selectOption('medium');
-  await page.locator('#opt-camera').fill('1.5');
+  await page.locator('#opt-camera').evaluate(el=>{el.value='1.5';el.dispatchEvent(new Event('input',{bubbles:true}));});
   expect(await page.evaluate(()=>ASTREA.Options.get().quality)).toBe('medium');
   expect(await page.evaluate(()=>ASTREA.Options.get().cameraSensitivity)).toBe(1.5);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('astrea.prototype.settings.v1')).quality)).toBe('medium');
