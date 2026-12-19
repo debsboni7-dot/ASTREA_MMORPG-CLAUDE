@@ -89,7 +89,7 @@
     <img src="assets/ui/10_menu_principal.jpg" alt="" class="bg">
     <button id="main-play" class="hot" style="left:58.4%;top:44%;width:33.3%;height:7%">Jouer</button>
     <button id="main-options" class="hot" style="left:58.4%;top:56%;width:33.3%;height:7%">Options</button>
-    <button id="main-shop" class="hot" style="left:58.4%;top:68%;width:33.3%;height:7%" disabled title="Non disponible dans le prototype">Boutique</button>
+    <button id="main-shop" class="hot" style="left:58.4%;top:68%;width:33.3%;height:7%">Boutique</button>
     <button id="main-quit" class="hot" style="left:58.4%;top:80%;width:33.3%;height:7%">Quitter</button>
     <div class="art-note" id="main-note"></div>
   </div>
@@ -138,7 +138,7 @@
     <div class="qh" data-i18n="hud.quests"></div>
     <div id="quest"></div>
   </div>
-  <div id="hud-buttons"><button id="hud-inv" class="btn" data-i18n="hud.inv"></button><button id="hud-view" class="btn" data-i18n="hud.view"></button></div>
+  <div id="hud-buttons"><button id="hud-inv" class="btn" data-i18n="hud.inv"></button><button id="hud-view" class="btn" data-i18n="hud.view"></button><button id="hud-shop" class="btn">Boutique</button><button id="hud-options" class="btn">Options</button></div>
   <div id="hotbar"></div>
   <div id="hud-msg"></div>
 </section>
@@ -163,7 +163,8 @@
   </div>
 </section>
 
-<!-- Carte du monde -->
+<section id="modal-shop" class="modal"><div class="panel shop-panel"><h2><span>Boutique d’Astrea</span><button class="close" data-close>×</button></h2><p class="shop-wallet">Bourse : <b id="shop-gold">0</b> PO · Objets possédés : <b id="shop-owned">0</b></p><div class="shop-layout"><div><label for="shop-category">Catégorie</label><select id="shop-category"></select><div id="shop-items"></div></div><div class="shop-detail"><canvas id="shop-preview" aria-label="Aperçu 3D de l’objet"></canvas><h3 id="shop-preview-name"></h3><p id="shop-preview-desc"></p><button id="shop-buy" class="btn primary">Acheter</button><p id="shop-message" role="status"></p></div></div><p class="shop-footnote">Monnaie du jeu uniquement. Aucun paiement réel.</p></div></section>
+<section id="modal-options" class="modal"><div class="panel options-panel"><h2><span>Options</span><button class="close" data-close>×</button></h2><div class="option-row"><label for="opt-quality">Qualité graphique</label><select id="opt-quality"><option value="low">Basse</option><option value="medium">Moyenne</option><option value="high">Haute</option></select></div><div class="option-row"><label for="opt-shadows">Ombres dynamiques</label><input id="opt-shadows" type="checkbox"></div><div class="option-row"><label for="opt-camera">Sensibilité caméra</label><input id="opt-camera" type="range" min=".5" max="2" step=".1"></div><div class="option-row"><label for="opt-invert-y">Inverser l’axe vertical</label><input id="opt-invert-y" type="checkbox"></div><div class="option-row"><label for="opt-ui-scale">Taille interface</label><select id="opt-ui-scale"><option value=".85">Petite</option><option value="1">Normale</option><option value="1.2">Grande</option></select></div><div class="option-row"><label for="opt-fps">Afficher les FPS</label><input id="opt-fps" type="checkbox"></div><button id="opt-reset" class="btn">Réinitialiser</button><p class="shop-footnote">Réglages sauvegardés sur cet appareil.</p></div></section>\n<!-- Carte du monde -->
 <section id="modal-map" class="modal">
   <div class="panel">
     <h2><span data-i18n="map.title"></span><button class="close" data-close data-i18n-title="close">×</button></h2>
@@ -198,7 +199,7 @@
 <script src="src/ui/hud.js"></script>
 <script src="src/ui/select.js"></script>
 <script src="src/ui/loading.js"></script>
-<script src="src/ui/inventory.js"></script>
+<script src="src/ui/inventory.js"></script><script src="src/ui/shop.js"></script><script src="src/ui/options.js"></script>
 <script src="src/ui/map.js"></script>
 <script src="src/ui/ui.js"></script>
 <script src="src/ui/astrea-music.js"></script>
