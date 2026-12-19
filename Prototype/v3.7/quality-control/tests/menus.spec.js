@@ -7,7 +7,14 @@ const settled=(page,id)=>page.waitForFunction(i=>{const e=document.getElementByI
 test('menu principal : boutique et options sont accessibles',async({page})=>{
   collectErrors(page); await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-shop').click(); await settled(page,'modal-shop');
-  await expect(page.locator('#shop-items .shop-item')).toHaveCount(24);\n  expect(await page.evaluate(()=>ASTREA.Shop.catalog().length)).toBe(780);\n  expect(await page.evaluate(()=>new Set(ASTREA.Shop.catalog().map(x=>x.id)).size)).toBe(780);\n  expect(await page.evaluate(()=>Object.fromEntries([...new Set(ASTREA.Shop.catalog().map(x=>x.category))].map(c=>[c,ASTREA.Shop.catalog().filter(x=>x.category===c).length])))).toEqual({Armes:100,Armures:100,Accessoires:70,Consommables:100,Matériaux:110,Outils:55,Montures:35,Magie:65,Construction:50,Mobilier:45,Décoration:30,Cosmétiques:20});\n  await page.locator('#shop-pagination button').last().click();\n  await expect(page.locator('#shop-pagination')).toContainText('Page 2');\n  await page.locator('#shop-category').selectOption('Tout');\n  await expect(page.locator('#shop-pagination')).toContainText('Page 1');
+  await expect(page.locator('#shop-items .shop-item')).toHaveCount(24);
+  expect(await page.evaluate(()=>ASTREA.Shop.catalog().length)).toBe(780);
+  expect(await page.evaluate(()=>new Set(ASTREA.Shop.catalog().map(x=>x.id)).size)).toBe(780);
+  expect(await page.evaluate(()=>Object.fromEntries([...new Set(ASTREA.Shop.catalog().map(x=>x.category))].map(c=>[c,ASTREA.Shop.catalog().filter(x=>x.category===c).length])))).toEqual({Armes:100,Armures:100,Accessoires:70,Consommables:100,Matériaux:110,Outils:55,Montures:35,Magie:65,Construction:50,Mobilier:45,Décoration:30,Cosmétiques:20});
+  await page.locator('#shop-pagination button').last().click();
+  await expect(page.locator('#shop-pagination')).toContainText('Page 2');
+  await page.locator('#shop-category').selectOption('Tout');
+  await expect(page.locator('#shop-pagination')).toContainText('Page 1');
   await expect(page.locator('#shop-category option')).toHaveCount(13);
   await expect(page.locator('#shop-search')).toBeVisible();
   await page.locator('#modal-shop [data-close]').click();
