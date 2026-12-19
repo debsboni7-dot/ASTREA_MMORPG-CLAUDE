@@ -103,7 +103,7 @@ export function createAstreaServerRouter({
 
     async reconnectToOrigin() {
       const accessToken = await token();
-      const { route } = await request(currentEndpoint, ROUTE_PATH, { accessToken });
+      const route = routeFromResponse(await request(currentEndpoint, ROUTE_PATH, { accessToken }));
       if (!route?.originServerId) throw new Error("The player has no permanent origin server");
       const server = await resolveServer(currentEndpoint, route.originServerId);
       return connect(server, route, accessToken);
@@ -111,13 +111,19 @@ export function createAstreaServerRouter({
 
     async requestVisit(targetServerId) {
       const accessToken = await token();
-      const { route } = await request(currentEndpoint, "/player/transfer/request", {
+      const route = routeFromResponse(await request(currentEndpoint, "/player/transfer/request", {
         method: "POST", body: { targetServerId }, accessToken
-      });
+      }));
+      if (!route?.originServerId || route.transferTargetServerId !== targetServerId) {
+        throw new Error("The server returned an invalid or mismatched transfer route");
+      }
       const server = await resolveServer(currentEndpoint, targetServerId);
-      const accepted = await request(server.endpoint, "/player/transfer/accept", {
+      const accepted = routeFromResponse(await request(server.endpoint, "/player/transfer/accept", {
         method: "POST", body: {}, accessToken
-      });
+      }));
+      if (!accepted?.originServerId || accepted.currentServerId !== targetServerId) {
+        throw new Error("The destination server did not confirm the requested transfer");
+      }
       return connect(server, accepted, accessToken);
     },
 
