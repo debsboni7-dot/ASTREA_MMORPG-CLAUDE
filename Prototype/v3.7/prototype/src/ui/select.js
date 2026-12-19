@@ -25,7 +25,7 @@ ASTREA.Select = (function () {
     if (!canvas) return;
     if (!profile) {
       canvas.style.display = 'none';
-      message('Aucun personnage enregistré. Le modèle 3D du prototype sera utilisé.');
+      message('');
       return;
     }
     canvas.style.left = (PREVIEW_LEFT[chosen] || 3.9) + '%';
