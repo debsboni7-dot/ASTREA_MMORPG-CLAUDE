@@ -48,7 +48,7 @@ ASTREA.Shop = (function () {
     save(); render(); if (ASTREA.Inventory) ASTREA.Inventory.refresh();
     return { ok:true, item:item, gold:state.gold };
   }
-  function renderPreview(item) {
+  function animatePreview(now) {\n    const modal=document.getElementById('modal-shop');\n    if(!modal||!modal.classList.contains('active')){raf=0;return;}\n    raf=requestAnimationFrame(animatePreview);\n    const dt=last?Math.min(.05,(now-last)/1000):0;last=now;\n    if(previewModel)previewModel.rotation.y+=dt*.35;\n    const canvas=document.getElementById('shop-preview');\n    if(canvas&&renderer){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);if(canvas.width!==Math.round(w*renderer.getPixelRatio())||canvas.height!==Math.round(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);previewCamera.aspect=w/h;previewCamera.updateProjectionMatrix();}renderer.render(previewScene,previewCamera);}\n  }\n  function renderPreview(item) {
     selected = item;
     const title = document.getElementById('shop-preview-name');
     const desc = document.getElementById('shop-preview-desc');
@@ -67,8 +67,7 @@ ASTREA.Shop = (function () {
       previewCamera.position.set(3,2.3,4); previewCamera.lookAt(0,0.6,0);
       const floor = new THREE.Mesh(new THREE.CircleGeometry(1.8,48),new THREE.MeshStandardMaterial({color:0x27213a,roughness:0.9}));
       floor.rotation.x=-Math.PI/2; floor.position.y=-0.04; previewScene.add(floor);
-      function loop(now) {
-        raf=requestAnimationFrame(loop);
+
         const dt=last?Math.min(.05,(now-last)/1000):0; last=now;
         if(previewModel) previewModel.rotation.y += dt*.35;
         const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
@@ -123,8 +122,8 @@ ASTREA.Shop = (function () {
       const msg=document.getElementById('shop-message');
       msg.textContent=result.ok?'Achat effectué : '+result.item.name+'.':result.reason;
     });
-    renderPreview(selected);render();if(ASTREA.Inventory)ASTREA.Inventory.refresh();
+    render();if(ASTREA.Inventory)ASTREA.Inventory.refresh();
   }
   function destroy() { if(raf)cancelAnimationFrame(raf); if(renderer){renderer.dispose();renderer=null;} }
-  return {init:init, catalog:catalog, inventory:inventory, balance:balance, buy:buy, destroy:destroy, addGold:function(amount){if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(state.gold+amount))throw new TypeError('Montant invalide');state.gold+=amount;save();render();}};
+  return {init:init, show:function(){renderPreview(selected);}, catalog:catalog, inventory:inventory, balance:balance, buy:buy, destroy:destroy, addGold:function(amount){if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(state.gold+amount))throw new TypeError('Montant invalide');state.gold+=amount;save();render();}};
 })();
