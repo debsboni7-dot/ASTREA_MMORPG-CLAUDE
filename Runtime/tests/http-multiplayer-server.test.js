@@ -5,7 +5,7 @@ import { AuthoritativeWorldRoom } from "../src/server/authoritative-world-room.j
 import { createAstreaHttpServer } from "../src/server/http-multiplayer-server.js";
 import { CharacterProfileStore } from "../src/server/character-profile-store.js";
 
-async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}, playerServerRoutes, serverId, sharedSessions } = {}) {
+async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}, playerServerRoutes, serverDirectory, serverId, sharedSessions } = {}) {
   const sessions = sharedSessions ?? new SessionRegistry({ createId: (() => { let id = 0; return () => `session-${++id}`; })() });
   const first = sessions.createFromVerifiedIdentity({ playerId: "boni", ttlMs: 60_000 });
   const second = sessions.createFromVerifiedIdentity({ playerId: "player-2", ttlMs: 60_000 });
@@ -14,7 +14,7 @@ async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}
     resolveCharacterProfile: context => characterProfiles.getSelectedCharacter(context.playerId)
   });
   const characterProfiles = new CharacterProfileStore();
-  const server = createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins, assertWorldWriteAuthority, playerServerRoutes, serverId });
+  const server = createAstreaHttpServer({ sessions, room, characterProfiles, allowedOrigins, assertWorldWriteAuthority, playerServerRoutes, serverDirectory, serverId });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const request = (path, session, options = {}) => fetch(base + path, {
@@ -27,6 +27,12 @@ async function setup({ allowedOrigins = [], assertWorldWriteAuthority = () => {}
   });
   return { server, sessions, first, second, room, characterProfiles, request };
 }
+
+test("HTTP transport accepts an explicitly disabled durable player route store", async t => {
+  const sessions = new SessionRegistry();
+  const room = new AuthoritativeWorldRoom();
+  assert.doesNotThrow(() => createAstreaHttpServer({ sessions, room, playerServerRoutes: null }));
+});
 
 test("HTTP transport exposes health without authentication", async t => {
   const env = await setup(); t.after(() => env.server.close());
@@ -213,6 +219,28 @@ test("HTTP transport rejects world access when this process loses its shard leas
   assert.equal(env.room.playerCount, 0);
 });
 
+
+
+test("authenticated server directory lookup returns only a live endpoint", async t => {
+  const directory = {
+    async listAvailable() { return [{ serverId: "server-friend", endpoint: "https://friend.example.test" }]; },
+    async getServer({ serverId }) {
+      return serverId === "server-friend"
+        ? { serverId, endpoint: "https://friend.example.test", status: "ready" }
+        : null;
+    }
+  };
+  const env = await setup({ serverDirectory: directory, serverId: "server-home" });
+  t.after(() => env.server.close());
+  const listed = await env.request("/servers", env.first);
+  assert.equal(listed.status, 200);
+  assert.equal((await listed.json()).servers[0].serverId, "server-friend");
+  const found = await env.request("/servers/server-friend", env.first);
+  assert.equal(found.status, 200);
+  assert.equal((await found.json()).server.endpoint, "https://friend.example.test");
+  assert.equal((await env.request("/servers/missing", env.first)).status, 404);
+  assert.equal((await env.request("/servers/server-friend")).status, 401);
+});
 
 test("temporary server transfer changes active routing without changing origin and blocks the old server", async t => {
   const routes = new Map();

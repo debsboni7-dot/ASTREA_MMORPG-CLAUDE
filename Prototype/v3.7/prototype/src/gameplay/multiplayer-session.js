@@ -3,11 +3,14 @@
 // Un hôte authentifié doit injecter ASTREA_MULTIPLAYER_CONFIG avant le chargement du jeu.
 const runtimeClientFactory = import("../../../../../Runtime/src/multiplayer/http-world-client.js")
   .then(function (module) { return module.createHttpWorldClient; });
+const serverRouterFactory = import("../../../../../Runtime/src/multiplayer/browser-server-router.js")
+  .then(function (module) { return module.createAstreaServerRouter; });
 
 window.ASTREA = window.ASTREA || {};
 
 ASTREA.MultiplayerSession = (function () {
   let client = null;
+  let router = null;
   let view = null;
   let player = null;
   let localPlayerId = null;
@@ -74,10 +77,25 @@ ASTREA.MultiplayerSession = (function () {
     connecting = true;
     try {
       const createHttpWorldClient = await runtimeClientFactory;
-      client = createHttpWorldClient({
-        baseUrl: config.baseUrl,
-        sessionToken: config.sessionToken
-      });
+      const createAstreaServerRouter = await serverRouterFactory;
+      if (config.serverRouting === true) {
+        router = createAstreaServerRouter({
+          bootstrapEndpoint: config.baseUrl,
+          getAccessToken: function () { return config.sessionToken; },
+          connectToServer: function (target) {
+            client = createHttpWorldClient({
+              baseUrl: target.endpoint,
+              sessionToken: target.accessToken
+            });
+            return client;
+          }
+        });
+        await router.reconnectToOrigin();
+      } else {
+        // Déploiement mono-serveur / environnement local : connexion directe.
+        // Le routage multi-serveurs n'est activé que si l'hôte l'annonce explicitement.
+        client = createHttpWorldClient({ baseUrl: config.baseUrl, sessionToken: config.sessionToken });
+      }
       player.setNetworkAuthority(true);
       const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
       const resolveAppearance = manifest && ASTREA.CharacterAppearanceCatalog
@@ -108,6 +126,7 @@ ASTREA.MultiplayerSession = (function () {
     } catch (error) {
       try { await view.disconnect({ leave: true }); } catch (_) {}
       client = null;
+      router = null;
       view = null;
       player.setNetworkAuthority(false);
       player = null;
@@ -115,6 +134,64 @@ ASTREA.MultiplayerSession = (function () {
       connecting = false;
       throw error;
     }
+  }
+
+
+  async function reconnectViewAfterRouting() {
+    if (!view || !client || !player || !localPlayerId) throw new Error("ASTREA multiplayer view is not ready");
+    const manifest = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST;
+    const resolveAppearance = manifest && ASTREA.CharacterAppearanceCatalog
+      ? ASTREA.CharacterAppearanceCatalog.createResolver(manifest)
+      : function () { return null; };
+    await view.connect({
+      client: client,
+      localPlayerId: localPlayerId,
+      resolveAppearance: resolveAppearance,
+      onLocalPlayerState: applyLocalState,
+      externalSync: true
+    });
+    const selectedId = window.ASTREA_ACTIVE_CHARACTER_PROFILE && window.ASTREA_ACTIVE_CHARACTER_PROFILE.characterId;
+    if (selectedId) await client.selectCharacter(selectedId);
+    await view.sync();
+    const own = client.getState().players.find(function (item) { return item.id === localPlayerId; });
+    if (own) applyLocalState(own);
+    return true;
+  }
+
+  async function visitServer(targetServerId) {
+    if (!client || !router || !view || disconnecting || connecting) throw new Error("ASTREA server routing is not enabled or the multiplayer session is not ready");
+    if (typeof targetServerId !== "string" || !targetServerId) throw new TypeError("A target serverId is required");
+    connecting = true;
+    try {
+      await view.disconnect({ leave: true });
+      client = null;
+      await router.requestVisit(targetServerId);
+      await reconnectViewAfterRouting();
+      return true;
+    } catch (error) {
+      try {
+        if (view && !view.connected) {
+          try { await router.returnToOrigin(); }
+          catch (_) { await router.reconnectToOrigin(); }
+          await reconnectViewAfterRouting();
+        }
+      } catch (recoveryError) {
+        console.warn("[ASTREA multiplayer] Retour de sécurité vers le serveur d'origine impossible", recoveryError);
+      }
+      throw error;
+    } finally { connecting = false; }
+  }
+
+  async function returnToOrigin() {
+    if (!client || !router || !view || disconnecting || connecting) throw new Error("ASTREA multiplayer session is not ready");
+    connecting = true;
+    try {
+      await view.disconnect({ leave: true });
+      client = null;
+      await router.returnToOrigin();
+      await reconnectViewAfterRouting();
+      return true;
+    } finally { connecting = false; }
   }
 
   function movementCommand(input, yaw) {
@@ -176,6 +253,7 @@ ASTREA.MultiplayerSession = (function () {
     const activeView = view;
     const activePlayer = player;
     client = null;
+    router = null;
     view = null;
     player = null;
     localPlayerId = null;
@@ -204,6 +282,8 @@ ASTREA.MultiplayerSession = (function () {
     connect: connect,
     update: update,
     disconnect: disconnect,
+    visitServer: visitServer,
+    returnToOrigin: returnToOrigin,
     get connected() { return !!client; },
     get state() { return lastState; }
   });

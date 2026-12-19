@@ -7,7 +7,8 @@ ASTREA.Props = (function () {
   const STEP_UP = 0.65;                 // hauteur maximale franchissable d'un pas
   const models = {};
   const boxes = [];                     // { x0, z0, x1, z1, y0, y1, enabled }
-  const circles = [];                   // { x, z, r }
+  const circles = [];                   // Obstacles roche (modèles GLB)
+  const sceneryCircles = [];            // Obstacles de végétation et décor généré
   const surfaces = [];                  // { x0, z0, x1, z1, y }
   const bridges = [];                   // { x, z, yaw, y, profile, half }
   const api = { ready: false };
@@ -121,8 +122,9 @@ ASTREA.Props = (function () {
           if (m === l) x = b.x0 - rad; else if (m === r) x = b.x1 + rad; else if (m === t) z = b.z0 - rad; else z = b.z1 + rad;
         }
       }
-      for (let i = 0; i < circles.length; i++) {
-        const c = circles[i], dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + rad;
+      for (let i = 0; i < circles.length + sceneryCircles.length; i++) {
+        const c = i < circles.length ? circles[i] : sceneryCircles[i - circles.length];
+        const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + rad;
         if (d < m && d > 1e-6) { x = c.x + dx / d * m; z = c.z + dz / d * m; }
       }
     }
@@ -154,8 +156,8 @@ ASTREA.Props = (function () {
 
   // Obstacles ajoutés par le décor généré en code (scenery.js)
   api.addBox = function (x0, z0, x1, z1) { boxes.push({ x0: x0, z0: z0, x1: x1, z1: z1, y0: -1e9, y1: 1e9, enabled: true }); };
-  api.addCircle = function (x, z, r) { circles.push({ x: x, z: z, r: r }); };
+  api.addCircle = function (x, z, r) { sceneryCircles.push({ x: x, z: z, r: r }); };
 
-  api.stats = function () { return { boxes: boxes.length, circles: circles.length, surfaces: surfaces.length, bridges: bridges.length }; };
+  api.stats = function () { return { boxes: boxes.length, circles: circles.length, sceneryCircles: sceneryCircles.length, totalCircles: circles.length + sceneryCircles.length, surfaces: surfaces.length, bridges: bridges.length }; };
   return api;
 })();

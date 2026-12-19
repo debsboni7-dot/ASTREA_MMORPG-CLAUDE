@@ -24,11 +24,22 @@ ASTREA.UI = (function () {
     else if (!ASTREA.Screens.modalOpen()) openModal(el, function () { if (el === mapEl) ASTREA.WorldMap.refresh(); });
   }
   // Bascule vue 3e / 1re personne (inactif pendant un menu, un panneau ou une transition).
+  function requestLandscape() {
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        const result = screen.orientation.lock('landscape');
+        if (result && result.catch) result.catch(function () {});
+      }
+    } catch (error) { /* Verrouillage réservé à certains navigateurs plein écran/PWA. */ }
+  }
   function toggleView() {
     if (ASTREA.Game.blocking()) return;
     const cam = playerRef && playerRef._cam;
     if (!cam || !cam.toggleView) return;
-    ASTREA.Hud.flash(cam.toggleView() ? 'hud.view.fp' : 'hud.view.tp');
+    const firstPerson = cam.toggleView();
+    const button = document.getElementById('hud-view');
+    if (button) button.textContent = firstPerson ? 'Vue 1re personne' : 'Vue 3e personne';
+    ASTREA.Hud.flash(firstPerson ? 'hud.view.fp' : 'hud.view.tp');
   }
   function onKey(e) {
     if (!ASTREA.Game.started()) return;
@@ -104,11 +115,13 @@ ASTREA.UI = (function () {
       enterWorld();
     });
     // Menu principal : Jouer ouvre la sélection ; Options et Quitter donnent une information (non branchés).
-    document.getElementById('main-play').addEventListener('click', function () { if (!ASTREA.Screens.isBusy()) ASTREA.Screens.go(document.getElementById('screen-select')); });
+    document.getElementById('main-play').addEventListener('click', function () {
+      ASTREA.Screens.whenIdle(function () { ASTREA.Screens.go(document.getElementById('screen-select')); });
+    });
     document.getElementById('main-options').addEventListener('click', function () { note('Les options graphiques sont dans la fenêtre du jeu (à brancher).'); });
     document.getElementById('main-quit').addEventListener('click', function () { note('Fermez l\'onglet du navigateur pour quitter le prototype.'); });
     ASTREA.Screens.setInitial(document.getElementById('screen-main'));
     ready = true;
   }
-  return { init: init, closeModal: closeModal, ready: function () { return ready; } };
+  return { init: init, closeModal: closeModal, requestLandscape: requestLandscape, ready: function () { return ready; } };
 })();

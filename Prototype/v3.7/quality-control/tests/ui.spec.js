@@ -14,6 +14,9 @@ async function boot(page) {
   await page.goto('/');
   await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
   await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
+  // Le vrai parcours démarre au menu principal, puis ouvre la sélection comme le joueur.
+  await page.locator('#main-play').click();
+  await page.waitForFunction(() => document.getElementById('screen-select').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
 }
 const isActive = (page, id) => page.evaluate(id => document.getElementById(id).classList.contains('active'), id);
 const busy = page => page.evaluate(() => ASTREA.Screens.isBusy());
@@ -23,15 +26,21 @@ test('démarrage : l\'écran de sélection est affiché, pas le HUD', async ({ p
   await boot(page);
   expect(await isActive(page, 'screen-select')).toBe(true);
   expect(await isActive(page, 'screen-hud')).toBe(false);
-  expect(await page.locator('#cards .card').count()).toBe(5);
+  expect(await page.locator('#cards .card').count()).toBe(0);
+  await expect(page.locator('#character-preview-canvas')).toBeVisible();
+  await page.waitForFunction(() => ASTREA.Select.previewReady(), null, { timeout: 45000 });
+  const playHitTarget = await page.locator('#btn-play').evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.id;
+  });
+  expect(playHitTarget, 'le canvas 3D ne doit pas intercepter le bouton Jouer').toBe('btn-play');
   expect(await page.evaluate(() => ASTREA.Game.started())).toBe(false);
   expect(errors.filter(e => e.startsWith('pageerror')), 'erreurs bloquantes').toEqual([]);
 });
 
 test('sélection : clic sur une carte, puis « Jouer » lance une transition stylée vers le HUD', async ({ page }) => {
   await boot(page);
-  await page.locator('#cards .card').nth(2).click();
-  expect(await page.locator('#cards .card.selected').getAttribute('data-index')).toBe('2');
+  await expect(page.locator('#cards .card')).toHaveCount(0);
   await page.click('#btn-play');
   // La transition est visible : balayage lumineux actif et écran de sélection en cours de sortie
   await page.waitForFunction(() => document.getElementById('fx').classList.contains('on'), null, { timeout: 5000 });
@@ -51,6 +60,8 @@ test('transitions : style défini (opacité, échelle, flou) et désactivé avec
   await page.reload();
   await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
   await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
+  await page.locator('#main-play').click();
+  await page.waitForFunction(() => document.getElementById('screen-select').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   const t0 = Date.now();
   await page.click('#btn-play');
   await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
@@ -113,11 +124,31 @@ test('blocage : un panneau ouvert suspend les déplacements', async ({ page }) =
   await page.keyboard.press('Escape');
 });
 
-test('création et suppression : non implémentées, explication affichée', async ({ page }) => {
+test('création et suppression restent désactivées tant que le système de personnages n’est pas branché', async ({ page }) => {
   await boot(page);
-  await page.click('#btn-create');
-  await expect(page.locator('#select-msg')).toContainText('Indisponible');
-  await page.click('#btn-delete');
-  await expect(page.locator('#select-msg')).toContainText('Indisponible');
+  await expect(page.locator('#btn-create')).toBeDisabled();
+  await expect(page.locator('#btn-delete')).toBeDisabled();
   expect(await isActive(page, 'screen-select')).toBe(true);
+});
+
+test('vue à la première personne : bouton HUD et touche V basculent réellement la caméra', async ({ page }) => {
+  await boot(page);
+  await page.click('#btn-play');
+  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
+  await page.locator('#hud-view').click();
+  expect(await page.evaluate(() => ASTREA.debug.tpCam.firstPerson)).toBe(true);
+  await expect(page.locator('#hud-view')).toHaveText('Vue 1re personne');
+  await page.keyboard.press('KeyV');
+  expect(await page.evaluate(() => ASTREA.debug.tpCam.firstPerson)).toBe(false);
+  await expect(page.locator('#hud-view')).toHaveText('Vue 3e personne');
+});
+
+test('mode paysage : invite de rotation visible en portrait et retirée en paysage', async ({ page }) => {
+  await boot(page);
+  await page.click('#btn-play');
+  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::after').content)).toContain('mode paysage');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body, '::after').content)).toBe('none');
 });
