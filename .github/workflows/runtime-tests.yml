@@ -14,6 +14,8 @@ on:
       - feature/websocket-world-transport
       - feature/database-clock-shard-leases
       - feature/permanent-origin-server-routing
+      - feature/server-directory-capacity
+      - feature/client-server-auto-routing
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
@@ -23,6 +25,7 @@ on:
       - integration/prototype-v3.7
       - feature/two-client-world-integration
       - feature/permanent-origin-server-routing
+      - feature/server-directory-capacity
     paths:
       - 'Runtime/**'
       - '.github/workflows/runtime-tests.yml'
@@ -45,6 +48,10 @@ jobs:
       - name: Install runtime dependencies
         working-directory: Runtime
         run: npm ci
+
+      - name: Check prototype multiplayer session syntax
+        working-directory: Runtime
+        run: node --check ../Prototype/v3.7/prototype/src/gameplay/multiplayer-session.js
 
       - name: Run runtime engine and multiplayer protocol tests
         working-directory: Runtime
