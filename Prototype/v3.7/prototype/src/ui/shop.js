@@ -151,7 +151,7 @@ ASTREA.Shop = (function () {
     const filtered=CATALOG.filter(function(x){return(category==='Tout'||x.category===category)&&(!search||(x.name+' '+x.type+' '+x.description+' '+x.rarity).toLocaleLowerCase('fr').includes(search));});
     grid.innerHTML='';
     filtered.forEach(function(item){
-      const b=document.createElement('button');b.type='button';b.className='shop-item'+(selected.id===item.id?' selected':'');
+      const b=document.createElement('button');b.type='button';b.className='shop-item'+(selected.id===item.id?' selected':'');b.dataset.rarity=item.rarity;
       const icon=document.createElement('span');icon.className='shop-item-icon';icon.textContent=item.icon;
       const n=document.createElement('strong');n.textContent=item.name;
       const p=document.createElement('span');p.textContent=item.price+' PO';
@@ -159,6 +159,7 @@ ASTREA.Shop = (function () {
       b.append(icon,n,p,c);b.addEventListener('click',function(){renderPreview(item);render();});grid.appendChild(b);
     });
     const empty=document.getElementById('shop-empty');if(empty)empty.style.display=filtered.length?'none':'block';
+    const countLabel=document.getElementById('shop-count');if(countLabel)countLabel.textContent=filtered.length+' / '+CATALOG.length+' articles';
     document.getElementById('shop-gold').textContent=String(state.gold);
     document.getElementById('shop-owned').textContent=String(state.items.reduce(function(n,x){return n+x.qty;},0));
     const buyButton=document.getElementById('shop-buy');buyButton.disabled=!selected||state.gold<selected.price;buyButton.textContent=selected?'Acheter · '+selected.price+' PO':'Choisir un objet';
