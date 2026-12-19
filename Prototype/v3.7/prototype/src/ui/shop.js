@@ -84,7 +84,7 @@ ASTREA.Shop = (function () {
       previewModel.traverse(function(o){if(o.geometry)o.geometry.dispose();});
       previewModel=null;
     }
-    new THREE.GLTFLoader().load('../../../Builds/Blender_First_Batch/'+item.model,function(gltf){
+    new THREE.GLTFLoader().load('assets/models/blender/'+item.model,function(gltf){
       previewModel=gltf.scene;
       const box=new THREE.Box3().setFromObject(previewModel), size=box.getSize(new THREE.Vector3()), center=box.getCenter(new THREE.Vector3());
       const max=Math.max(size.x,size.y,size.z)||1;
