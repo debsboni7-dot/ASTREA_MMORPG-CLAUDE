@@ -54,6 +54,12 @@ test('sélection : aucun faux personnage n’est affiché, Jouer reste disponibl
   await expect(page.locator('#btn-play')).toBeEnabled();
 });
 
+test('inventaire : équipement clairement signalé comme non disponible dans le prototype',async({page})=>{
+  await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
+  await expect(page.locator('#inv-equipbtn')).toBeDisabled();
+  await expect(page.locator('#inv-equipbtn')).toHaveText('Équipement indisponible');
+});
+
 test('sélection : Retour revient au menu principal',async({page})=>{
   await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-play').click(); await settled(page,'screen-select');
