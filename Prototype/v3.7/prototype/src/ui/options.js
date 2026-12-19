@@ -15,7 +15,7 @@ ASTREA.Options = (function () {
       runtime.renderer.setPixelRatio(Math.min(ratio,cap));
     }
     if(runtime.scenery&&runtime.scenery.setShadows)runtime.scenery.setShadows(!!settings.shadows);
-    document.documentElement.style.setProperty('--astrea-ui-scale',String(settings.uiScale));
+    document.documentElement.style.setProperty('--astrea-ui-scale',String(settings.uiScale));\n    document.documentElement.style.fontSize=(16*settings.uiScale)+'px';
     document.body.classList.toggle('astrea-show-fps',!!settings.showFps);
     const fps=document.getElementById('astrea-fps');
     if(fps)fps.hidden=!settings.showFps;
