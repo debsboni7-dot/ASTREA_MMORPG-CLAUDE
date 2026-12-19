@@ -7,7 +7,9 @@ const settled=(page,id)=>page.waitForFunction(i=>{const e=document.getElementByI
 test('menu principal : boutique et options sont accessibles',async({page})=>{
   collectErrors(page); await page.goto('/'); await page.waitForFunction(()=>window.ASTREA&&ASTREA.UI&&ASTREA.UI.ready());
   await page.locator('#main-shop').click(); await settled(page,'modal-shop');
-  await expect(page.locator('#shop-items .shop-item')).toHaveCount(65);\n  await expect(page.locator('#shop-category option')).toHaveCount(13);\n  await expect(page.locator('#shop-search')).toBeVisible();
+  await expect(page.locator('#shop-items .shop-item')).toHaveCount(65);
+  await expect(page.locator('#shop-category option')).toHaveCount(13);
+  await expect(page.locator('#shop-search')).toBeVisible();
   await page.locator('#modal-shop [data-close]').click();
   await page.locator('#main-options').click(); await settled(page,'modal-options');
   await expect(page.locator('#opt-quality')).toBeVisible();
