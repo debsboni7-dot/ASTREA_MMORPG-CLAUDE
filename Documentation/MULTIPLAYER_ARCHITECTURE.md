@@ -170,3 +170,17 @@ Cette tranche raccorde les interfaces du prototype au runtime, mais ne valide pa
 ### Frontière d'authentification réelle
 
 Le runtime expose désormais `createIdentitySessionIssuer({ verifyIdentityToken, ttlMs })`. L'hôte serveur branche son fournisseur d'identité sur le callback `verifyIdentityToken`, qui doit valider cryptographiquement la signature ainsi que l'émetteur, l'audience, l'expiration et les contraintes propres au fournisseur, puis retourner le `playerId` canonique du compte ASTREA. L'émetteur crée ensuite une session ASTREA courte. Aucun endpoint public de connexion ou de création de session n'est ajouté. L'intégration d'un fournisseur concret, le stockage partagé des sessions et la stratégie de révocation multi-instance restent à réaliser.
+
+
+## État d'implémentation vérifié — 19 décembre 2026
+
+Cette section actualise les décisions initiales ci-dessus lorsque le code a depuis évolué. Les paragraphes historiques décrivant les premiers prototypes ne doivent pas être lus comme l'état courant.
+
+- Le Runtime comprend désormais un transport HTTP de développement, un adaptateur WebSocket optionnel fourni par l'hôte, un client navigateur HTTP/WebSocket, une salle autoritaire, une boucle de simulation et des tests d'intégration à deux clients.
+- Les adaptateurs PostgreSQL pour profils de personnages, sessions, leases de shards, routes de joueurs et annuaire/capacité des serveurs sont présents. Les migrations correspondantes sont dans `Runtime/migrations/001_...` à `005_...`.
+- Le routeur navigateur résout les serveurs via l'annuaire authentifié. Les réponses de route sont des objets directs ; le client tolère aussi l'ancien enveloppement `{ route }`. Les réponses de serveur restent enveloppées dans `{ server }`.
+- Le prototype Three.js possède un pont multijoueur configurable, mais il reste inactif sans configuration injectée par un hôte de confiance. Le déploiement GitHub Pages du prototype ne déploie pas à lui seul le Runtime serveur.
+- Un fournisseur d'identité concret, l'exploitation d'un Runtime public, la base PostgreSQL configurée, les secrets, le WebSocket de production, la supervision et les essais de charge restent à fournir par l'hôte. Les tests unitaires et simulés ne remplacent pas les essais contre PostgreSQL réel et plusieurs serveurs actifs.
+- Le monde autoritaire et son historique de réplication restent locaux à chaque processus. Les leases évitent certains conflits de propriété d'un shard, mais ne constituent pas à eux seuls une simulation distribuée ni une réplication mondiale multi-serveurs.
+
+Toute annonce de disponibilité en production doit donc attendre la configuration réelle de l'hôte, l'authentification et les essais de bout en bout multi-instance.
