@@ -1,0 +1,47 @@
+// Options ASTREA : préférences locales appliquées au prototype courant.
+window.ASTREA = window.ASTREA || {};
+ASTREA.Options = (function () {
+  'use strict';
+  const KEY='astrea.prototype.settings.v1';
+  const DEFAULTS={quality:'high',shadows:true,cameraSensitivity:1,invertY:false,uiScale:1,showFps:false};
+  let settings=Object.assign({},DEFAULTS),runtime={renderer:null,camera:null,scenery:null};
+  function load(){try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);settings=Object.assign({},DEFAULTS,v);}}catch(e){console.warn('[ASTREA options] Préférences locales indisponibles',e);}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(settings));}catch(e){console.warn('[ASTREA options] Sauvegarde impossible',e);}}
+  function get(){return Object.assign({},settings);}
+  function apply(){
+    if(runtime.renderer){
+      const ratio=window.devicePixelRatio||1;
+      const cap=settings.quality==='low'?.85:settings.quality==='medium'?1.1:1.5;
+      runtime.renderer.setPixelRatio(Math.min(ratio,cap));
+    }
+    if(runtime.scenery&&runtime.scenery.setShadows)runtime.scenery.setShadows(!!settings.shadows);
+    document.documentElement.style.setProperty('--astrea-ui-scale',String(settings.uiScale));
+    document.body.classList.toggle('astrea-show-fps',!!settings.showFps);
+    const fps=document.getElementById('astrea-fps');
+    if(fps)fps.hidden=!settings.showFps;
+  }
+  function set(key,value){
+    if(!(key in DEFAULTS))return false;
+    if(key==='quality'&&!['low','medium','high'].includes(value))return false;
+    if(key==='cameraSensitivity')value=Math.max(.5,Math.min(2,Number(value)));
+    if(key==='uiScale')value=Math.max(.85,Math.min(1.2,Number(value)));
+    if(key==='shadows'||key==='invertY'||key==='showFps')value=!!value;
+    settings[key]=value;save();apply();return true;
+  }
+  function attach(services){runtime=Object.assign(runtime,services||{});apply();}
+  function init(){
+    load();
+    const q=document.getElementById('opt-quality'),s=document.getElementById('opt-shadows'),c=document.getElementById('opt-camera'),y=document.getElementById('opt-invert-y'),u=document.getElementById('opt-ui-scale'),f=document.getElementById('opt-fps');
+    q.value=settings.quality;s.checked=settings.shadows;c.value=String(settings.cameraSensitivity);y.checked=settings.invertY;u.value=String(settings.uiScale);f.checked=settings.showFps;
+    q.addEventListener('change',function(){set('quality',q.value);});
+    s.addEventListener('change',function(){set('shadows',s.checked);});
+    c.addEventListener('input',function(){set('cameraSensitivity',c.value);});
+    y.addEventListener('change',function(){set('invertY',y.checked);});
+    u.addEventListener('change',function(){set('uiScale',u.value);});
+    f.addEventListener('change',function(){set('showFps',f.checked);});
+    document.getElementById('opt-reset').addEventListener('click',function(){settings=Object.assign({},DEFAULTS);save();initValues();apply();});
+    function initValues(){q.value=settings.quality;s.checked=settings.shadows;c.value=String(settings.cameraSensitivity);y.checked=settings.invertY;u.value=String(settings.uiScale);f.checked=settings.showFps;}
+    apply();
+  }
+  return {init:init,get:get,set:set,attach:attach,apply:apply};
+})();
