@@ -32,8 +32,8 @@
       player = new ASTREA.Player(scene, world);
       multiplayerView = new ASTREA.MultiplayerView(scene);
       player.attachCamera(tpCam);
-      // Modèle du personnage : sans fichier, le placeholder reste. (Mannequin Blender provisoire.)
-      player.loadModel('assets/models/femme_meshy.glb', { Idle: 'assets/models/femme_idle.glb', Walk: 'assets/models/femme_walk.glb' });
+      // Le modèle est chargé après le choix du profil : ne pas imposer le modèle féminin par défaut.
+      // Sans personnage sélectionné, le mannequin temporaire reste visible dans le prototype.
       if (propsOk) ASTREA.Props.build(scene);
       ASTREA.Scenery.build(scene, world, renderer);
       ASTREA.Options.attach({renderer:renderer,camera:tpCam,scenery:ASTREA.Scenery});
