@@ -17,7 +17,7 @@ ASTREA.Shop = (function () {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Number.isSafeInteger(parsed.gold) && parsed.gold >= 0 && Array.isArray(parsed.items)) state = parsed;
+        if (Number.isSafeInteger(parsed.gold) && parsed.gold >= 0 && Array.isArray(parsed.items)) {\n          state.gold = parsed.gold;\n          state.items = parsed.items.filter(function (x) { return CATALOG.some(function (item) { return item.id === x.id; }) && Number.isSafeInteger(x.qty) && x.qty > 0; }).map(function (x) { const item = CATALOG.find(function (v) { return v.id === x.id; }); return { id:item.id, name:item.name, category:item.category, model:item.model, qty:x.qty }; });\n        }
       }
     } catch (e) { console.warn('[ASTREA shop] Sauvegarde locale indisponible', e); }
   }
