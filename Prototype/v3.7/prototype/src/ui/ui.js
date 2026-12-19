@@ -110,7 +110,7 @@ ASTREA.UI = (function () {
       }
       enterWorld();
     });
-    // Menu principal : Jouer ouvre la sélection ; Boutique et Options ouvrent leurs panneaux ; Quitter explique comment fermer le prototype.
+    // Menu principal : Jouer ouvre la sélection ; Options et Quitter donnent une information (non branchés).
     document.getElementById('main-play').addEventListener('click', function () { if (!ASTREA.Screens.isBusy()) ASTREA.Screens.go(document.getElementById('screen-select')); });
     document.getElementById('main-options').addEventListener('click', function () { openFromMenu(optionsEl); });
     document.getElementById('main-shop').addEventListener('click', function () { openFromMenu(shopEl); });
