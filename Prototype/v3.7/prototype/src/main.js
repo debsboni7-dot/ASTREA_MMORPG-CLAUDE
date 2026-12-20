@@ -1,11 +1,29 @@
-// Point d'entrée : initialisation, boucle de jeu et adaptation simple de la qualité.
+// Point d'entrée : rendu adaptatif, qualité graphique et boucle de jeu.
 (function () {
   const canvas = document.getElementById('game');
+  ASTREA.Options.load();
+  const quality = ASTREA.Options.get().quality;
+  const mobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
+  const deviceCap = mobile ? 1.2 : 1.5;
+  const targetPixelRatio = Math.min(window.devicePixelRatio || 1, ASTREA.Options.pixelRatioCap(), deviceCap);
+  let pixelRatio = targetPixelRatio;
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); }
-  catch (e) { if (window.ASTREA_DIAG) ASTREA_DIAG.report('WebGL indisponible sur cet appareil/navigateur : ' + (e && e.message || e)); throw e; }
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);   // plafond 1,5 : moins de pixels à remplir sur téléphone
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas: canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+      stencil: false
+    });
+  } catch (e) {
+    if (window.ASTREA_DIAG) ASTREA_DIAG.report('WebGL indisponible sur cet appareil/navigateur : ' + (e && e.message || e));
+    throw e;
+  }
   renderer.setPixelRatio(pixelRatio);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 500);
@@ -18,8 +36,6 @@
   window.addEventListener('resize', resize);
   resize();
 
-  renderer.outputEncoding = THREE.sRGBEncoding;   // couleurs correctes des textures glTF
-
   const tpCam = new ASTREA.ThirdPersonCamera(camera);
   ASTREA.Interaction.init();
   let world = null, player = null, multiplayerView = null, ready = false;
@@ -28,44 +44,44 @@
   function start(propsOk) {
     try {
       ASTREA.World.setPads((propsOk ? ASTREA.Props.pads() : []).concat(ASTREA.Scenery.pads()));
-      world = ASTREA.World.create(scene);
+      world = ASTREA.World.create(scene, quality);
       player = new ASTREA.Player(scene, world);
       multiplayerView = new ASTREA.MultiplayerView(scene);
       player.attachCamera(tpCam);
-      // Le modèle est chargé après le choix du profil : ne pas imposer le modèle féminin par défaut.
-      // Sans personnage sélectionné, le mannequin temporaire reste visible dans le prototype.
       if (propsOk) ASTREA.Props.build(scene);
-      ASTREA.Scenery.build(scene, world, renderer);
+      ASTREA.Scenery.build(scene, world, renderer, quality);
       ASTREA.Options.attach({renderer:renderer,camera:tpCam,scenery:ASTREA.Scenery});
-      // Accès lecture seule pour les tests automatisés (quality-control).
-      ASTREA.debug = { renderer: renderer, scene: scene, camera: camera, world: world, player: player, tpCam: tpCam,
-                       props: ASTREA.Props, interaction: ASTREA.Interaction, propsOk: propsOk, multiplayerView: multiplayerView };
+      ASTREA.debug = {
+        renderer: renderer, scene: scene, camera: camera, world: world, player: player, tpCam: tpCam,
+        props: ASTREA.Props, interaction: ASTREA.Interaction, propsOk: propsOk, multiplayerView: multiplayerView
+      };
       ready = true;
     } catch (e) {
-      // Une erreur 3D ne doit jamais empêcher d'afficher le menu : on la montre à l'écran.
       console.error(e);
       if (window.ASTREA_DIAG) ASTREA_DIAG.report('Initialisation 3D : ' + (e && e.message || e));
     }
     ASTREA.UI.init(player, scene);
   }
 
-  // Les décors sont chargés avant la création du terrain (plateformes sous les bâtiments).
-  // Si le chargement échoue, le jeu démarre quand même, sans décor.
-  ASTREA.Props.preload().then(function () { start(true); }, function (e) { console.warn('Décor indisponible :', e && e.message || e); start(false); });
+  ASTREA.Props.preload().then(function () { start(true); }, function (e) {
+    console.warn('Décor indisponible :', e && e.message || e);
+    start(false);
+  });
 
-  // Si les images sont lentes, on réduit la résolution de rendu (jamais sous 0.75).
-  let frames = 0, acc = 0, last = performance.now();
+  // Mesure sur le temps réel (pas sur le delta plafonné de la simulation).
+  let frames = 0, sampleMs = 0, last = performance.now();
+  let shadowPending = false, shadowTicks = 0, autoShadowsOff = false;
 
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const elapsed = Math.max(0, now - last);
+    const dt = Math.min(0.05, elapsed / 1000);
     last = now;
 
     if (ready) {
       ASTREA.Input.update();
-      // Pendant le menu ou un panneau ouvert, les commandes de jeu sont suspendues ; les animations continuent.
       const blocked = ASTREA.Game.blocking();
       const cmd = blocked ? NO_INPUT : ASTREA.Input.state;
-      if (blocked) { ASTREA.Input.state.interact = false; }
+      if (blocked) ASTREA.Input.state.interact = false;
       const look = ASTREA.Input.consumeLook(), zoom = ASTREA.Input.consumeZoom();
       player.update(dt, cmd);
       if (ASTREA.MultiplayerSession) ASTREA.MultiplayerSession.update(dt, cmd, tpCam.yaw);
@@ -73,26 +89,54 @@
       ASTREA.Interaction.update(dt, player, cmd);
       tpCam.update(dt, blocked ? { dx: 0, dy: 0 } : look, blocked ? 0 : zoom, player.position);
       ASTREA.Scenery.update(dt, camera, player);
+
+      if (ASTREA.Scenery.consumeShadowDirty && ASTREA.Scenery.consumeShadowDirty()) shadowPending = true;
+      if (renderer.shadowMap.enabled && shadowPending) {
+        shadowTicks++;
+        if (shadowTicks % ASTREA.Scenery.shadowUpdateInterval() === 0) {
+          renderer.shadowMap.needsUpdate = true;
+          shadowPending = false;
+        }
+      } else if (!renderer.shadowMap.enabled) shadowPending = false;
+
       if (ASTREA.Game.started()) {
         ASTREA.Hud.update(dt, player);
         if (ASTREA.Screens.modalOpen() === document.getElementById('modal-map')) ASTREA.WorldMap.refresh();
       }
       ASTREA.debug.frames = (ASTREA.debug.frames || 0) + 1;
     }
-    renderer.render(scene, camera);
 
-    acc += dt; frames++;
-    if (acc > 2) {
-      const fps = frames / acc;
+    renderer.render(scene, camera);
+    sampleMs += elapsed;
+    frames++;
+
+    if (sampleMs >= 2000) {
+      const fps = frames * 1000 / sampleMs;
       const fpsEl = document.getElementById('astrea-fps');
       if (fpsEl && ASTREA.Options && ASTREA.Options.get().showFps) fpsEl.textContent = Math.round(fps) + ' FPS';
-      if (fps < 30 && pixelRatio > 0.75) {
-        pixelRatio = Math.max(0.75, pixelRatio - 0.25);
+
+      const cap = Math.min(window.devicePixelRatio || 1, ASTREA.Options.pixelRatioCap(), deviceCap);
+      if (pixelRatio > cap) {
+        pixelRatio = cap;
         renderer.setPixelRatio(pixelRatio);
-      } else if (fps < 30 && ASTREA.Scenery) {
-        ASTREA.Scenery.setShadows(false);     // dernier recours : plus d'ombres portées sur un appareil très lent
+      } else if (fps < 34 && pixelRatio > 0.7) {
+        pixelRatio = Math.max(0.7, pixelRatio - 0.1);
+        renderer.setPixelRatio(pixelRatio);
+      } else if (fps > 55 && pixelRatio < cap) {
+        pixelRatio = Math.min(cap, pixelRatio + 0.05);
+        renderer.setPixelRatio(pixelRatio);
       }
-      frames = 0; acc = 0;
+
+      const wantsShadows = ASTREA.Options.get().shadows;
+      if (fps < 24 && wantsShadows && !autoShadowsOff) {
+        ASTREA.Scenery.setShadows(false, ASTREA.Options.get().quality);
+        autoShadowsOff = true;
+      } else if (fps > 42 && wantsShadows && autoShadowsOff) {
+        ASTREA.Scenery.setShadows(true, ASTREA.Options.get().quality);
+        autoShadowsOff = false;
+      }
+      frames = 0;
+      sampleMs = 0;
     }
     requestAnimationFrame(frame);
   }
