@@ -49,10 +49,10 @@ const storageFiles = jsFiles.filter(f => {
   return source.includes('localStorage') || source.includes('sessionStorage');
 });
 const storagePaths = storageFiles.map(f => path.relative(proto, f).split(path.sep).join('/'));
-const storageIsScoped = storagePaths.every(p => p === 'src/ui/options.js' || p === 'src/ui/shop.js');
+const storageIsScoped = storagePaths.every(p => p === 'src/ui/options.js' || p === 'src/ui/shop.js' || p === 'src/ui/select.js');
 const optionsStorageKey = fs.readFileSync(path.join(proto, 'src/ui/options.js'), 'utf8').includes('astrea.prototype.settings.v1');
 const economyStorageKey = fs.readFileSync(path.join(proto, 'src/ui/shop.js'), 'utf8').includes('astrea.prototype.economy.v1');
-add('stockage local limité aux préférences et à l’économie de démonstration', storageIsScoped && !allSrc.includes('sessionStorage') && optionsStorageKey && economyStorageKey, storagePaths.join(', '));
+add('stockage local limité aux préférences, à l’économie de démonstration et aux profils locaux', storageIsScoped && !allSrc.includes('sessionStorage') && optionsStorageKey && economyStorageKey, storagePaths.join(', '));
 add('aucun secret apparent', !/(api[_-]?key|secret|password|token)\s*[:=]\s*['"][^'"]{8,}/i.test(allSrc));
 
 const report = { date: new Date().toISOString(), total: results.length, failed: results.filter(r => !r.ok).length, results };
