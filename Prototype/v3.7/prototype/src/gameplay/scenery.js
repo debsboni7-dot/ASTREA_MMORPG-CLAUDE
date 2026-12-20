@@ -359,9 +359,13 @@ ASTREA.Scenery = (function () {
     if (!scene) return;
     if (sun && player) {
       const px = Math.round(player.position.x * 2) / 2, pz = Math.round(player.position.z * 2) / 2;
-      sun.target.position.set(px, player.position.y, pz);
-      sun.position.set(px - 60, player.position.y + 100, pz + 55);
-      sun.target.updateMatrixWorld();
+      if (!shadowAnchor || px !== shadowAnchor.x || pz !== shadowAnchor.z) {
+        shadowAnchor = { x: px, z: pz };
+        sun.target.position.set(px, player.position.y, pz);
+        sun.position.set(px - 60, player.position.y + 100, pz + 55);
+        sun.target.updateMatrixWorld();
+        shadowDirty = true;
+      }
     }
     if (sky) sky.position.copy(camera.position);
     if (clouds) clouds.rotation.y += dt * 0.004;
