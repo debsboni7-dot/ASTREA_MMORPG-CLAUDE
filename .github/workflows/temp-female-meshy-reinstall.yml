@@ -1,0 +1,46 @@
+name: Temporary Meshy female character reinstall
+on:
+  push:
+    branches:
+      - feature/character-editor-and-selection-actions
+    paths:
+      - .github/workflows/temp-female-meshy-reinstall.yml
+permissions:
+  contents: write
+jobs:
+  reinstall:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/character-editor-and-selection-actions
+          fetch-depth: 0
+          lfs: false
+      - name: Remove the previous female GLBs and install the corrected Meshy exports
+        env:
+          BASE_URL: "https://assets.meshy.ai/artifacts/dc/dc32507b3c4d4c3510cb23dd1e22c16cce90e5577458021e152dba196e05a8fa/01a27853-24e6-7458-ac04-096ed469a97e/Meshy_AI_model_20261215_character_mixamo.glb?Expires=1797897600&Signature=kidgeItcW7C2Uu2hVK9Yf15LbjwaSecJm27hxL5EBSDTWf609-h-EBDVtQIexMdWjP0ct6d6WpDMe-Vpsb8d61iAxp3-NVvUJ9r096GQIqs1bAUSH96z9X37lxs1Myv0YCSw78xW3gWWkZnZyXxZhkDAHWa6-Fr7UMxoU-FjW-gSVuDLjzSLyB8~E7nAOekuFlmUhRITZdpmcSy5jyKBdr2Hy~Mcab593d5sOTQ~LXiOqXdPPkY4fPeGQaYjKdGEBUNgU2sov6J2uNTMbU5bMgRDVoyBJLzGu1mTvgg5LhNQhBSQYqKnTQoUdAYkDraqL5WNsDEt-35IszqXwwD4ug__&Key-Pair-Id=K1VGYTHIYLM9UM"
+          IDLE_URL: "https://assets.meshy.ai/uploads/8849fd3f-5f11-4d34-bc57-d9088574fdfb/tasks/01a27851-3c4f-7352-9641-ba251579cc2c/animations/biped/01a292dd-9d01-7015-949e-936de11331f1/Meshy_AI_model_20261215_animated_mixamo_api_action_0.glb?Expires=1797897600&Signature=Yo91skSw6iB-HIIZ6QczOYmHhqSkrfpE7OicV0pvK9p0GkpI9Hlu4OcKq9q2rVFb~33jAXUagTVk~wGUa3bNRozGH2kXrSlv3D2FSo7fcY7rEdtRws69JoLYfWybVzrdeIS14t8QvbMI7di9vYwu2xW2AXljnyp26DekAiVFjCiILhZl2D8YtoVJmLD0COP3fmFslN5SHypFos0W3DjJUfTbyyWYeXOUr3~-CQsIuBRH462UaU7scyNIQm1yAt8sLhubt-QWgaT~xZYf0Cllb-y7jIyyhtV09nvMwKSIKcj7Gl8E02sNZE3nwDUu-3vs4iazIPRT1m31KIi-DoWGWw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+          WALK_URL: "https://assets.meshy.ai/uploads/8849fd3f-5f11-4d34-bc57-d9088574fdfb/tasks/01a2784e-d248-71f7-be71-ee38f9f9f78a/animations/biped/01a292dd-a61d-72d0-a8a4-36ffd3c279e2/Meshy_AI_model_20261215_animated_mixamo_Walking.glb?Expires=1797897600&Signature=ox2v5l2nlIIqJXKcLy9l-wcWLp40pmwLysiD4BzobdUy2FfMCKpXsg9cWbeS-QnHDlppLoKZnwHEB49QlAOVnWtuL4aJ1HwJw5YVDlydFFazzCsGgb~cQbuAf~kCXEOvIx3YSJkG16POPgYZMdkmVyvSEGo2vTpDgq7i-WxsiDgFZmOSFKxebm0DVBrs1T9zgIt3b17BuCt-Bqvh5APuU6f5lPFiGYEpv6q5k3zJ~w2tdWh0AfHu6XP38ZRG0FZCtkYOE4XSdfo8516M4~Fz9pseK~DTHjBxLno2k31TBX5olIUZ5UM41w1xH3uiLtj73-ubcGM9ze66e34FO7n~wQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+        run: |
+          set -euo pipefail
+          MODEL_DIR="Prototype/v3.7/prototype/assets/models"
+          rm -f "$MODEL_DIR/femme_meshy.glb" "$MODEL_DIR/femme_idle.glb" "$MODEL_DIR/femme_walk.glb"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 "$BASE_URL" -o "$MODEL_DIR/femme_meshy.glb"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 "$IDLE_URL" -o "$MODEL_DIR/femme_idle.glb"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 "$WALK_URL" -o "$MODEL_DIR/femme_walk.glb"
+          for f in "$MODEL_DIR/femme_meshy.glb" "$MODEL_DIR/femme_idle.glb" "$MODEL_DIR/femme_walk.glb"; do
+            test "$(head -c 4 "$f")" = "glTF"
+            test "$(stat -c %s "$f")" -gt 100000
+            ls -lh "$f"
+          done
+          cat >> .gitattributes <<'EOF'
+          Prototype/v3.7/prototype/assets/models/femme_meshy.glb -filter -diff -merge -text
+          Prototype/v3.7/prototype/assets/models/femme_idle.glb -filter -diff -merge -text
+          Prototype/v3.7/prototype/assets/models/femme_walk.glb -filter -diff -merge -text
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .gitattributes "$MODEL_DIR/femme_meshy.glb" "$MODEL_DIR/femme_idle.glb" "$MODEL_DIR/femme_walk.glb"
+          git commit -m "Replace female character GLBs with corrected Meshy exports"
+          git push origin HEAD:refs/heads/feature/character-editor-and-selection-actions
