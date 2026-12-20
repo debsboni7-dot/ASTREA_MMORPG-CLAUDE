@@ -68,21 +68,21 @@ ASTREA.World = (function () {
   }
   const lin = function (v) { return Math.pow(v, 2.2); };
 
-  function create(scene) {
+  function create(scene, quality) {
     const FOG = new THREE.Color('#cfe5ee').convertSRGBToLinear();
     scene.background = null;
     scene.fog = new THREE.Fog(FOG, 90, 340);
 
-    scene.add(new THREE.HemisphereLight(new THREE.Color('#bfe0ff').convertSRGBToLinear(), new THREE.Color('#7da34c').convertSRGBToLinear(), 0.95));
-    const sun = new THREE.DirectionalLight(new THREE.Color('#fff1d6').convertSRGBToLinear(), 1.0);
+    scene.add(new THREE.HemisphereLight(new THREE.Color('#d9edff').convertSRGBToLinear(), new THREE.Color('#789b57').convertSRGBToLinear(), 1.15));
+    const sun = new THREE.DirectionalLight(new THREE.Color('#fffaf0').convertSRGBToLinear(), 1.25);
     sun.position.set(-60, 100, 55);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 10; sc.far = 320;
+    sun.shadow.mapSize.set(quality === 'low' ? 512 : quality === 'medium' ? 768 : 1024, quality === 'low' ? 512 : quality === 'medium' ? 768 : 1024);
+    const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 10; sc.far = 260;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35;
     scene.add(sun); scene.add(sun.target);
 
-    const size = 400, seg = 150;
+    const size = 400, seg = quality === 'low' ? 120 : quality === 'medium' ? 160 : 200;
     const geo = new THREE.PlaneGeometry(size, size, seg, seg);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
@@ -99,7 +99,7 @@ ASTREA.World = (function () {
     const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
     mesh.userData.noCast = true;
     scene.add(mesh);
-    return { heightAt: heightAt, size: size, sun: sun, terrain: mesh, fogColor: FOG };
+    return { heightAt: heightAt, size: size, sun: sun, terrain: mesh, fogColor: FOG, quality: quality || 'high' };
   }
 
   return { create: create, heightAt: heightAt, baseHeightAt: baseHeightAt, setPads: setPads,

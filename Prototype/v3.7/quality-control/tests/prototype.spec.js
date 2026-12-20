@@ -278,6 +278,18 @@ test('GLB du personnage absent : le placeholder reste, sans erreur bloquante', a
   expect(errors.filter(e => e.includes('pageerror')), 'erreurs bloquantes').toEqual([]);
 });
 
+test('rendu amélioré : tone mapping, terrain détaillé et ombres pilotées', async ({ page }) => {
+  await waitForGame(page);
+  const graphics = await page.evaluate(() => ({
+    toneMapping: ASTREA.debug.renderer.toneMapping,
+    shadowAutoUpdate: ASTREA.debug.renderer.shadowMap.autoUpdate,
+    terrainSegments: ASTREA.debug.world.terrain.geometry.parameters.widthSegments
+  }));
+  expect(graphics.toneMapping).toBe(THREE.ACESFilmicToneMapping);
+  expect(graphics.shadowAutoUpdate).toBe(false);
+  expect(graphics.terrainSegments).toBeGreaterThanOrEqual(120);
+});
+
 test('performance : FPS mesuré dans cet environnement', async ({ page }, testInfo) => {
   await waitForGame(page);
   const fps = await page.evaluate(() => new Promise(res => {

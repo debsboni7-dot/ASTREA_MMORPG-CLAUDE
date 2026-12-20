@@ -42,7 +42,7 @@ ASTREA.Scenery = (function () {
   };
   Builder.prototype.mesh = function (m) { return new THREE.Mesh(this.geometry(), m || mat()); };
 
-  let H = null, scene = null, sun = null, sky = null, clouds = null, waterTex = null, blades = null, windmillPos = null;
+  let H = null, scene = null, sun = null, sky = null, clouds = null, waterTex = null, blades = null, windmillPos = null, rendererRef = null, shadowQuality = 'high', shadowAnchor = null, shadowDirty = true;
   const colliders = { boxes: 0, circles: 0 };
   function colBox(x, z, hw, hd) { const P = ASTREA.Props; if (P && P.addBox) { P.addBox(x - hw, z - hd, x + hw, z + hd); colliders.boxes++; } }
   function colCirc(x, z, r) { const P = ASTREA.Props; if (P && P.addCircle) { P.addCircle(x, z, r); colliders.circles++; } }
@@ -343,13 +343,15 @@ ASTREA.Scenery = (function () {
     scatter(gb.geometry(), 2400, 5, 0); scatter(fb.geometry(), 280, 6, 0);
   }
 
-  function build(sc, world, renderer) {
-    scene = sc; H = ASTREA.World; sun = world.sun;
-    if (renderer) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+  function build(sc, world, renderer, quality) {
+    scene = sc; H = ASTREA.World; sun = world.sun; rendererRef = renderer || null; shadowQuality = quality || 'high';
+    if (rendererRef) { rendererRef.shadowMap.enabled = true; rendererRef.shadowMap.autoUpdate = false; rendererRef.shadowMap.type = shadowQuality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; }
+    if (sun && sun.shadow) { const mapSize = shadowQuality === 'low' ? 512 : shadowQuality === 'medium' ? 768 : 1024; sun.shadow.mapSize.set(mapSize, mapSize); }
     addSky(); addWater(); addHamlet(); addWindmill(); addCastle(); addRuins(); addTrees(); addGrass();
     scene.traverse(function (o) {
-      if (o.isMesh && !o.userData.noShadow) { o.castShadow = !o.userData.noCast; o.receiveShadow = true; }
+      if (o.isMesh && !o.userData.noShadow) { o.castShadow = !o.userData.noCast; o.receiveShadow = !o.userData.noCast; }
     });
+    shadowDirty = true;
   }
 
   // Chaque image : le soleil suit le joueur (ombres nettes autour de lui), l'eau coule, les ailes tournent, le ciel suit la caméra.
@@ -357,16 +359,36 @@ ASTREA.Scenery = (function () {
     if (!scene) return;
     if (sun && player) {
       const px = Math.round(player.position.x * 2) / 2, pz = Math.round(player.position.z * 2) / 2;
-      sun.target.position.set(px, player.position.y, pz);
-      sun.position.set(px - 60, player.position.y + 100, pz + 55);
-      sun.target.updateMatrixWorld();
+      if (!shadowAnchor || px !== shadowAnchor.x || pz !== shadowAnchor.z) {
+        shadowAnchor = { x: px, z: pz };
+        sun.target.position.set(px, player.position.y, pz);
+        sun.position.set(px - 60, player.position.y + 100, pz + 55);
+        sun.target.updateMatrixWorld();
+        shadowDirty = true;
+      }
     }
     if (sky) sky.position.copy(camera.position);
     if (clouds) clouds.rotation.y += dt * 0.004;
     if (waterTex) waterTex.offset.x -= dt * 0.04;
     if (blades) blades.rotation.z += dt * 0.5;
   }
-  function setShadows(on) { if (sun) sun.castShadow = !!on; }
+  function setShadows(on, quality) {
+    if (quality && ['low', 'medium', 'high'].includes(quality)) shadowQuality = quality;
+    const enabled = !!on;
+    if (sun) sun.castShadow = enabled;
+    if (sun && sun.shadow) {
+      const mapSize = shadowQuality === 'low' ? 512 : shadowQuality === 'medium' ? 768 : 1024;
+      sun.shadow.mapSize.set(mapSize, mapSize);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    }
+    if (rendererRef) {
+      rendererRef.shadowMap.enabled = enabled;
+      rendererRef.shadowMap.type = shadowQuality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    }
+    shadowDirty = enabled;
+  }
+  function shadowUpdateInterval() { return shadowQuality === 'high' ? 2 : shadowQuality === 'medium' ? 3 : 4; }
+  function consumeShadowDirty() { const dirty = shadowDirty; shadowDirty = false; return dirty; }
 
-  return { pads: pads, build: build, update: update, setShadows: setShadows, clear: clear, colliders: colliders };
+  return { pads: pads, build: build, update: update, setShadows: setShadows, shadowUpdateInterval: shadowUpdateInterval, consumeShadowDirty: consumeShadowDirty, clear: clear, colliders: colliders };
 })();
