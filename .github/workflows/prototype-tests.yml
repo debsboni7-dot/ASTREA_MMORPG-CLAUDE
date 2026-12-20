@@ -18,7 +18,7 @@ on:
       - '.github/workflows/prototype-tests.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: astrea-v37-browser-v5-${{ github.event.pull_request.head.ref || github.ref_name }}
@@ -33,33 +33,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
-
-      - name: Download the existing Meshy male character files
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_URL: "https://assets.meshy.ai/artifacts/c8/c8e55c446892a3db1943f5e282f38cc9b2a52793ffa339dbfacf8e0aaf5dc346/01a2784b-b179-74ed-95d6-73ea26bd9525/Meshy_AI_model_20261215_character_mixamo.glb?Expires=1797897600&Signature=lqCEiQ3yvGnUh9wXaHXhA8URSSyPK9HW3Vs1qXSt66DLM4gPijQhpqLSZQKw~MkVeuCUNPr4PHK6xSdM85sqhKlfmmyQDowwH97Ro1NENPbLLtmptlW-GKa1FOZ9tbFmY~0QEv1d50NHjZZYT0kS1V8HAYNsqQq~NR8ySsMI6jk2wknZaOau0bGa6hO1xgvCbhxP6xXvsY-cnnoEZGw-BS6bcAcJfJjbvRRjPqMdsjLrE8ClwwtKat~o7YNupqXrWlWobV7V5qhDB-Unw~aAdxksgP31uHqUR-VOzDUB4Z8A8tBf5RJG1UqGer-40vsNKJgYbhwzC7i5PJLt3eyZ~Q__&Key-Pair-Id=K1VGYTHIYLM9UM"
-          IDLE_URL: "https://assets.meshy.ai/uploads/8849fd3f-5f11-4d34-bc57-d9088574fdfb/tasks/01a27847-fc0b-7317-b5c4-1e8a3022aeb6/animations/biped/01a292d8-6c22-76da-9a1b-bca3f7370d88/Meshy_AI_model_20261215_animated_mixamo_api_action_0.glb?Expires=1797897600&Signature=Z3ybiZDhHi0bKNZCZC97n3crXWCdOwmn4ZvV~08TiYJtZCyodRjPJEcYzOU0tyD8lwa5jj4OSR-csmG1mmCGifQ6zQj2Lnh9VQqTmG0HkOuWmzey2Lp7Ag-ksu~nLvOxrE1-qoAlFcHkaR6okRNzif9NybIpT0LAHQ8L0fsBLoY6B7Hm5zA7ER6O3bvRcWs6uiTJ0AUWLo4U~xPNTWnraPxwrivkaVIzSVdvo34q5wfUm-lE~mAz~MzuO2ExeGHPoMTJX1tW5fz27zLODkad05LBz36carW02f7yXlAUQV0tTzl1fwcyfl~cAwNk8pd~m-O3SNlmY8cnj6PzsGKtvQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
-          WALK_URL: "https://assets.meshy.ai/uploads/8849fd3f-5f11-4d34-bc57-d9088574fdfb/tasks/01a27845-a4a9-7663-8b5a-91feaa867a04/animations/biped/01a292d8-73c1-71af-8690-8c85822cb611/Meshy_AI_model_20261215_animated_mixamo_Walking.glb?Expires=1797897600&Signature=R1bOHus3D1ErsRLOD-~a9hSLlV01aHKbuCqrU9DGPOgep76YoOFoLSwaQzhvI7Z0WiUpSkagkDZcZ3YIRaRK0peb1A8nbq-xdI22jXwAPs-2qRR9d-T8DDEZsHDPqQe0KSoiKetxeA4Aae-kPrjTMiKyrFYtvi7JvVk04FtNCIWbaWGWLIW8-mOl10PqQ~2jXlTZItHjvjEJwWD-EMQwijtyE~aKUipwJRk8N-~rOcpLF7TciN05i-DcGKIocfHIL42P4ydRysyV-67D7VLv2bLOmml1Wt9yBfGFVBKwFfTm8l5z00y5PBef-H1sxpz-WNb-wA8lXlk1IbUYJINJWQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
-        run: |
-          set -euo pipefail
-          mkdir -p Prototype/v3.7/prototype/assets/models
-          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 "$BASE_URL" -o Prototype/v3.7/prototype/assets/models/meshy-aa867a04.glb
-          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 "$IDLE_URL" -o Prototype/v3.7/prototype/assets/models/meshy-3022aeb6.glb
-          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 "$WALK_URL" -o Prototype/v3.7/prototype/assets/models/meshy-aa867a04-walking.glb
-          for f in Prototype/v3.7/prototype/assets/models/meshy-aa867a04.glb Prototype/v3.7/prototype/assets/models/meshy-3022aeb6.glb Prototype/v3.7/prototype/assets/models/meshy-aa867a04-walking.glb; do
-            test "$(head -c 4 "$f")" = "glTF"
-            test "$(stat -c %s "$f")" -gt 100000
-          done
-          cat >> .gitattributes <<'EOF'
-          Prototype/v3.7/prototype/assets/models/meshy-aa867a04.glb -filter -diff -merge -text
-          Prototype/v3.7/prototype/assets/models/meshy-3022aeb6.glb -filter -diff -merge -text
-          Prototype/v3.7/prototype/assets/models/meshy-aa867a04-walking.glb -filter -diff -merge -text
-          EOF
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .gitattributes Prototype/v3.7/prototype/assets/models/meshy-aa867a04.glb Prototype/v3.7/prototype/assets/models/meshy-3022aeb6.glb Prototype/v3.7/prototype/assets/models/meshy-aa867a04-walking.glb
-          git commit -m "Import existing Meshy male character assets"
-          git push origin HEAD:refs/heads/feature/character-editor-and-selection-actions
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
