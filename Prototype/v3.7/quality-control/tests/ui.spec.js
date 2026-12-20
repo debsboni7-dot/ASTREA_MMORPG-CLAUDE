@@ -59,6 +59,8 @@ test('transitions : style défini (opacité, échelle, flou) et désactivé avec
   await page.reload();
   await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
   await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
+  await page.locator('#main-play').click();
+  await page.waitForFunction(() => document.getElementById('screen-select').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   const t0 = Date.now();
   await page.click('#btn-play');
   await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
