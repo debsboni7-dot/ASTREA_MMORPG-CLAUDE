@@ -343,13 +343,15 @@ ASTREA.Scenery = (function () {
     scatter(gb.geometry(), 2400, 5, 0); scatter(fb.geometry(), 280, 6, 0);
   }
 
-  function build(sc, world, renderer) {
-    scene = sc; H = ASTREA.World; sun = world.sun;
-    if (renderer) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+  function build(sc, world, renderer, quality) {
+    scene = sc; H = ASTREA.World; sun = world.sun; rendererRef = renderer || null; shadowQuality = quality || 'high';
+    if (rendererRef) { rendererRef.shadowMap.enabled = true; rendererRef.shadowMap.autoUpdate = false; rendererRef.shadowMap.type = shadowQuality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; }
+    if (sun && sun.shadow) { const mapSize = shadowQuality === 'low' ? 512 : shadowQuality === 'medium' ? 768 : 1024; sun.shadow.mapSize.set(mapSize, mapSize); }
     addSky(); addWater(); addHamlet(); addWindmill(); addCastle(); addRuins(); addTrees(); addGrass();
     scene.traverse(function (o) {
-      if (o.isMesh && !o.userData.noShadow) { o.castShadow = !o.userData.noCast; o.receiveShadow = true; }
+      if (o.isMesh && !o.userData.noShadow) { o.castShadow = !o.userData.noCast; o.receiveShadow = !o.userData.noCast; }
     });
+    shadowDirty = true;
   }
 
   // Chaque image : le soleil suit le joueur (ombres nettes autour de lui), l'eau coule, les ailes tournent, le ciel suit la caméra.
@@ -366,7 +368,18 @@ ASTREA.Scenery = (function () {
     if (waterTex) waterTex.offset.x -= dt * 0.04;
     if (blades) blades.rotation.z += dt * 0.5;
   }
-  function setShadows(on) { if (sun) sun.castShadow = !!on; }
+  function setShadows(on, quality) {
+    if (quality && ['low', 'medium', 'high'].includes(quality)) shadowQuality = quality;
+    const enabled = !!on;
+    if (sun) sun.castShadow = enabled;
+    if (rendererRef) {
+      rendererRef.shadowMap.enabled = enabled;
+      rendererRef.shadowMap.type = shadowQuality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    }
+    shadowDirty = enabled;
+  }
+  function shadowUpdateInterval() { return shadowQuality === 'high' ? 2 : shadowQuality === 'medium' ? 3 : 4; }
+  function consumeShadowDirty() { const dirty = shadowDirty; shadowDirty = false; return dirty; }
 
-  return { pads: pads, build: build, update: update, setShadows: setShadows, clear: clear, colliders: colliders };
+  return { pads: pads, build: build, update: update, setShadows: setShadows, shadowUpdateInterval: shadowUpdateInterval, consumeShadowDirty: consumeShadowDirty, clear: clear, colliders: colliders };
 })();
