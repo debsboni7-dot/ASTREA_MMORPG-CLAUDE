@@ -23,6 +23,17 @@ test.afterAll(() => {
   fs.writeFileSync(PERF, JSON.stringify(Object.assign(existing, perf), null, 2));
 });
 
+test('décor naturel détaillé instancié sans erreur', async ({ page }) => {
+  await waitForGame(page);
+  const details = await page.evaluate(() => ASTREA.EnvironmentDetail && ASTREA.EnvironmentDetail.stats);
+  expect(details).toBeTruthy();
+  expect(details.trees).toBeGreaterThanOrEqual(80);
+  expect(details.shrubs).toBeGreaterThanOrEqual(80);
+  expect(details.rockClusters).toBeGreaterThanOrEqual(25);
+  expect(details.reeds).toBeGreaterThanOrEqual(20);
+  expect(details.grassTufts).toBeGreaterThanOrEqual(300);
+});
+
 test('chargement sans erreur JavaScript', async ({ page }) => {
   const errors = collectErrors(page);
   await waitForGame(page);
