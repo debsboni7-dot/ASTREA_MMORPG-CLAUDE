@@ -77,7 +77,7 @@ ASTREA.World = (function () {
     const sun = new THREE.DirectionalLight(new THREE.Color('#fffaf0').convertSRGBToLinear(), 1.25);
     sun.position.set(-60, 100, 55);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(quality === 'low' ? 512 : quality === 'medium' ? 768 : 1536, quality === 'low' ? 512 : quality === 'medium' ? 768 : 1536);
+    sun.shadow.mapSize.set(quality === 'low' ? 512 : quality === 'medium' ? 768 : 1024, quality === 'low' ? 512 : quality === 'medium' ? 768 : 1536);
     const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 10; sc.far = 260;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35;
     scene.add(sun); scene.add(sun.target);
