@@ -372,6 +372,11 @@ ASTREA.Scenery = (function () {
     if (quality && ['low', 'medium', 'high'].includes(quality)) shadowQuality = quality;
     const enabled = !!on;
     if (sun) sun.castShadow = enabled;
+    if (sun && sun.shadow) {
+      const mapSize = shadowQuality === 'low' ? 512 : shadowQuality === 'medium' ? 768 : 1024;
+      sun.shadow.mapSize.set(mapSize, mapSize);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    }
     if (rendererRef) {
       rendererRef.shadowMap.enabled = enabled;
       rendererRef.shadowMap.type = shadowQuality === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
