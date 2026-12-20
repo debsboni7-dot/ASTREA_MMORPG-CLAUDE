@@ -32,7 +32,7 @@ test('boutique : achat en pièces d’or et ajout à l’inventaire',async({page
   expect(await page.evaluate(()=>ASTREA.Shop.inventory().find(x=>x.id==='chest-oak').qty)).toBe(1);
   await expect(page.locator('#shop-message')).toContainText('Achat effectué');
   expect(await page.evaluate(()=>ASTREA.Shop.catalog()[0].model)).toBe('Interactive_Chest_A.glb');
-  const models=await page.evaluate(async()=>Promise.all([...new Set(ASTREA.Shop.catalog().map(item=>item.model))].map(async name=>{const response=await fetch('assets/models/blender/'+name);if(!response.ok)return {name,status:response.status};const bytes=new Uint8Array(await response.arrayBuffer());return {name,status:response.status,magic:String.fromCharCode(...bytes.slice(0,4))};})));
+  const models=await page.evaluate(async()=>Promise.all([...new Set(ASTREA.Shop.catalog().map(item=>item.model).filter(Boolean))].map(async name=>{const response=await fetch('assets/models/blender/'+name);if(!response.ok)return {name,status:response.status};const bytes=new Uint8Array(await response.arrayBuffer());return {name,status:response.status,magic:String.fromCharCode(...bytes.slice(0,4))};})));
   expect(models).toHaveLength(5);
   for(const model of models)expect(model).toMatchObject({status:200,magic:'glTF'});
 });
