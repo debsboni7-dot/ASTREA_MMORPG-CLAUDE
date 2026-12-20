@@ -30,6 +30,21 @@ async function loadTestCharacter(page) {
   await page.waitForFunction(() => ASTREA.debug.player.modelReady && ASTREA.debug.player.mixer && Object.keys(ASTREA.debug.player.actions).length >= 2, null, { timeout: 60000 });
 }
 
+
+async function loadFemaleTestCharacter(page) {
+  await page.evaluate(() => {
+    ASTREA.debug.player.loadCharacterProfile({
+      characterId: 'qc-female',
+      name: 'Test féminin',
+      appearanceKey: 'human_female',
+      gender: 'female',
+      race: 'human',
+      equipment: {}
+    }, window.ASTREA_CHARACTER_APPEARANCE_MANIFEST);
+  });
+  await page.waitForFunction(() => ASTREA.debug.player.modelReady && ASTREA.debug.player.mixer && Object.keys(ASTREA.debug.player.actions).length >= 2, null, { timeout: 60000 });
+}
+
 const advance = (page, n) => page.evaluate(n => new Promise(res => {
   const target = ASTREA.debug.frames + n;
   (function w() { if (ASTREA.debug.frames >= target) res(); else setTimeout(w, 20); })();
@@ -82,6 +97,25 @@ test('personnage : modèle GLB animé (Idle au repos, Walk en marchant)', async 
   await page.keyboard.down('KeyW'); await advance(page, 6);
   expect(await page.evaluate(() => ASTREA.debug.player.anim)).toBe('Walk');
   await page.keyboard.up('KeyW'); await advance(page, 4);
+  expect(await page.evaluate(() => ASTREA.debug.player.anim)).toBe('Idle');
+});
+
+test('personnage féminin : modèle GLB corrigé, rig et animations Idle/Walk', async ({ page }) => {
+  await waitForGame(page);
+  await loadFemaleTestCharacter(page);
+  const info = await page.evaluate(() => {
+    let sk = 0;
+    ASTREA.debug.player.root.traverse(o => { if (o.isSkinnedMesh) sk++; });
+    return { sk, clips: Object.keys(ASTREA.debug.player.actions).sort(), anim: ASTREA.debug.player.anim };
+  });
+  expect(info.sk).toBeGreaterThan(0);
+  expect(info.clips).toEqual(['Idle', 'Walk']);
+  expect(info.anim).toBe('Idle');
+  await page.keyboard.down('KeyW');
+  await advance(page, 6);
+  expect(await page.evaluate(() => ASTREA.debug.player.anim)).toBe('Walk');
+  await page.keyboard.up('KeyW');
+  await advance(page, 4);
   expect(await page.evaluate(() => ASTREA.debug.player.anim)).toBe('Idle');
 });
 
