@@ -5,8 +5,11 @@ window.ASTREA = window.ASTREA || {};
 window.ASTREA_CHARACTER_APPEARANCE_MANIFEST = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST || {
   appearances: {
     human_male: {
-      modelUrl: 'assets/models/human_base_male_01.glb',
-      animations: {}
+      modelUrl: 'assets/models/meshy-aa867a04.glb',
+      animations: {
+        Idle: 'assets/models/meshy-3022aeb6.glb',
+        Walk: 'assets/models/meshy-aa867a04-walking.glb'
+      }
     },
     human_female: {
       modelUrl: 'assets/models/femme_meshy.glb',
