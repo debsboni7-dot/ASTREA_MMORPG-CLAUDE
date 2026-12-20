@@ -36,6 +36,7 @@
       // Sans personnage sélectionné, le mannequin temporaire reste visible dans le prototype.
       if (propsOk) ASTREA.Props.build(scene);
       ASTREA.Scenery.build(scene, world, renderer);
+      ASTREA.EnvironmentDetail.build(scene, world);
       ASTREA.Options.attach({renderer:renderer,camera:tpCam,scenery:ASTREA.Scenery});
       // Accès lecture seule pour les tests automatisés (quality-control).
       ASTREA.debug = { renderer: renderer, scene: scene, camera: camera, world: world, player: player, tpCam: tpCam,
