@@ -1,20 +1,38 @@
-// Options ASTREA : préférences locales appliquées au prototype courant.
+// Options ASTREA : préférences locales et profils graphiques adaptatifs.
 window.ASTREA = window.ASTREA || {};
 ASTREA.Options = (function () {
   'use strict';
   const KEY='astrea.prototype.settings.v1';
   const DEFAULTS={quality:'high',shadows:true,cameraSensitivity:1,invertY:false,uiScale:1,showFps:false};
   let settings=Object.assign({},DEFAULTS),runtime={renderer:null,camera:null,scenery:null};
-  function load(){try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);settings={quality:['low','medium','high'].includes(v.quality)?v.quality:DEFAULTS.quality,shadows:typeof v.shadows==='boolean'?v.shadows:DEFAULTS.shadows,cameraSensitivity:Number.isFinite(Number(v.cameraSensitivity))?Math.max(.5,Math.min(2,Number(v.cameraSensitivity))):DEFAULTS.cameraSensitivity,invertY:typeof v.invertY==='boolean'?v.invertY:DEFAULTS.invertY,uiScale:Number.isFinite(Number(v.uiScale))?Math.max(.85,Math.min(1.2,Number(v.uiScale))):DEFAULTS.uiScale,showFps:typeof v.showFps==='boolean'?v.showFps:DEFAULTS.showFps};}}catch(e){settings=Object.assign({},DEFAULTS);console.warn('[ASTREA options] Préférences locales indisponibles',e);}}
+  function load(){
+    try {
+      const raw=localStorage.getItem(KEY);
+      if(raw){
+        const v=JSON.parse(raw);
+        settings={
+          quality:['low','medium','high'].includes(v.quality)?v.quality:DEFAULTS.quality,
+          shadows:typeof v.shadows==='boolean'?v.shadows:DEFAULTS.shadows,
+          cameraSensitivity:Number.isFinite(Number(v.cameraSensitivity))?Math.max(.5,Math.min(2,Number(v.cameraSensitivity))):DEFAULTS.cameraSensitivity,
+          invertY:typeof v.invertY==='boolean'?v.invertY:DEFAULTS.invertY,
+          uiScale:Number.isFinite(Number(v.uiScale))?Math.max(.85,Math.min(1.2,Number(v.uiScale))):DEFAULTS.uiScale,
+          showFps:typeof v.showFps==='boolean'?v.showFps:DEFAULTS.showFps
+        };
+      }
+    } catch(e) { settings=Object.assign({},DEFAULTS); console.warn('[ASTREA options] Préférences locales indisponibles',e); }
+    return get();
+  }
   function save(){try{localStorage.setItem(KEY,JSON.stringify(settings));}catch(e){console.warn('[ASTREA options] Sauvegarde impossible',e);}}
   function get(){return Object.assign({},settings);}
+  function pixelRatioCap(){
+    const mobile=window.matchMedia('(pointer: coarse)').matches||window.innerWidth<700;
+    if(settings.quality==='low')return mobile?.8:1;
+    if(settings.quality==='medium')return mobile?1:1.25;
+    return mobile?1.2:1.5;
+  }
   function apply(){
-    if(runtime.renderer){
-      const ratio=window.devicePixelRatio||1;
-      const cap=settings.quality==='low'?.85:settings.quality==='medium'?1.1:1.5;
-      runtime.renderer.setPixelRatio(Math.min(ratio,cap));
-    }
-    if(runtime.scenery&&runtime.scenery.setShadows)runtime.scenery.setShadows(!!settings.shadows);
+    if(runtime.renderer)runtime.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,pixelRatioCap()));
+    if(runtime.scenery&&runtime.scenery.setShadows)runtime.scenery.setShadows(!!settings.shadows,settings.quality);
     document.documentElement.style.setProperty('--astrea-ui-scale',String(settings.uiScale));
     document.documentElement.style.fontSize=(16*settings.uiScale)+'px';
     document.body.classList.toggle('astrea-show-fps',!!settings.showFps);
@@ -44,5 +62,5 @@ ASTREA.Options = (function () {
     function initValues(){q.value=settings.quality;s.checked=settings.shadows;c.value=String(settings.cameraSensitivity);y.checked=settings.invertY;u.value=String(settings.uiScale);f.checked=settings.showFps;}
     apply();
   }
-  return {init:init,get:get,set:set,attach:attach,apply:apply};
+  return {init:init,load:load,get:get,set:set,attach:attach,apply:apply,pixelRatioCap:pixelRatioCap};
 })();
