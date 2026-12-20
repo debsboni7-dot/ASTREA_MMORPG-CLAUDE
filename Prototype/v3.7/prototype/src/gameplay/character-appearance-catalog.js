@@ -2,6 +2,26 @@
 // que des clés ; seules les entrées de ce manifeste peuvent devenir des URL GLB.
 window.ASTREA = window.ASTREA || {};
 
+window.ASTREA_CHARACTER_APPEARANCE_MANIFEST = window.ASTREA_CHARACTER_APPEARANCE_MANIFEST || {
+  appearances: {
+    human_male: {
+      modelUrl: 'assets/models/meshy-aa867a04.glb',
+      animations: {
+        Idle: 'assets/models/meshy-3022aeb6.glb',
+        Walk: 'assets/models/meshy-aa867a04-walking.glb'
+      }
+    },
+    human_female: {
+      modelUrl: 'assets/models/femme_meshy.glb',
+      animations: {
+        Idle: 'assets/models/femme_idle.glb',
+        Walk: 'assets/models/femme_walk.glb'
+      }
+    }
+  },
+  equipment: {}
+};
+
 ASTREA.CharacterAppearanceCatalog = (function () {
   function safeAssetPath(value) {
     return typeof value === 'string' &&

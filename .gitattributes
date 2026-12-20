@@ -6,3 +6,9 @@
 *.jpeg filter=lfs diff=lfs merge=lfs -text
 *.webp filter=lfs diff=lfs merge=lfs -text
 *.wav filter=lfs diff=lfs merge=lfs -text
+Prototype/v3.7/prototype/assets/models/meshy-aa867a04.glb -filter -diff -merge -text
+Prototype/v3.7/prototype/assets/models/meshy-3022aeb6.glb -filter -diff -merge -text
+Prototype/v3.7/prototype/assets/models/meshy-aa867a04-walking.glb -filter -diff -merge -text
+Prototype/v3.7/prototype/assets/models/femme_meshy.glb -filter -diff -merge -text
+Prototype/v3.7/prototype/assets/models/femme_idle.glb -filter -diff -merge -text
+Prototype/v3.7/prototype/assets/models/femme_walk.glb -filter -diff -merge -text

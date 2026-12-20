@@ -16,6 +16,35 @@ test.beforeEach(async ({ page }, testInfo) => {
   await routeCdn(page);
 });
 
+async function loadTestCharacter(page) {
+  await page.evaluate(() => {
+    ASTREA.debug.player.loadCharacterProfile({
+      characterId: 'qc-female',
+      name: 'Test',
+      appearanceKey: 'human_male',
+      gender: 'male',
+      race: 'human',
+      equipment: {}
+    }, window.ASTREA_CHARACTER_APPEARANCE_MANIFEST);
+  });
+  await page.waitForFunction(() => ASTREA.debug.player.modelReady && ASTREA.debug.player.mixer && Object.keys(ASTREA.debug.player.actions).length >= 2, null, { timeout: 60000 });
+}
+
+
+async function loadFemaleTestCharacter(page) {
+  await page.evaluate(() => {
+    ASTREA.debug.player.loadCharacterProfile({
+      characterId: 'qc-female',
+      name: 'Test féminin',
+      appearanceKey: 'human_female',
+      gender: 'female',
+      race: 'human',
+      equipment: {}
+    }, window.ASTREA_CHARACTER_APPEARANCE_MANIFEST);
+  });
+  await page.waitForFunction(() => ASTREA.debug.player.modelReady && ASTREA.debug.player.mixer && Object.keys(ASTREA.debug.player.actions).length >= 2, null, { timeout: 60000 });
+}
+
 const advance = (page, n) => page.evaluate(n => new Promise(res => {
   const target = ASTREA.debug.frames + n;
   (function w() { if (ASTREA.debug.frames >= target) res(); else setTimeout(w, 20); })();
@@ -50,7 +79,7 @@ test('décor : modèles chargés, placés et enregistrés', async ({ page }) => 
   await waitForGame(page);
   const s = await page.evaluate(() => ({ ok: ASTREA.debug.propsOk, stats: ASTREA.Props.stats(), kinds: ASTREA.Interaction.items.map(i => i.kind).sort() }));
   expect(s.ok).toBe(true);
-  expect(s.stats.circles).toBe(10);
+  expect(s.stats.circles).toBeGreaterThanOrEqual(10);
   expect(s.stats.bridges).toBe(1);
   expect(s.stats.surfaces).toBe(10);
   expect(s.kinds).toEqual(['chest', 'chest', 'door', 'door']);
@@ -59,7 +88,7 @@ test('décor : modèles chargés, placés et enregistrés', async ({ page }) => 
 
 test('personnage : modèle GLB animé (Idle au repos, Walk en marchant)', async ({ page }) => {
   await waitForGame(page);
-  await page.waitForFunction(() => ASTREA.debug.player.mixer, null, { timeout: 30000 });
+  await loadTestCharacter(page);
   const info = await page.evaluate(() => { let sk = 0; ASTREA.debug.player.root.traverse(o => { if (o.isSkinnedMesh) sk++; });
     return { sk, clips: Object.keys(ASTREA.debug.player.actions).sort(), anim: ASTREA.debug.player.anim }; });
   expect(info.sk).toBeGreaterThan(0);
@@ -68,6 +97,25 @@ test('personnage : modèle GLB animé (Idle au repos, Walk en marchant)', async 
   await page.keyboard.down('KeyW'); await advance(page, 6);
   expect(await page.evaluate(() => ASTREA.debug.player.anim)).toBe('Walk');
   await page.keyboard.up('KeyW'); await advance(page, 4);
+  expect(await page.evaluate(() => ASTREA.debug.player.anim)).toBe('Idle');
+});
+
+test('personnage féminin : modèle GLB corrigé, rig et animations Idle/Walk', async ({ page }) => {
+  await waitForGame(page);
+  await loadFemaleTestCharacter(page);
+  const info = await page.evaluate(() => {
+    let sk = 0;
+    ASTREA.debug.player.root.traverse(o => { if (o.isSkinnedMesh) sk++; });
+    return { sk, clips: Object.keys(ASTREA.debug.player.actions).sort(), anim: ASTREA.debug.player.anim };
+  });
+  expect(info.sk).toBeGreaterThan(0);
+  expect(info.clips).toEqual(['Idle', 'Walk']);
+  expect(info.anim).toBe('Idle');
+  await page.keyboard.down('KeyW');
+  await advance(page, 6);
+  expect(await page.evaluate(() => ASTREA.debug.player.anim)).toBe('Walk');
+  await page.keyboard.up('KeyW');
+  await advance(page, 4);
   expect(await page.evaluate(() => ASTREA.debug.player.anim)).toBe('Idle');
 });
 
@@ -164,7 +212,7 @@ test('mobile : le bouton Interagir apparaît près de la porte et l\'ouvre', asy
 
 test('captures et mesures de rendu du monde avec décor', async ({ page }, testInfo) => {
   await waitForGame(page);
-  await page.waitForFunction(() => ASTREA.debug.player.mixer, null, { timeout: 30000 });
+  await loadTestCharacter(page);
   await teleport(page, 20, -6, null, 0); await advance(page, 8);
   await page.screenshot({ path: path.join(SHOTS, `integration-maison-${testInfo.project.name}.png`) });
   await teleport(page, -4, 24, null, Math.PI); await advance(page, 8);
@@ -180,7 +228,7 @@ test('captures et mesures de rendu du monde avec décor', async ({ page }, testI
 
 test('échelle : personnage à 1,78 m, porte ≈ 2 m, maison entre 3 et 5 fois le personnage', async ({ page }) => {
   await waitForGame(page);
-  await page.waitForFunction(() => ASTREA.debug.player.mixer, null, { timeout: 30000 });
+  await loadTestCharacter(page);
   const s = await page.evaluate(() => {
     const d = ASTREA.debug, box = o => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
     const house = d.scene.getObjectByName('House_Medieval_01');

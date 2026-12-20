@@ -14,6 +14,8 @@ async function boot(page) {
   await page.goto('/');
   await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
   await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
+  await page.locator('#main-play').click();
+  await page.waitForFunction(() => document.getElementById('screen-select').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
 }
 const isActive = (page, id) => page.evaluate(id => document.getElementById(id).classList.contains('active'), id);
 const busy = page => page.evaluate(() => ASTREA.Screens.isBusy());
@@ -23,15 +25,21 @@ test('démarrage : l\'écran de sélection est affiché, pas le HUD', async ({ p
   await boot(page);
   expect(await isActive(page, 'screen-select')).toBe(true);
   expect(await isActive(page, 'screen-hud')).toBe(false);
-  expect(await page.locator('#cards .card').count()).toBe(5);
+  expect(await page.locator('#cards .card').count()).toBe(0);
+  await expect(page.locator('#cards .select-empty')).toContainText('Créer');
   expect(await page.evaluate(() => ASTREA.Game.started())).toBe(false);
   expect(errors.filter(e => e.startsWith('pageerror')), 'erreurs bloquantes').toEqual([]);
 });
 
-test('sélection : clic sur une carte, puis « Jouer » lance une transition stylée vers le HUD', async ({ page }) => {
+test('sélection : créer un profil, le choisir, puis « Jouer » lance le HUD', async ({ page }) => {
   await boot(page);
-  await page.locator('#cards .card').nth(2).click();
-  expect(await page.locator('#cards .card.selected').getAttribute('data-index')).toBe('2');
+  await page.click('#btn-create');
+  await page.waitForFunction(() => document.getElementById('modal-character-editor').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
+  await page.locator('#editor-name').fill('Kael');
+  await page.locator('#editor-save').click();
+  await page.waitForFunction(() => !document.getElementById('modal-character-editor').classList.contains('active'), null, { timeout: 10000 });
+  await page.locator('#cards .card').first().click();
+  expect(await page.locator('#cards .card.selected').getAttribute('data-index')).toBe('0');
   await page.click('#btn-play');
   // La transition est visible : balayage lumineux actif et écran de sélection en cours de sortie
   await page.waitForFunction(() => document.getElementById('fx').classList.contains('on'), null, { timeout: 5000 });
@@ -51,9 +59,11 @@ test('transitions : style défini (opacité, échelle, flou) et désactivé avec
   await page.reload();
   await page.waitForFunction(() => window.ASTREA && window.ASTREA.debug, null, { timeout: 60000 });
   await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
+  await page.locator('#main-play').click();
+  await page.waitForFunction(() => document.getElementById('screen-select').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   const t0 = Date.now();
-  await page.click('#btn-play');
-  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
+  await page.locator('#btn-back').click();
+  await page.waitForFunction(() => document.getElementById('screen-main').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 3000 });
   expect(Date.now() - t0, 'transition instantanée avec réduction de mouvement').toBeLessThan(3000);
 });
 
@@ -68,17 +78,19 @@ test('HUD : barres, quête vide, 10 raccourcis, message pour un raccourci vide',
   await expect(page.locator('#hud-msg')).toContainText('Aucune technique équipée');
 });
 
-test('inventaire : I ouvre, onglets changent, Trier désactivé, Échap ferme', async ({ page }) => {
+test('inventaire : I ouvre, catégories changent, tri alphabétique, Échap ferme', async ({ page }) => {
   await boot(page);
   await page.click('#btn-play');
   await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   await page.keyboard.press('KeyI');
   await page.waitForFunction(() => document.getElementById('modal-inventory').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
-  expect(await page.locator('#inv-tabs .tab').count()).toBe(4);
-  await page.locator('#inv-tabs .tab').nth(1).click();
+  expect(await page.locator('#inv-tabs .tab').count()).toBe(13);
+  await page.locator('#inv-tabs .tab').nth(4).click();
   expect(await page.locator('#inv-tabs .tab.active').textContent()).toContain('Consommables');
-  expect(await page.locator('#inv-sort').isDisabled()).toBe(true);
-  expect(await page.locator('#inv-gold').textContent()).toBe('0');
+  expect(await page.locator('#inv-sort').isEnabled()).toBe(true);
+  await page.locator('#inv-sort').click();
+  await expect(page.locator('#inv-sort')).toHaveText('Trier Z → A');
+  expect(await page.locator('#inv-gold').textContent()).toBe('1200');
   expect(await page.locator('#inv-grid .cell').count()).toBe(40);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !ASTREA.Screens.modalOpen() && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
@@ -113,11 +125,15 @@ test('blocage : un panneau ouvert suspend les déplacements', async ({ page }) =
   await page.keyboard.press('Escape');
 });
 
-test('création et suppression : non implémentées, explication affichée', async ({ page }) => {
+test('éditeur : ouverture, sauvegarde locale et fermeture', async ({ page }) => {
   await boot(page);
   await page.click('#btn-create');
-  await expect(page.locator('#select-msg')).toContainText('Indisponible');
-  await page.click('#btn-delete');
-  await expect(page.locator('#select-msg')).toContainText('Indisponible');
+  await page.waitForFunction(() => document.getElementById('modal-character-editor').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
+  await expect(page.locator('#editor-name')).toBeVisible();
+  await page.locator('#editor-name').fill('Astra');
+  await page.locator('#editor-save').click();
+  await page.waitForFunction(() => !document.getElementById('modal-character-editor').classList.contains('active'), null, { timeout: 10000 });
+  await expect(page.locator('#cards .card')).toContainText('Astra');
+  expect(await page.evaluate(() => ASTREA.Select.selectedProfile().name)).toBe('Astra');
   expect(await isActive(page, 'screen-select')).toBe(true);
 });
