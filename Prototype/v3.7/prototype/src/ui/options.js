@@ -26,7 +26,7 @@ ASTREA.Options = (function () {
   function get(){return Object.assign({},settings);}
   function pixelRatioCap(){
     const mobile=window.matchMedia('(pointer: coarse)').matches||window.innerWidth<700;
-    if(settings.quality==='low')return mobile?.8:1;
+    if(settings.quality==='low')return mobile ? 0.8 : 1;
     if(settings.quality==='medium')return mobile?1:1.25;
     return mobile?1.2:1.5;
   }
