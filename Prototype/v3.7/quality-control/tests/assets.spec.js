@@ -194,7 +194,7 @@ test('captures et mesures de rendu du monde avec décor', async ({ page }, testI
 
 test('échelle : personnage à 1,78 m, porte ≈ 2 m, maison entre 3 et 5 fois le personnage', async ({ page }) => {
   await waitForGame(page);
-  await page.waitForFunction(() => ASTREA.debug.player.mixer, null, { timeout: 30000 });
+  await loadTestCharacter(page);
   const s = await page.evaluate(() => {
     const d = ASTREA.debug, box = o => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
     const house = d.scene.getObjectByName('House_Medieval_01');
