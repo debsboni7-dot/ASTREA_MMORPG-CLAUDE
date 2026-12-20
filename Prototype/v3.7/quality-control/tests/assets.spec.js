@@ -21,13 +21,13 @@ async function loadTestCharacter(page) {
     ASTREA.debug.player.loadCharacterProfile({
       characterId: 'qc-female',
       name: 'Test',
-      appearanceKey: 'human_female',
-      gender: 'female',
+      appearanceKey: 'human_male',
+      gender: 'male',
       race: 'human',
       equipment: {}
     }, window.ASTREA_CHARACTER_APPEARANCE_MANIFEST);
   });
-  await page.waitForFunction(() => ASTREA.debug.player.mixer, null, { timeout: 30000 });
+  await page.waitForFunction(() => ASTREA.debug.player.modelReady && ASTREA.debug.player.mixer && Object.keys(ASTREA.debug.player.actions).length >= 2, null, { timeout: 60000 });
 }
 
 const advance = (page, n) => page.evaluate(n => new Promise(res => {
