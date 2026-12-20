@@ -62,8 +62,8 @@ test('transitions : style défini (opacité, échelle, flou) et désactivé avec
   await page.locator('#main-play').click();
   await page.waitForFunction(() => document.getElementById('screen-select').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   const t0 = Date.now();
-  await page.click('#btn-play');
-  await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
+  await page.locator('#btn-back').click();
+  await page.waitForFunction(() => document.getElementById('screen-main').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 3000 });
   expect(Date.now() - t0, 'transition instantanée avec réduction de mouvement').toBeLessThan(3000);
 });
 
@@ -78,17 +78,19 @@ test('HUD : barres, quête vide, 10 raccourcis, message pour un raccourci vide',
   await expect(page.locator('#hud-msg')).toContainText('Aucune technique équipée');
 });
 
-test('inventaire : I ouvre, onglets changent, Trier désactivé, Échap ferme', async ({ page }) => {
+test('inventaire : I ouvre, catégories changent, tri alphabétique, Échap ferme', async ({ page }) => {
   await boot(page);
   await page.click('#btn-play');
   await page.waitForFunction(() => ASTREA.Game.started() && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
   await page.keyboard.press('KeyI');
   await page.waitForFunction(() => document.getElementById('modal-inventory').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
-  expect(await page.locator('#inv-tabs .tab').count()).toBe(4);
-  await page.locator('#inv-tabs .tab').nth(1).click();
+  expect(await page.locator('#inv-tabs .tab').count()).toBe(13);
+  await page.locator('#inv-tabs .tab').nth(4).click();
   expect(await page.locator('#inv-tabs .tab.active').textContent()).toContain('Consommables');
-  expect(await page.locator('#inv-sort').isDisabled()).toBe(true);
-  expect(await page.locator('#inv-gold').textContent()).toBe('0');
+  expect(await page.locator('#inv-sort').isEnabled()).toBe(true);
+  await page.locator('#inv-sort').click();
+  await expect(page.locator('#inv-sort')).toHaveText('Trier Z → A');
+  expect(await page.locator('#inv-gold').textContent()).toBe('1200');
   expect(await page.locator('#inv-grid .cell').count()).toBe(40);
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !ASTREA.Screens.modalOpen() && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
