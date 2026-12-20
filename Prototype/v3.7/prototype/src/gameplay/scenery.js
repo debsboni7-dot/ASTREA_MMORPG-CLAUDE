@@ -42,7 +42,7 @@ ASTREA.Scenery = (function () {
   };
   Builder.prototype.mesh = function (m) { return new THREE.Mesh(this.geometry(), m || mat()); };
 
-  let H = null, scene = null, sun = null, sky = null, clouds = null, waterTex = null, blades = null, windmillPos = null, rendererRef = null, shadowQuality = 'high', shadowAnchor = null;
+  let H = null, scene = null, sun = null, sky = null, clouds = null, waterTex = null, blades = null, windmillPos = null, rendererRef = null, shadowQuality = 'high', shadowAnchor = null, shadowDirty = true;
   const colliders = { boxes: 0, circles: 0 };
   function colBox(x, z, hw, hd) { const P = ASTREA.Props; if (P && P.addBox) { P.addBox(x - hw, z - hd, x + hw, z + hd); colliders.boxes++; } }
   function colCirc(x, z, r) { const P = ASTREA.Props; if (P && P.addCircle) { P.addCircle(x, z, r); colliders.circles++; } }
