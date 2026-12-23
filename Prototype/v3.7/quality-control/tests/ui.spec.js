@@ -61,10 +61,11 @@ test('transitions : style défini (opacité, échelle, flou) et désactivé avec
   await page.waitForFunction(() => ASTREA.debug.frames >= 3, null, { timeout: 60000 });
   await page.locator('#main-play').click();
   await page.waitForFunction(() => document.getElementById('screen-select').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 15000 });
-  const t0 = Date.now();
+  const reducedTransition = await page.locator('#screen-select').evaluate(el => getComputedStyle(el).transitionDuration);
+  expect(reducedTransition.split(',').every(value => parseFloat(value) === 0),
+    'aucune transition CSS lorsque prefers-reduced-motion est actif').toBe(true);
   await page.locator('#btn-back').click();
-  await page.waitForFunction(() => document.getElementById('screen-main').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 3000 });
-  expect(Date.now() - t0, 'transition instantanée avec réduction de mouvement').toBeLessThan(3000);
+  await page.waitForFunction(() => document.getElementById('screen-main').classList.contains('active') && !ASTREA.Screens.isBusy(), null, { timeout: 10000 });
 });
 
 test('HUD : barres, quête vide, 10 raccourcis, message pour un raccourci vide', async ({ page }) => {
