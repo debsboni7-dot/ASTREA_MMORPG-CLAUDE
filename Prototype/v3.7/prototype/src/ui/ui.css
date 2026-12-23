@@ -166,3 +166,16 @@ body { font-size: calc(1rem * var(--astrea-ui-scale, 1)); }
   .character-editor-panel { max-height:94vh; overflow:auto; }
   #cards { gap:4px; }
 }
+
+/* Accessibilité : supprimer les animations non essentielles si l'utilisateur réduit les mouvements. */
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .screen.active,
+  .screen.leaving,
+  .card,
+  .card:hover {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
