@@ -1,55 +1,58 @@
-# ASTREA – Prototype web
+# ASTREA v3.7 – prototype navigateur
 
-Premier prototype jouable dans le navigateur, sans installation locale.
+Le prototype v3.7 est la version web jouable de référence du dépôt. Il sert à valider les fondations visuelles et les interactions d'ASTREA ; il ne constitue pas encore le MMORPG complet.
 
-**Statut : validé en Chromium headless uniquement.** Les tests automatisés (`quality-control/`) passent sur Chromium, profils bureau et mobile émulé. Ils ne couvrent ni Safari iOS, ni Firefox, ni un vrai téléphone. Le FPS mesuré en test provient d'un rendu logiciel et ne représente pas un appareil réel.
+## État et périmètre
 
-## Contenu
-- Monde : terrain procédural, éclairage et brouillard (`src/core/world.js`).
-- Entrées : clavier (ZQSD sur AZERTY, WASD sur QWERTY, Maj pour courir), joystick tactile, glissement d'écran pour la caméra, molette pour le zoom (`src/core/input.js`).
-- Caméra à la troisième personne (`src/core/camera.js`).
-- Personnage : déplacement relatif à la caméra et chargement GLB optionnel (`src/gameplay/player.js`).
-- Boucle de jeu et adaptation simple de la qualité (`src/main.js`).
-- Moteur : Three.js r128 (WebGL).
+- Rendu 3D temps réel avec Three.js r128 et WebGL.
+- Monde de démonstration avec terrain, éclairage, brouillard et éléments de décor procéduraux.
+- Caméra à la troisième personne et contrôles clavier/tactiles.
+- Menus, sélection et création de personnage, aperçu 3D, HUD, minimap, quêtes, raccourcis, inventaire et interfaces annexes.
+- Chargement de modèles GLB depuis `assets/models/` et ressources visuelles depuis `assets/`.
+- Code organisé entre `src/core/`, `src/gameplay/` et `src/ui/`.
 
-## Structure
-```
-prototype/
-├── index.html
-├── README.md
-├── assets/models/        modèles GLB (hero.glb attendu)
-└── src/
-    ├── main.js
-    ├── core/             monde, entrées, caméra
-    └── gameplay/         joueur
-```
+Les écrans et systèmes présents dans cette version sont des fondations de prototype. Leur présence dans l'interface ne signifie pas que toutes les fonctionnalités de jeu, la persistance ou les services en ligne sont terminés.
 
-## Lancer en local (PC ou Mac)
-Les scripts sont chargés depuis cdnjs et jsDelivr : une connexion réseau est nécessaire. Ouvrir `prototype/index.html` directement peut bloquer le chargement de GLB selon le navigateur ; utiliser un petit serveur statique, par exemple :
-```
-cd prototype
+## Lancer localement
+
+Depuis la racine du dépôt, avec Python 3 installé :
+
+```bash
+cd Prototype/v3.7/prototype
 python3 -m http.server 8000
 ```
-puis ouvrir http://localhost:8000.
 
-## Lancer sur téléphone Android
-Le plus simple est de publier le prototype sur GitHub Pages (étapes ci-dessous), puis d'ouvrir l'adresse dans Chrome.
+Ouvrir ensuite http://localhost:8000 dans un navigateur. Un serveur HTTP local est préférable à l'ouverture directe de `index.html`, notamment pour le chargement des modules et des fichiers GLB.
 
-## Publier sur GitHub (depuis un téléphone)
-1. Ouvrir le dépôt `ASTREA_MMORPG-CLAUDE` dans le navigateur mobile, connecté à votre compte.
-2. Ajouter le dossier `prototype/` avec ses fichiers : bouton « Add file » > « Upload files », en conservant la même arborescence (GitHub accepte le glisser-déposer de dossiers entiers depuis un ordinateur ; depuis un téléphone, il faut ajouter les fichiers un par un ou utiliser l'application GitHub).
-3. Ajouter le fichier `.github/workflows/pages.yml` fourni dans l'archive.
-4. Dans « Settings » > « Pages », choisir « GitHub Actions » comme source.
-5. Ouvrir l'onglet « Actions » et attendre la fin du workflow « Deploy prototype ».
-6. L'adresse du prototype s'affiche dans l'onglet « Environments » ou dans les paramètres Pages.
+Le prototype charge certaines dépendances web externes : une connexion Internet peut donc être nécessaire.
 
-Une méthode plus fiable reste de déposer les fichiers depuis un ordinateur, ou via un outil connecté au dépôt.
+## Tester
 
-## Modèles
-Le fichier `hero.glb` (Meshy) doit être placé dans `prototype/assets/models/`. Sans lui, la capsule temporaire est utilisée.
+Les contrôles automatisés sont regroupés dans `Prototype/v3.7/quality-control/`.
+
+```bash
+cd Prototype/v3.7/quality-control
+npm ci
+npx playwright install chromium
+npm run verify
+```
+
+Le workflow GitHub Actions **ASTREA v3.7 Browser Verification** exécute également cette vérification sur les pull requests ciblant `main`. Les résultats les plus récents doivent être consultés dans l'onglet Actions ; les rapports historiques ne prouvent pas l'état d'un commit plus récent.
+
+## Jouer sur téléphone
+
+Le site de prévisualisation GitHub Pages est publié à partir de la branche `main` :
+
+https://debsboni7-dot.github.io/ASTREA_MMORPG-CLAUDE/
+
+Ouvrir ce lien dans Chrome sur Android. Les tests Chromium avec profil mobile émulé ne remplacent pas un essai sur un appareil physique. Safari iOS, Firefox et les performances sur appareils réels doivent être vérifiés séparément.
 
 ## Limites connues
-- Pas encore de collisions, d'eau, de végétation ni de réseau.
-- Pas de menus ni d'interface de jeu au-delà du HUD minimal.
-- Tests réels à effectuer sur appareils : Android (Chrome), iOS (Safari), PC et Mac.
-- `Equipment/` et `Magic/` restent vides, comme décidé.
+
+- Le prototype n'est pas encore un MMORPG complet ni un service multijoueur de production.
+- Le serveur autoritaire, l'authentification, les comptes, la persistance durable et le déploiement réseau restent à développer ou à valider.
+- Le combat, la magie et les systèmes de progression complets ne sont pas finalisés.
+- Les performances CI, souvent mesurées avec rendu logiciel, ne représentent pas le FPS d'un téléphone ou d'un GPU réel.
+- Les modèles et ressources doivent encore faire l'objet des vérifications de qualité, de provenance et de droits nécessaires avant une distribution commerciale.
+
+Pour l'architecture globale et l'état des moteurs, consulter le [README du dépôt](../../../README.md) et les documents de référence dans `Documentation/`.
