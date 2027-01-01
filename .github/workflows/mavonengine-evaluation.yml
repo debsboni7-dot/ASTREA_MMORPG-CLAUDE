@@ -28,3 +28,21 @@ jobs:
         run: npm install
       - name: Verify installed dependency tree
         run: npm run verify:install
+
+  upstream-template-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch official MavonEngine template
+        run: git clone --depth 1 --branch dev https://github.com/MavonEngine/Core.git /tmp/mavonengine
+      - name: Install official multiplayer template
+        working-directory: /tmp/mavonengine/packages/multiplayer-template
+        run: npm install
+      - name: Typecheck official multiplayer template
+        working-directory: /tmp/mavonengine/packages/multiplayer-template
+        run: npm run typecheck
+      - name: Build official multiplayer template
+        working-directory: /tmp/mavonengine/packages/multiplayer-template
+        run: npm run build
