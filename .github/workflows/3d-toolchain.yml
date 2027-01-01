@@ -1,0 +1,44 @@
+name: DEBS Dev 3D Toolchain Checks
+
+on:
+  push:
+    branches:
+      - experiment/unreal-blender-toolchain
+    paths:
+      - 'Tools/3D-Pipeline/**'
+      - '.github/workflows/3d-toolchain.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'Tools/3D-Pipeline/**'
+      - '.github/workflows/3d-toolchain.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blender-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Verify Blender background startup
+        run: blender --background --factory-startup --python-expr "import bpy; print('Blender', bpy.app.version_string)"
+      - name: Export and validate a sample GLB
+        run: |
+          blender --background --factory-startup --python Tools/3D-Pipeline/blender_export_glb.py -- --output /tmp/debs-dev-toolchain-smoke-test.glb
+          test -s /tmp/debs-dev-toolchain-smoke-test.glb
+
+  unreal-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unreal preflight script
+        run: python3 -m py_compile Tools/3D-Pipeline/check_unreal.py
+      - name: Report engine availability
+        run: python3 Tools/3D-Pipeline/check_unreal.py
