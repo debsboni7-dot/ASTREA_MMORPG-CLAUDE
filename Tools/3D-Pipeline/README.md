@@ -18,7 +18,10 @@ This shared tooling area documents and validates the 3D pipeline for DEBS Dev pr
 2. Obtain Unreal Engine through Epic's official distribution / GitHub access process: https://www.unrealengine.com/ and https://github.com/UnrealEngine
 3. Set `UE_ROOT` to the installed engine directory, then run:
    `python3 Tools/3D-Pipeline/check_unreal.py`
-4. Export the current Blender scene to a binary glTF file with:\n   `blender --background scene.blend --python Tools/3D-Pipeline/blender_export_glb.py -- --output Builds/asset.glb`\n   Add `--selected-only` to restrict export to selected mesh objects, or `--apply-modifiers` to apply modifiers.\n5. Use Blender in background mode for repeatable asset conversion and validation. Keep source .blend files separate from exported runtime assets.
+4. Export the current Blender scene to a binary glTF file with:
+   `blender --background scene.blend --python Tools/3D-Pipeline/blender_export_glb.py -- --output Builds/asset.glb`
+   Add `--selected-only` to restrict export to selected mesh objects, or `--apply-modifiers` to apply modifiers.
+5. Use Blender in background mode for repeatable asset conversion and validation. Keep source .blend files separate from exported runtime assets.
 
 ## License and access
 Unreal Engine is subject to Epic's Unreal Engine EULA and repository access rules. Blender is GPL-licensed software. Review the licenses of individual assets and add-ons before redistribution.
