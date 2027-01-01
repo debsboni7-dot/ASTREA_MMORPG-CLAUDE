@@ -1,0 +1,48 @@
+name: MavonEngine isolated evaluation
+
+on:
+  push:
+    branches:
+      - experiment/mavonengine-evaluation
+    paths:
+      - "Experiments/MavonEngine/**"
+      - ".github/workflows/mavonengine-evaluation.yml"
+  pull_request:
+    paths:
+      - "Experiments/MavonEngine/**"
+      - ".github/workflows/mavonengine-evaluation.yml"
+  workflow_dispatch:
+
+jobs:
+  install-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Experiments/MavonEngine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install isolated engine dependencies
+        run: npm install
+      - name: Verify installed dependency tree
+        run: npm run verify:install
+
+  upstream-template-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch official MavonEngine template
+        run: git clone --depth 1 --branch dev https://github.com/MavonEngine/Core.git /tmp/mavonengine
+      - name: Install official multiplayer template
+        working-directory: /tmp/mavonengine/packages/multiplayer-template
+        run: npm install
+      - name: Typecheck official multiplayer template
+        working-directory: /tmp/mavonengine/packages/multiplayer-template
+        run: npm run typecheck
+      - name: Build official multiplayer template
+        working-directory: /tmp/mavonengine/packages/multiplayer-template
+        run: npm run build
