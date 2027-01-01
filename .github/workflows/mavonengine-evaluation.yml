@@ -1,0 +1,32 @@
+name: MavonEngine isolated evaluation
+
+on:
+  push:
+    branches:
+      - experiment/mavonengine-evaluation
+    paths:
+      - "Experiments/MavonEngine/**"
+      - ".github/workflows/mavonengine-evaluation.yml"
+  pull_request:
+    paths:
+      - "Experiments/MavonEngine/**"
+      - ".github/workflows/mavonengine-evaluation.yml"
+  workflow_dispatch:
+
+jobs:
+  install-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Experiments/MavonEngine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Experiments/MavonEngine/package.json
+      - name: Install isolated engine dependencies
+        run: npm install
+      - name: Verify installed dependency tree
+        run: npm run verify:install
