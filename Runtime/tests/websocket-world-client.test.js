@@ -123,3 +123,33 @@ test("browser WebSocket client clears stale replicated state after an unexpected
   assert.equal(state.revision, 0);
   assert.equal(state.players.length, 0);
 });
+
+
+test("browser WebSocket client rejects a pending leave immediately when the socket disconnects", async () => {
+  FakeBrowserWebSocket.instances.length = 0;
+  const client = createWebSocketWorldClient({
+    url: "wss://game.astrea.example/world/realtime",
+    sessionToken: "token",
+    WebSocketImpl: FakeBrowserWebSocket
+  });
+  const connecting = client.connect();
+  const socket = FakeBrowserWebSocket.instances[0];
+  socket.open();
+  socket.receive({ type: "authenticated", playerId: "player-1" });
+  socket.receive({
+    type: "world.snapshot",
+    snapshot: {
+      type: "world.snapshot", worldId: "astrea-starter", revision: 1, serverTick: 1,
+      state: { players: [{ id: "player-1", x: 0, z: 0, moving: false }] }
+    }
+  });
+  await connecting;
+
+  const leaving = client.leave();
+  assert.deepEqual(socket.sent.at(-1), { type: "leave" });
+  socket.close();
+
+  await assert.rejects(leaving, /ASTREA realtime connection closed/);
+  assert.equal(client.getState().connected, false);
+  assert.equal(client.getState().players.length, 0);
+});
