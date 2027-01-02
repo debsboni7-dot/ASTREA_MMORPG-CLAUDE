@@ -31,6 +31,7 @@ export function createWebSocketWorldClient({
   let syncResolve;
   let syncReject;
   let leaveResolve;
+  let leaveReject;
 
   const snapshotState = () => Object.freeze({
     connected,
@@ -200,8 +201,18 @@ export function createWebSocketWorldClient({
           notify();
           const error = new Error("ASTREA realtime connection closed");
           connectReject?.(error);
+          connectResolve = undefined;
+          connectReject = undefined;
           syncReject?.(error);
-          for (const command of pending.keys()) settleCommand(command, error);
+          syncResolve = undefined;
+          syncReject = undefined;
+          if (leaveResolve) {
+            const rejectLeave = leaveReject;
+            leaveResolve = undefined;
+            leaveReject = undefined;
+            rejectLeave?.(error);
+          }
+          for (const command of [...pending.keys()]) settleCommand(command, error);
         });
       });
     },
@@ -228,15 +239,20 @@ export function createWebSocketWorldClient({
     leave() {
       if (!connected) return Promise.resolve(snapshotState());
       return new Promise((resolve, reject) => {
-        leaveResolve = resolve;
         const timer = setTimeout(() => {
           leaveResolve = undefined;
+          leaveReject = undefined;
           reject(new Error("ASTREA leave acknowledgement timed out"));
         }, 5000);
-        const previous = leaveResolve;
         leaveResolve = value => {
           clearTimeout(timer);
-          previous(value);
+          leaveResolve = undefined;
+          leaveReject = undefined;
+          resolve(value);
+        };
+        leaveReject = error => {
+          clearTimeout(timer);
+          reject(error);
         };
         socket.send(JSON.stringify({ type: "leave" }));
       });
